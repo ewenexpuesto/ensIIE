@@ -1,0 +1,328 @@
+1)
+
+2)
+
+3)
+
+[Q3.1]
+
+[root@localhost clnt]# mkdir DoM
+[root@localhost clnt]# lfs setstripe -c -1 -S 4M DoM/fom1
+[root@localhost clnt]# lfs setstripe -E 1M -L mdt -E -1 -c -1 -S 4M DoM/fom1
+
+Vérification :
+
+[root@localhost clnt]# lfs getstripe DoM/fom1
+DoM/fom1
+  lcm_layout_gen:    2
+  lcm_mirror_count:  1
+  lcm_entry_count:   2
+    lcme_id:             1
+    lcme_mirror_id:      0
+    lcme_flags:          init
+    lcme_extent.e_start: 0
+    lcme_extent.e_end:   1048576
+      lmm_stripe_count:  0
+      lmm_stripe_size:   1048576
+      lmm_pattern:       mdt
+      lmm_layout_gen:    0
+      lmm_stripe_offset: 0
+
+    lcme_id:             2
+    lcme_mirror_id:      0
+    lcme_flags:          0
+    lcme_extent.e_start: 1048576
+    lcme_extent.e_end:   EOF
+      lmm_stripe_count:  -1
+      lmm_stripe_size:   4194304
+      lmm_pattern:       raid0
+      lmm_layout_gen:    0
+      lmm_stripe_offset: -1
+
+Vérification du stripesize avec deux méthodes :
+
+En utilisant dictement lctl :
+
+[root@localhost clnt]# lctl get_param lod.lustre-MDT0000-mdtlov.dom_stripesize
+lod.lustre-MDT0000-mdtlov.dom_stripesize=1048576
+
+Et :
+
+[root@localhost clnt]# cat /proc/fs/lustre/lod/test-MDT0000-mdtlov/dom_stripesize
+cat: /proc/fs/lustre/lod/test-MDT0000-mdtlov/dom_stripesize: No such file or directory
+
+[Q3.2]
+
+Let's disable DoM by setting dom_stripesize to 0 :
+
+[root@localhost clnt]# lctl set_param -n lod.lustre-MDT0000-mdtlov.dom_stripesize=0
+
+
+[Q3.3]
+
+Vérification :
+
+[root@localhost clnt]# lctl get_param lod.lustre-MDT0000-mdtlov.dom_stripesize
+lod.lustre-MDT0000-mdtlov.dom_stripesize=0
+
+[Q3.4]
+
+Comment précédemment : 
+
+[root@localhost clnt]# lfs setstripe -E 1M -L mdt -E -1 -c -1 -S 4M DoM/fom2
+
+[Q3.5]
+
+Mais la création a finalement échoué :
+
+[root@localhost clnt]# lfs getstripe DoM/fom2
+DoM/fom2
+  lcm_layout_gen:    1
+  lcm_mirror_count:  1
+  lcm_entry_count:   1
+    lcme_id:             1
+    lcme_mirror_id:      0
+    lcme_flags:          init
+    lcme_extent.e_start: 0
+    lcme_extent.e_end:   EOF
+      lmm_stripe_count:  3
+      lmm_stripe_size:   4194304
+      lmm_pattern:       raid0
+      lmm_layout_gen:    0
+      lmm_stripe_offset: 1
+      lmm_objects:
+      - 0: { l_ost_idx: 1, l_fid: [0x100010000:0x26:0x0] }
+      - 1: { l_ost_idx: 2, l_fid: [0x100020000:0x28:0x0] }
+      - 2: { l_ost_idx: 0, l_fid: [0x100000000:0x1d:0x0] }
+
+En effet, cela montre que lcm_entry_count: 1 et lmm_pattern: raid0. Le fichier a été créé comme un fichier classique, strippé sur les OST, et le composant MDT a été complètement ignoré.
+
+[Q3.6]
+
+[root@localhost clnt]# lctl set_param -n lod.lustre-MDT0000-mdtlov.dom_stripesize=1M
+
+[Q3.7]
+
+[root@localhost clnt]# lfs setstripe -E 1M -L mdt -E -1 -c -1 -S 4M DoM/
+fom3
+
+[Q3.8]
+
+[root@localhost clnt]# lfs getstripe DoM/fom3
+DoM/fom3
+  lcm_layout_gen:    2
+  lcm_mirror_count:  1
+  lcm_entry_count:   2
+    lcme_id:             1
+    lcme_mirror_id:      0
+    lcme_flags:          init
+    lcme_extent.e_start: 0
+    lcme_extent.e_end:   1048576
+      lmm_stripe_count:  0
+      lmm_stripe_size:   1048576
+      lmm_pattern:       mdt
+      lmm_layout_gen:    0
+      lmm_stripe_offset: 0
+
+    lcme_id:             2
+    lcme_mirror_id:      0
+    lcme_flags:          0
+    lcme_extent.e_start: 1048576
+    lcme_extent.e_end:   EOF
+      lmm_stripe_count:  -1
+      lmm_stripe_size:   4194304
+      lmm_pattern:       raid0
+      lmm_layout_gen:    0
+      lmm_stripe_offset: -1
+
+Le premier composant (lcme_id: 1) va de 0 à 1 Mo (lcme_extent.e_end: 1048576). Surtout, il indique lmm_pattern: mdt. Cela prouve que le premier Mo du fichier est stocké directement sur le serveur de métadonnées.
+Le second composant (lcme_id: 2) prend le relais à partir de 1 Mo jusqu'à la fin du fichier (lcme_extent.e_end: EOF) . Il est configuré avec un lmm_stripe_count: -1 ce qui signifie une répartition sur tous les OST disponibles et un lmm_stripe_size: 4194304 ce qui correspond bien aux 4 Mo.
+
+4)
+
+[Q4.1]
+
+Création d'un fichier et du MDT associé :
+
+[root@localhost clnt]# dd if=/dev/zero of=/tmp/mdt1_disk bs=1M count=1024
+1024+0 records in
+1024+0 records out
+1073741824 bytes (1.1 GB, 1.0 GiB) copied, 3.12921 s, 343 MB/s
+[root@localhost clnt]# losetup /dev/loop4 /tmp/mdt1_disk
+
+Création du MDT : 
+
+[root@localhost clnt]# lctl list_nids
+10.0.2.15@tcp
+[root@localhost clnt]# mkfs -t lustre --fsname lustre --mgsnode 10.0.2.15@tcp --mdt --index=1 /dev/loop4
+
+   Permanent disk data:
+Target:     lustre:MDT0001
+Index:      1
+Lustre FS:  lustre
+Mount type: ldiskfs
+Flags:      0x61
+              (MDT first_time update )
+Persistent mount opts: user_xattr,errors=remount-ro
+Parameters: mgsnode=10.0.2.15@tcp
+
+checking for existing Lustre data: not found
+device size = 1024MB
+formatting backing filesystem ldiskfs on /dev/loop4
+        target name   lustre:MDT0001
+        kilobytes     1048576
+        options        -I 1024 -i 2560 -q -O dirdata,uninit_bg,^extents,dir_nlink,quota,project,huge_file,ea_inode,large_dir,^fast_commit,flex_bg -E lazy_journal_init="0",lazy_itable_init="0" -F
+mkfs_cmd = mke2fs -j -b 4096 -L lustre:MDT0001  -I 1024 -i 2560 -q -O dirdata,uninit_bg,^extents,dir_nlink,quota,project,huge_file,ea_inode,large_dir,^fast_commit,flex_bg -E lazy_journal_init="0",lazy_itable_init="0" -F /dev/loop4 1048576k
+Writing CONFIGS/mountdata
+
+
+Start : 
+
+[root@localhost clnt]# mkdir -p /mnt/mdt1
+[root@localhost clnt]# mount -t lustre /dev/loop4 /mnt/mdt1
+
+
+Dans Lustre, la mise en place d'un DNE par sous-arbre consiste simplement à créer un répertoire (dir1) et à forcer son hébergement sur un MDT spécifique :
+
+[root@localhost clnt]# lfs mkdir -i 1 dir1
+[root@localhost clnt]# lfs getdirstripe dir1
+lmv_stripe_count: 0 lmv_stripe_offset: 1 lmv_hash_type: none
+
+
+[Q4.2]
+
+Voici les commandes, qui montrent que les fichiers sont bien situés sur MDT1 :
+
+[root@localhost clnt]# for i in {1..10}; do touch dir1/file$i; done
+[root@localhost clnt]# lfs find dir1 --mdt-index 0
+[root@localhost clnt]# lfs find dir1 --mdt-index 1
+dir1
+dir1/file1
+dir1/file6
+dir1/file7
+dir1/file10
+dir1/file5
+dir1/file2
+dir1/file4
+dir1/file3
+dir1/file8
+dir1/file9
+
+Comme le répertoire parent dir1 a été créé le MDT 1, tous les fichiers créés à l'intérieur héritent de cet emplacement.
+
+[Q4.3] & [Q4.4]
+
+dir11 est bien aussi dans le MDT1
+
+[root@localhost clnt]# mkdir dir1/dir11
+[root@localhost clnt]# lfs find dir1/dir11 --mdt-index 1
+dir1/dir11
+[root@localhost clnt]# lfs find dir1/dir11 --mdt-index 0
+
+
+[Q4.5]
+
+Cela a bien fonctionné, le stripe count est 2 :
+
+[root@localhost clnt]# lfs mkdir -c 2 dir2
+[root@localhost clnt]# lfs getdirstripe dir2
+lmv_stripe_count: 2 lmv_stripe_offset: 1 lmv_hash_type: fnv_1a_64
+mdtidx           FID[seq:oid:ver]
+     1           [0x300000400:0x4:0x0]
+     0           [0x200000402:0x4:0x0]
+
+[Q4.6]
+
+[root@localhost dir2]# for i in {0..9}; do touch file$i; done
+
+Les fichiers ont été répartis sur les deux MDT, en pair/impair :
+
+[root@localhost dir2]# lfs find . --mdt-index 0
+./file2
+./file0
+./file4
+./file8
+./file6
+[root@localhost dir2]# lfs find . --mdt-index 1
+.
+./file1
+./file7
+./file5
+./file3
+./file9
+
+On peut le voir avec classiquement getstripe :
+
+[root@localhost dir2]# lfs getstripe -m file*
+0
+1
+0
+1
+0
+1
+0
+1
+0
+1
+
+[Q4.7]
+
+[root@localhost clnt]# dd if=/dev/zero of=/tmp/mdt2_disk bs=1M count=1024
+1024+0 records in
+1024+0 records out
+1073741824 bytes (1.1 GB, 1.0 GiB) copied, 3.17652 s, 338 MB/s
+[root@localhost clnt]# losetup -f /tmp/mdt2_disk
+[root@localhost clnt]# mkfs.lustre --fsname lustre --mgsnode 10.0.2.15@tcp --mdt --index=2 /dev/loop5
+
+   Permanent disk data:
+Target:     lustre:MDT0002
+Index:      2
+Lustre FS:  lustre
+Mount type: ldiskfs
+Flags:      0x61
+              (MDT first_time update )
+Persistent mount opts: user_xattr,errors=remount-ro
+Parameters: mgsnode=10.0.2.15@tcp
+
+checking for existing Lustre data: not found
+device size = 1024MB
+formatting backing filesystem ldiskfs on /dev/loop5
+        target name   lustre:MDT0002
+        kilobytes     1048576
+        options        -I 1024 -i 2560 -q -O dirdata,uninit_bg,^extents,dir_nlink,quota,project,huge_file,ea_inode,large_dir,^fast_commit,flex_bg -E lazy_journal_init="0",lazy_itable_init="0" -F
+mkfs_cmd = mke2fs -j -b 4096 -L lustre:MDT0002  -I 1024 -i 2560 -q -O dirdata,uninit_bg,^extents,dir_nlink,quota,project,huge_file,ea_inode,large_dir,^fast_commit,flex_bg -E lazy_journal_init="0",lazy_itable_init="0" -F /dev/loop5 1048576k
+Writing CONFIGS/mountdata
+[root@localhost clnt]# mkdir -p /mnt/mdt2
+[root@localhost clnt]# mount -t lustre /dev/loop5 /mnt/mdt2
+
+[Q4.8]
+
+On crée un striped directory sur les 3 MDT et son premier stripe se place sur MDT2
+
+[root@localhost clnt]# lfs mkdir -c 3 -i 2 dir3
+[root@localhost clnt]# for i in {0..5}; do touch dir3/file$i; done
+[root@localhost clnt]# lfs getstripe -m dir3/file*
+2
+1
+0
+2
+0
+2
+
+Cependant, on observe que le MDT2 a reçu 3 fichiers alors que le MDT1 en a reçu qu'un seul.
+
+[Q4.9]
+
+Cette fois, la question ne demande pas de placer le stripe à une position particulière au départ :
+
+[root@localhost clnt]# lfs mkdir -c 3 -i 0,2,1 dir4
+[root@localhost clnt]# for i in {0..5}; do touch dir4/file$i; done
+[root@localhost clnt]# lfs getstripe -m dir4/file*
+0
+1
+2
+0
+2
+0
+
+On a le même souci

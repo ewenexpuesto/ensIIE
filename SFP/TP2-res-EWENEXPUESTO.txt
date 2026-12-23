@@ -1,0 +1,143 @@
+1)
+
+2)
+
+3)
+
+[Q3.1]
+
+[root@localhost ~]# lctl pool_new lustre.POOL1
+Warning, pool lustre.POOL1 not found
+[root@localhost ~]# lctl pool_add lustre.POOL1 lustre-OST0
+ost's index in lustre-OST0 is not an hexa number
+pool_add: Invalid argument
+[root@localhost ~]# lctl pool_add lustre.POOL1 lustre-OST0000
+OST lustre-OST0000_UUID added to pool lustre.POOL1
+[root@localhost ~]# lctl pool_new lustre.POOL2
+Pool lustre.POOL2 created
+[root@localhost ~]# lctl pool_add lustre.POOL2 lustre-OST0001
+OST lustre-OST0001_UUID added to pool lustre.POOL2
+[root@localhost ~]# lctl pool_add lustre.POOL2 lustre-OST0002
+OST lustre-OST0002_UUID added to pool lustre.POOL2
+
+Un lctl dl a montré qu'il fallait préférer OST0001 et OST0002
+
+[Q3.2]
+
+[root@localhost ~]# cd /mnt/clnt
+[root@localhost clnt]# lfs setstripe -p POOL1 file_pool1
+[root@localhost clnt]# lfs setstripe -p POOL2 file_pool2
+
+Checking :
+
+[root@localhost clnt]# lfs getstripe file_pool1
+file_pool1
+lmm_stripe_count:  1
+lmm_stripe_size:   1048576
+lmm_pattern:       raid0
+lmm_layout_gen:    0
+lmm_stripe_offset: 0
+lmm_pool:          POOL1
+        obdidx           objid           objid  group
+             0              12            0xc               0
+
+[root@localhost clnt]# lfs getstripe file_pool2
+file_pool2
+lmm_stripe_count:  1
+lmm_stripe_size:   1048576
+lmm_pattern:       raid0
+lmm_layout_gen:    0
+lmm_stripe_offset: 2
+lmm_pool:          POOL2
+        obdidx           objid           objid  group
+             2              10            0xa               0
+
+[Q3.3]
+
+Commande utilisée :
+
+[root@localhost clnt]# for i in {1..10}; do lfs setstripe -p POOL1 file_$i; done
+
+
+La commande suivante nous informe que tous les fichiers créés ont obdidx de 0
+
+[root@localhost clnt]# lfs getstripe file_*
+
+D'après un lctl dl, le obdidx 0 correspond à POOL1 donc tous les fichiers y sont.
+
+[Q3.4]
+
+Script bash utilisé :
+
+[root@localhost clnt]# for f in $(lfs find /mnt/clnt/ --pool POOL1); do
+>     lfs migrate --pool POOL2 $f
+> done
+
+Tout est OK :
+
+[root@localhost clnt]# lfs find /mnt/clnt/ --pool POOL1
+[root@localhost clnt]# lfs find /mnt/clnt/ --pool POOL2
+/mnt/clnt//file_4
+/mnt/clnt//file_8
+/mnt/clnt//file_6
+/mnt/clnt//file_3
+/mnt/clnt//file_2
+/mnt/clnt//file_7
+/mnt/clnt//file_1
+/mnt/clnt//file_pool1
+/mnt/clnt//file_9
+/mnt/clnt//file_10
+/mnt/clnt//file_pool2
+/mnt/clnt//file_5
+
+Les fichiers sont sur les OST de pool2 car : 
+
+[root@localhost clnt]# lfs getstripe /mnt/clnt/file_1 | grep -E "pool|obdidx"
+lmm_pool:          POOL2
+        obdidx           objid           objid  group
+
+[Q3.5] & [Q3.6]
+
+[root@localhost clnt]# lfs setstripe -E 4M -c 1 --pool POOL1 -E 8M -c 1 --pool POOL2 -E -1 -c 3 /mnt/clnt/pfl1
+[root@localhost clnt]# lfs getstripe /mnt/clnt/pfl1
+/mnt/clnt/pfl1
+  lcm_layout_gen:    3
+  lcm_mirror_count:  1
+  lcm_entry_count:   3
+    lcme_id:             1
+    lcme_mirror_id:      0
+    lcme_flags:          init
+    lcme_extent.e_start: 0
+    lcme_extent.e_end:   4194304
+      lmm_stripe_count:  1
+      lmm_stripe_size:   1048576
+      lmm_pattern:       raid0
+      lmm_layout_gen:    0
+      lmm_stripe_offset: 0
+      lmm_pool:          POOL1
+      lmm_objects:
+      - 0: { l_ost_idx: 0, l_fid: [0x100000000:0x17:0x0] }
+
+    lcme_id:             2
+    lcme_mirror_id:      0
+    lcme_flags:          0
+    lcme_extent.e_start: 4194304
+    lcme_extent.e_end:   8388608
+      lmm_stripe_count:  1
+      lmm_stripe_size:   1048576
+      lmm_pattern:       raid0
+      lmm_layout_gen:    0
+      lmm_stripe_offset: -1
+      lmm_pool:          POOL2
+
+    lcme_id:             3
+    lcme_mirror_id:      0
+    lcme_flags:          0
+    lcme_extent.e_start: 8388608
+    lcme_extent.e_end:   EOF
+      lmm_stripe_count:  2
+      lmm_stripe_size:   1048576
+      lmm_pattern:       raid0
+      lmm_layout_gen:    0
+      lmm_stripe_offset: -1
+      lmm_pool:          POOL2

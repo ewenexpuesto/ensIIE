@@ -1,0 +1,920 @@
+\documentclass[12pt,a4paper]{report}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[french]{babel}
+\usepackage{geometry}
+\usepackage{listings}
+\usepackage{listingsutf8}
+\usepackage{xcolor}
+
+\geometry{margin=2.5cm}
+
+\renewcommand{\thesection}{\arabic{section}}
+
+\definecolor{codebg}{HTML}{F8F9FB}
+\definecolor{codekw}{HTML}{1F4E79}
+\definecolor{codecm}{HTML}{6A737D}
+\definecolor{codestr}{HTML}{A31515}
+\definecolor{codenb}{HTML}{6F42C1}
+
+\lstset{
+    language=C,
+    inputencoding=utf8,
+    extendedchars=true,
+    literate={°}{{\textdegree}}1,
+    basicstyle=\ttfamily\small,
+    keywordstyle=\color{codekw}\bfseries,
+    commentstyle=\color{codecm}\itshape,
+    stringstyle=\color{codestr},
+    numberstyle=\tiny\color{codenb},
+    backgroundcolor=\color{codebg},
+    columns=fullflexible,
+    keepspaces=true,
+    frame=single,
+    numbers=left,
+    numbersep=8pt,
+    breaklines=true,
+    showstringspaces=false
+}
+
+\title{Rapport TD 1 PABT}
+\author{Ewen Expuesto}
+
+\begin{document}
+
+\maketitle
+
+\section{Question 1}
+
+Le programme suivant prend un nombre de threads comme arguments, les crée, et chacun print "Hello world" avec la fonction \texttt{say\_something}.
+
+\begin{lstlisting}
+#include <stdio.h>
+#include <stdlib.h>
+#include <pthread.h>
+
+void * say_something(){
+    printf("Hello world\n");
+
+    return 0;
+}
+
+int main(int argc, char **argv)
+{
+	int t = atoi(argv[1]);
+
+    pthread_t threads[t];
+
+    for (int i = 0; i < t; i++)
+    {
+        pthread_create(&threads[i], NULL, say_something, NULL);
+    }
+
+    void * ret;
+    for (int i = 0; i < t; i++)
+    {
+        pthread_join(threads[i], (void**) ret);
+    }
+
+    return 0;
+}
+\end{lstlisting}
+
+\section{Question 2}
+
+Le code suivant se base sur le code précédent, mais cette fois chaque thread affiche "Bonjour, i" avec le numéro de thread. Il n'y a pas de problème de condition de course car chaque thread effectue un malloc différent donc a sa propre case mémoire.
+
+\begin{lstlisting}
+#include <stdio.h>
+#include <stdlib.h>
+#include <pthread.h>
+
+typedef struct { 
+    char s[5]; int idx; 
+} arg_struct;
+
+void * say_something(void * t){
+    arg_struct * arg = (arg_struct *) t;
+    printf("%c%c%c%c%c : %d\n", arg->s[0], arg->s[1], arg->s[2], arg->s[3], arg->s[4], arg->idx);
+
+    return (void *) 0;
+}
+
+int main(int argc, char **argv)
+{
+	int t = atoi(argv[1]);
+
+    pthread_t threads[t];
+
+    for (int i = 0; i < t; i++)
+    {
+        arg_struct *arg = malloc(sizeof(arg_struct));
+        arg->s[0] = 'H';
+        arg->s[1] = 'e';
+        arg->s[2] = 'l';
+        arg->s[3] = 'l';
+        arg->s[4] = 'o';
+        arg->idx = i;
+        pthread_create(&threads[i], NULL, say_something, (void*) arg);
+    }
+
+    void * ret;
+    for (int i = 0; i < t; i++)
+    {
+        pthread_join(threads[i], (void**) &ret);
+    }
+
+    return 0;
+}
+\end{lstlisting}
+
+
+\section{Question 3}
+
+Voici une première version utilisant les codes précédents mais qui a un problème de condition de course car la variable \texttt{i} change pendant la boucle, donc tous les threads peuvent potentiellement lire la même valeur, donc cela crée des affichages répétés et manquants.
+
+\begin{lstlisting}
+#include <stdio.h>
+#include <stdlib.h>
+#include <pthread.h>
+
+void * say_something(void * t){
+    int * n = (int *) t;
+    printf("Je suis le thread n°%d\n", * n);
+
+    return (void *) 0;
+}
+
+int main(int argc, char **argv)
+{
+	int t = atoi(argv[1]);
+
+    pthread_t threads[t];
+
+    for (int i = 0; i < t; i++)
+    {
+        pthread_create(&threads[i], NULL, say_something, (void*) &i);
+    }
+
+    void * ret;
+    for (int i = 0; i < t; i++)
+    {
+        pthread_join(threads[i], (void**) ret);
+    }
+
+    return 0;
+}
+\end{lstlisting}
+
+La solution suivante utilise un tableau pour stocker les indices de chaque thread, ce qui évite le problème de condition de course.
+
+\begin{lstlisting}
+#include <stdio.h>
+#include <stdlib.h>
+#include <pthread.h>
+
+void * say_something(void * t){
+    int * n = (int *) t;
+    printf("Je suis le thread n°%d\n", * n);
+
+    return (void *) 0;
+}
+
+int main(int argc, char **argv)
+{
+	int t = atoi(argv[1]);
+
+    pthread_t threads[t];
+    int thread_ids[t];
+
+    for (int i = 0; i < t; i++)
+    {
+        thread_ids[i] = i;
+        pthread_create(&threads[i], NULL, say_something, (void*) &thread_ids[i]);
+    }
+
+    void * ret;
+    for (int i = 0; i < t; i++)
+    {
+        pthread_join(threads[i], &ret);
+    }
+
+    return 0;
+}
+\end{lstlisting}
+
+\section{Question 4}
+
+Bien que la boucle for de \texttt{parallel\_count} aille jusqu'à 10000, la variable partagée \texttt{counte} n'est pas protégée, donc plusieurs threads peuvent lire et écrire en même temps, ce qui crée des conditions de course quand il y a plusieurs threads.
+
+\section{Question 5}
+
+Le mot-clé \texttt{volatile} empêche certaines optimisations en forçant un accès mémoire à chaque lecture/écriture, mais ne rend pas les opérations atomiques ni synchronisées entre threads. Donc non, ce n'est pas suffisant pour corriger la condition de course. Il faut un mutex ou des opérations atomiques.
+
+\section{Question 6}
+
+On peut utiliser un mutex ou des opérations atomiques pour protéger l'accès à la variable partagée \texttt{count}.
+
+\section{Question 7}
+
+Dans la solution suivante, on découpe le travail entre les threads en leur assignant des segments du tableau, sauf le dernier qui est le thread principal. Chaque thread calcule le maximum local dans son segment, puis le thread principal calcule le maximum parmi ces maximums locaux. Pour cela, il a fallu créer une structure pour passer plusieurs arguments aux threads, et faire en sorte que chaque donnée partagée soit protégée dans une case d'un tableau différente. Une fois la première phase terminée, on peut join les threads sauf le principal. Et le thread principal calcule le maximum parmi les maximums locaux en réutilisant la fonction utilisée par tous les autres threads, en calculant le maximum de la liste des maximums locaux.
+
+\begin{lstlisting}
+#include <stdio.h>
+#include <stdlib.h>
+#include <pthread.h>
+
+#define MAX_VAL 1000
+
+typedef struct {
+    int * tab;
+    int start;
+    int end;
+    int * local_max;
+} arg_struct;
+
+int max_seq(int *tab, int nelt)
+{
+    int i, maxv;
+
+    maxv = 0;
+    for( i = 0 ; i < nelt ; i++ )
+    {
+	if (tab[i] > maxv)
+	{
+	    maxv = tab[i];
+	}
+    }
+
+    return maxv;
+}
+
+void * max_threaded(void * arg)
+{
+    arg_struct * args = (arg_struct *) arg;
+    int * tab = args->tab;
+    int start = args->start;
+    int end = args->end;
+    int * local_max = args->local_max;
+    for (int i = start; i < end; i++) {
+        if (tab[i] > *local_max) {
+            *local_max = tab[i];
+        }
+    }
+    return NULL;
+}
+
+int main(int argc, char **argv)
+{
+    int nthreads, nelt, i, t, maxv_seq, maxv_mt;
+    int *tab;
+
+    nelt     = atoi(argv[1]); /* Taille du tableau */
+    nthreads = atoi(argv[2]); /* Nombre de threads a creer */
+
+    /* Creation du tableau et remplissage aleatoire */
+    tab = (int*)malloc(nelt*sizeof(int));
+
+    srand(nelt);
+    for( i = 0 ; i < nelt ; i++)
+    {
+	tab[i] = 1 + (rand() % MAX_VAL);
+    }
+
+    /* Recherche du max de tab en contexte multithread => maxv_mt*/
+    maxv_mt = 0;
+    int size_part = nelt / nthreads;
+    pthread_t threads[nthreads];
+    int local_maxs[nthreads - 1]; // tableau des max locaux pour les nthreads-1 threads
+    arg_struct args_arr[nthreads - 1];
+    for (i = 0 ; i < nthreads - 1 ; i++) { // on lance nthreads-1 threads (le thread principal est lance apres)
+        int start = i * size_part;
+        int end;
+        if (i == nthreads - 2) {
+            end = nelt; // le dernier thread prend le reste meme si pas divisible
+        }
+        else {
+            end = start + size_part;
+        }
+        local_maxs[i] = 0;
+        args_arr[i].tab = tab;
+        args_arr[i].start = start;
+        args_arr[i].end = end;
+        args_arr[i].local_max = &local_maxs[i];
+        pthread_create(&threads[i], NULL, max_threaded, (void*) &args_arr[i]);
+    }
+
+    for (i = 0 ; i < nthreads - 1 ; i++) {
+        pthread_join(threads[i], NULL);
+    }
+
+    arg_struct main_args = {local_maxs, 0, nthreads - 1, &maxv_mt};
+    pthread_create(&threads[nthreads - 1], NULL, max_threaded, (void*) &main_args); // le thread principal calcule le max des max locaux
+
+    pthread_join(threads[nthreads - 1], NULL);
+
+    /* Recherche du max en sequentiel pour verification => maxv_seq */
+    maxv_seq = max_seq(tab, nelt);
+
+    if (maxv_seq == maxv_mt)
+    {
+	printf("PASSED\n");
+    }
+    else
+    {
+	printf("FAILED\n");
+	printf("Valeur correcte : %d\n", maxv_seq);
+	printf("Votre valeur    : %d\n", maxv_mt);
+    }
+
+    free(tab);
+
+    return 0;
+}
+
+\end{lstlisting}
+
+\section{Question 8}
+
+On peut reprendre le code précédent en adaptant la structure d'arguments pour passer un pointeur vers le maximum global, et chaque thread met à jour ce maximum global directement. Cependant, cela crée une condition de course car plusieurs threads peuvent lire et écrire en même temps sur cette variable partagée. Il faudrait utiliser un mutex ou des opérations atomiques pour protéger l'accès à cette variable. J'ai donc ajouté un mutex pour protéger l'accès au maximum global.
+
+\begin{lstlisting}
+#include <stdio.h>
+#include <stdlib.h>
+#include <pthread.h>
+
+#define MAX_VAL 1000
+
+typedef struct {
+    int * tab;
+    int start;
+    int end;
+    int * global_max;
+} arg_struct;
+
+pthread_mutex_t max_lock;
+
+int max_seq(int *tab, int nelt)
+{
+    int i, maxv;
+
+    maxv = 0;
+    for( i = 0 ; i < nelt ; i++ )
+    {
+	if (tab[i] > maxv)
+	{
+	    maxv = tab[i];
+	}
+    }
+
+    return maxv;
+}
+
+void * max_threaded(void * arg)
+{
+    arg_struct * args = (arg_struct *) arg;
+    int * tab = args->tab;
+    int start = args->start;
+    int end = args->end;
+    int * global_max = args->global_max;
+    for (int i = start; i < end; i++) {
+        pthread_mutex_lock(&max_lock);
+        if (tab[i] > *global_max) {
+            *global_max = tab[i];
+        }
+        pthread_mutex_unlock(&max_lock);
+    }
+    return NULL;
+}
+
+int main(int argc, char **argv)
+{
+    int nthreads, nelt, i, t, maxv_seq, maxv_mt;
+    int *tab;
+
+    nelt     = atoi(argv[1]); /* Taille du tableau */
+    nthreads = atoi(argv[2]); /* Nombre de threads a creer */
+
+    /* Creation du tableau et remplissage aleatoire */
+    tab = (int*)malloc(nelt*sizeof(int));
+
+    srand(nelt);
+    for( i = 0 ; i < nelt ; i++)
+    {
+	tab[i] = 1 + (rand() % MAX_VAL);
+    }
+
+    /* Recherche du max de tab en contexte multithread => maxv_mt*/
+    pthread_mutex_init(&max_lock, NULL);
+    maxv_mt = 0;
+    int size_part = nelt / nthreads;
+    pthread_t threads[nthreads];
+    arg_struct args_arr[nthreads];
+    for (i = 0 ; i < nthreads; i++) {
+        int start = i * size_part;
+        int end;
+        if (i == nthreads - 1) {
+            end = nelt; // le dernier thread prend le reste meme si pas divisible
+        }
+        else {
+            end = start + size_part;
+        }
+        args_arr[i].tab = tab;
+        args_arr[i].start = start;
+        args_arr[i].end = end;
+        args_arr[i].global_max = &maxv_mt;
+        pthread_create(&threads[i], NULL, max_threaded, (void*) &args_arr[i]);
+    }
+
+    for (i = 0 ; i < nthreads ; i++) {
+        pthread_join(threads[i], NULL);
+    }
+
+    pthread_mutex_destroy(&max_lock);
+
+    /* Recherche du max en sequentiel pour verification => maxv_seq */
+    maxv_seq = max_seq(tab, nelt);
+
+    if (maxv_seq == maxv_mt)
+    {
+	printf("PASSED\n");
+    }
+    else
+    {
+	printf("FAILED\n");
+	printf("Valeur correcte : %d\n", maxv_seq);
+	printf("Votre valeur    : %d\n", maxv_mt);
+    }
+
+    free(tab);
+
+    return 0;
+}
+\end{lstlisting}
+
+\section{Question 9}
+
+Parfois le programme termine et affiche les deux lignes, parfois il reste bloqué indéfiniment après "A En attente du résultat de B". Le problème est quand B envoie le message, rien n'assure qu'A est prêt à le recevoir, donc le message est perdu et A reste bloqué en attente.
+
+\section{Question 10}
+
+Pour résoudre ce problème, on peut utiliser un mutex pour protéger l'accès à la variable partagée \texttt{valB} et une condition pour signaler à A que B a mis à jour \texttt{valB}. Ainsi, A attendra sur la condition jusqu'à ce que B signale qu'il a mis à jour la valeur.
+
+Les deux mutex (avec celui déjà présent) doivent être les mêmes car sinon il peut y avoir l'une des deux fonctions qui modifie la variable partagée pendant que l'autre la lit, ce qui crée une condition de course. En utilisant le même mutex, on s'assure qu'une seule fonction à la fois peut accéder aux sections protégées, évitant ainsi d'envoyer un message avant d'être en attente.
+
+Ensuite, il faut s'assurer que B a fini son travail avant de l'envoyer à A. Pour cela, on utilise une variable conditionnelle qui permet à B de signaler à A que la valeur est prête. A attendra sur cette variable conditionnelle jusqu'à ce que B signale qu'il a mis à jour la valeur. Il faut aussi ne pas oublier d'initialiser la variable conditionnelle.
+
+\begin{lstlisting}
+#include <pthread.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+
+
+pthread_mutex_t mutex = PTHREAD_MUTEX_INITIALIZER;
+pthread_cond_t cond = PTHREAD_COND_INITIALIZER;
+
+int valB = 0;
+int fini = 0;
+
+
+
+int work(int valeur)
+{   
+   /* Fait semblant de bosser */
+   sleep(rand()%5);
+   
+   return valeur+1;;
+}
+
+void * runA(void * arg)
+{
+   int valA = 0;
+   
+   valA = work(valA);
+    
+   pthread_mutex_lock(&mutex);
+   
+   printf("*A* En attente du resultat de B\n");
+   while (fini == 0)
+   {
+      pthread_cond_wait(&cond, &mutex);
+   }
+   
+   pthread_mutex_unlock(&mutex);
+   
+   printf("*A* Valeur de A: %d Valeur de B: %d\n", valA, valB);
+   return NULL;
+}
+
+
+void * runB(void * arg)
+{
+   valB = work(valB);
+   fini = 1;
+   
+   pthread_mutex_lock(&mutex);
+   /*Signale a A que j'ai calcule valB*/
+   pthread_cond_signal(&cond);
+   
+   pthread_mutex_unlock(&mutex);
+   
+   printf("*B* Valeur calculee %d \n", valB);
+   
+   return NULL;
+}
+
+
+int main(int argc, char ** argv)
+{  
+   pthread_t threadA, threadB;
+   pthread_mutex_init(&mutex, NULL);
+   
+   srand(time(0));
+   
+   pthread_create(&threadA, NULL, runA, NULL);
+   pthread_create(&threadB, NULL, runB, NULL);
+      
+   pthread_join(threadA, NULL);
+   pthread_join(threadB, NULL);    
+
+   pthread_mutex_destroy(&mutex);
+   
+   return 0;
+}
+\end{lstlisting}
+
+\section{Question 11}
+
+Ici, le signal est construit avec un sémaphore. Le principe est similaire aux communications bloquantes en MPI. Ici il y a aussi besoin de protéger l'accès à la variable partagée \texttt{valB} avec un mutex pour éviter les conditions de course.
+
+\begin{lstlisting}
+#include <pthread.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <semaphore.h>
+
+
+pthread_mutex_t mutex = PTHREAD_MUTEX_INITIALIZER;
+int valB = 0;
+sem_t sem;
+
+
+int work(int valeur)
+{   
+   /* Fait semblant de bosser */
+   sleep(rand()%5);
+   
+   return valeur+1;;
+}
+
+void * runA(void * arg)
+{
+   int valA = 0;
+   
+   valA = work(valA);
+    
+   printf("*A* En attente du resultat de B\n");
+   sem_wait(&sem);
+   
+   pthread_mutex_lock(&mutex);
+   printf("*A* Valeur de A: %d Valeur de B: %d\n", valA, valB);
+   pthread_mutex_unlock(&mutex);
+   return NULL;
+}
+
+
+void * runB(void * arg)
+{
+   pthread_mutex_lock(&mutex);
+   valB = work(valB);
+   pthread_mutex_unlock(&mutex);
+   
+   /*Signale a A que j'ai calcule valB*/
+   sem_post(&sem);
+   printf("*B* Valeur calculee %d \n", valB);
+   
+   return NULL;
+}
+
+
+int main(int argc, char ** argv)
+{  
+   pthread_t threadA, threadB;
+   sem_init(&sem, 0, 0);
+   
+   srand(time(0));
+   
+   pthread_create(&threadA, NULL, runA, NULL);
+   pthread_create(&threadB, NULL, runB, NULL);
+      
+   pthread_join(threadA, NULL);
+   pthread_join(threadB, NULL);    
+
+   sem_destroy(&sem);
+   pthread_mutex_destroy(&mutex);
+   
+   return 0;
+}
+\end{lstlisting}
+
+\section{Question 12}
+
+Réutiliser l'implémentation précédente fonctionne. Le problème est que A passe beaucoup de temps à attendre B, au lieu de travailler sur les anciennes valeurs.
+
+\begin{lstlisting}
+#include <pthread.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <semaphore.h>
+
+
+sem_t sem;
+
+int valB = 0;
+pthread_mutex_t mutex = PTHREAD_MUTEX_INITIALIZER;
+
+
+int work(int valeur)
+{   
+   /* Fait semblant de bosser */
+   sleep(rand()%5);
+   
+   return valeur+1;;
+}
+
+void * runA(void * arg)
+{
+   int valA = 0;
+   while(1)
+   {
+      valA = work(valA);
+    
+      sem_wait(&sem);
+   
+      printf("*A* En attente de B\n");
+      
+      /* Les deux valeurs devraient toujours etre egales */
+      pthread_mutex_lock(&mutex);
+      printf("*A* Valeur de A: %d Valeur de B: %d\n", valA, valB);
+      pthread_mutex_unlock(&mutex);
+   }
+   return NULL;
+}
+
+
+void * runB(void * arg)
+{
+   while(1)
+   {
+      pthread_mutex_lock(&mutex);
+      valB = work(valB);
+      pthread_mutex_unlock(&mutex);
+      
+      /*Signale a A que j'ai calcule valB*/
+      sem_post(&sem);  
+      printf("*B* Valeur calculee %d \n", valB);
+   }
+   return NULL;
+}
+
+
+int main(int argc, char ** argv)
+{  
+   pthread_t threadA, threadB;
+   sem_init(&sem, 0, 0);
+   
+   srand(time(0));
+   
+   pthread_create(&threadA, NULL, runA, NULL);
+   pthread_create(&threadB, NULL, runB, NULL);
+      
+   pthread_join(threadA, NULL);
+   pthread_join(threadB, NULL);  
+   
+   sem_destroy(&sem);
+   pthread_mutex_destroy(&mutex);
+   
+   return 0;
+}
+\end{lstlisting}
+
+\section{Question 13}
+
+On n'utilisait de mutex que dans la deuxième implémentation. Pour cela, je n'ai eu qu'à remplacer une peu machinalement les mutex par des sémaphores.
+
+\begin{lstlisting}
+#include <stdio.h>
+#include <stdlib.h>
+#include <pthread.h>
+#include <semaphore.h>
+
+#define MAX_VAL 1000
+
+typedef struct {
+    int * tab;
+    int start;
+    int end;
+    int * global_max;
+} arg_struct;
+
+sem_t sem;
+
+int max_seq(int *tab, int nelt)
+{
+    int i, maxv;
+
+    maxv = 0;
+    for( i = 0 ; i < nelt ; i++ )
+    {
+	if (tab[i] > maxv)
+	{
+	    maxv = tab[i];
+	}
+    }
+
+    return maxv;
+}
+
+void * max_threaded(void * arg)
+{
+    arg_struct * args = (arg_struct *) arg;
+    int * tab = args->tab;
+    int start = args->start;
+    int end = args->end;
+    int * global_max = args->global_max;
+    for (int i = start; i < end; i++) {
+        sem_wait(&sem);
+        if (tab[i] > *global_max) {
+            *global_max = tab[i];
+        }
+        sem_post(&sem);
+    }
+    return NULL;
+}
+
+int main(int argc, char **argv)
+{
+    int nthreads, nelt, i, t, maxv_seq, maxv_mt;
+    int *tab;
+
+    nelt     = atoi(argv[1]); /* Taille du tableau */
+    nthreads = atoi(argv[2]); /* Nombre de threads a creer */
+
+    /* Creation du tableau et remplissage aleatoire */
+    tab = (int*)malloc(nelt*sizeof(int));
+
+    srand(nelt);
+    for( i = 0 ; i < nelt ; i++)
+    {
+	tab[i] = 1 + (rand() % MAX_VAL);
+    }
+
+    /* Recherche du max de tab en contexte multithread => maxv_mt*/
+    sem_init(&sem, 0, 1);
+    maxv_mt = 0;
+    int size_part = nelt / nthreads;
+    pthread_t threads[nthreads];
+    arg_struct args_arr[nthreads];
+    for (i = 0 ; i < nthreads; i++) {
+        int start = i * size_part;
+        int end;
+        if (i == nthreads - 1) {
+            end = nelt; // le dernier thread prend le reste meme si pas divisible
+        }
+        else {
+            end = start + size_part;
+        }
+        args_arr[i].tab = tab;
+        args_arr[i].start = start;
+        args_arr[i].end = end;
+        args_arr[i].global_max = &maxv_mt;
+        pthread_create(&threads[i], NULL, max_threaded, (void*) &args_arr[i]);
+    }
+
+    for (i = 0 ; i < nthreads ; i++) {
+        pthread_join(threads[i], NULL);
+    }
+
+    sem_destroy(&sem);
+
+    /* Recherche du max en sequentiel pour verification => maxv_seq */
+    maxv_seq = max_seq(tab, nelt);
+
+    if (maxv_seq == maxv_mt)
+    {
+	printf("PASSED\n");
+    }
+    else
+    {
+	printf("FAILED\n");
+	printf("Valeur correcte : %d\n", maxv_seq);
+	printf("Votre valeur    : %d\n", maxv_mt);
+    }
+
+    free(tab);
+
+    return 0;
+}
+\end{lstlisting}
+
+\section{Question 14}
+Le programme suivant fait en sorte que chaque thread attende que tous les autres soient arrivés au même point avant de continuer. Pour cela, on utilise une structure qui compte à quel thread \texttt{i} on se situe sur \texttt{nbr\_threads} (avec un mutex pour que chaque thread ait sont \texttt{i}). Ainsi tous les threads se mettent en attente, sauf le dernier qui fait un broadcast pour réveiller tous les autres.
+
+\begin{lstlisting}
+#include <pthread.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+
+
+typedef struct
+{
+      pthread_cond_t cond;
+      pthread_mutex_t mutex;
+      int i;
+      int nbr_threads;
+      int iter;
+      
+}my_barrier_t;
+
+
+
+/* Initialise une barriere pour num threads*/
+int my_barrier_init(my_barrier_t * barrier, int num)
+{
+      pthread_cond_init(&barrier->cond, NULL);
+      pthread_mutex_init(&barrier->mutex, NULL);
+      barrier->i = 0;
+      barrier->nbr_threads = num;
+      barrier->iter = 0;
+      return 0;
+}
+
+/* Bloque tant que tous les threads ne sont pas arrives */
+int my_barrier_wait(my_barrier_t * barrier)
+{
+      pthread_mutex_lock(&barrier->mutex);
+      int iter = barrier->iter;
+      barrier->i++;
+
+      if (barrier->i == barrier->nbr_threads)
+      {
+            barrier->iter++;
+            barrier->i = 0;
+                  for (int k = 0; k < barrier->nbr_threads - 1; k++) // broadcast
+                  {
+                        pthread_cond_signal(&barrier->cond);
+                  }
+            pthread_mutex_unlock(&barrier->mutex);
+      }
+      
+      pthread_cond_wait(&barrier->cond, &barrier->mutex);
+
+      pthread_mutex_unlock(&barrier->mutex);
+}
+
+
+my_barrier_t barrier;
+
+void * run(void * arg)
+{
+    long rank = (long)arg;
+    int i;
+    for(i = 0 ; i < 5 ; i++)
+    {
+	sleep( rand()%5 );
+	printf("*Iter %d,Thread %ld* AVANT \n", i, rank);
+	my_barrier_wait(&barrier);
+	printf("*Iter %d,Thread %ld* APRES \n", i, rank);
+    }
+    return NULL;
+}
+
+
+
+#define NUM_THREADS 5
+
+int main(int argc, char ** argv)
+{  
+   pthread_t threads[NUM_THREADS];
+   long i;
+   
+   my_barrier_init(&barrier, NUM_THREADS);
+      
+   srand(time(0));
+   
+   for(i=0; i < NUM_THREADS; ++i)
+      pthread_create(&threads[i], NULL, run, (void*)i);
+   
+   for(i=0; i < NUM_THREADS; ++i)
+      pthread_join(threads[i], NULL);
+      
+   return 0;
+}
+\end{lstlisting}
+
+\end{document}

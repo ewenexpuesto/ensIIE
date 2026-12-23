@@ -1,0 +1,135 @@
+1)
+
+2)
+
+3)
+
+[Q3.1]
+
+[root@localhost clnt]# lctl --device lustre-MDT0000 changelog_register
+lustre-MDT0000: Registered changelog userid 'cl1'
+
+[Q3.2]
+
+[root@localhost clnt]# lfs setstripe -c 2 file1
+[root@localhost clnt]# lfs getstripe file1
+file1
+lmm_stripe_count:  2
+lmm_stripe_size:   1048576
+lmm_pattern:       raid0
+lmm_layout_gen:    0
+lmm_stripe_offset: 0
+        obdidx           objid           objid           group
+             0               2            0x2                0
+             1               2            0x2                0
+
+[Q3.3]
+
+[root@localhost clnt]# lfs path2fid file1
+[0x200000401:0x2:0x0]
+
+[Q3.4]
+
+[root@localhost clnt]# lfs changelog lustre-MDT0000
+1 01CREAT 11:20:28.338017349 2026.04.21 0x0 t=[0x200000401:0x1:0x0] ef=0xf u=0:0 nid=0@lo p=[0x200000007:0x1:0x0] fichier_test
+2 11CLOSE 11:20:28.338599822 2026.04.21 0x42 t=[0x200000401:0x1:0x0] ef=0xf u=0:0 nid=0@lo
+3 01CREAT 11:22:06.366329671 2026.04.21 0x0 t=[0x200000401:0x2:0x0] ef=0xf u=0:0 nid=0@lo p=[0x200000007:0x1:0x0] file1
+4 12LYOUT 11:22:06.367233769 2026.04.21 0x0 t=[0x200000401:0x2:0x0] ef=0xf u=0:0 nid=0@lo p=[0x200000007:0x1:0x0]
+5 11CLOSE 11:22:06.367502653 2026.04.21 0x2 t=[0x200000401:0x2:0x0] ef=0xf u=0:0 nid=0@lo
+6 11CLOSE 11:22:06.367688250 2026.04.21 0x42 t=[0x200000401:0x2:0x0] ef=0xf u=0:0 nid=0@lo
+
+[Q3.5] & [Q3.6]
+
+[root@localhost clnt]# mkdir dir1
+[root@localhost clnt]# lfs changelog lustre-MDT0000
+1 01CREAT 11:20:28.338017349 2026.04.21 0x0 t=[0x200000401:0x1:0x0] ef=0xf u=0:0 nid=0@lo p=[0x200000007:0x1:0x0] fichier_test
+2 11CLOSE 11:20:28.338599822 2026.04.21 0x42 t=[0x200000401:0x1:0x0] ef=0xf u=0:0 nid=0@lo
+3 01CREAT 11:22:06.366329671 2026.04.21 0x0 t=[0x200000401:0x2:0x0] ef=0xf u=0:0 nid=0@lo p=[0x200000007:0x1:0x0] file1
+4 12LYOUT 11:22:06.367233769 2026.04.21 0x0 t=[0x200000401:0x2:0x0] ef=0xf u=0:0 nid=0@lo p=[0x200000007:0x1:0x0]
+5 11CLOSE 11:22:06.367502653 2026.04.21 0x2 t=[0x200000401:0x2:0x0] ef=0xf u=0:0 nid=0@lo
+6 11CLOSE 11:22:06.367688250 2026.04.21 0x42 t=[0x200000401:0x2:0x0] ef=0xf u=0:0 nid=0@lo
+7 02MKDIR 11:24:52.637188790 2026.04.21 0x0 t=[0x200000401:0x3:0x0] ef=0xf u=0:0 nid=0@lo p=[0x200000007:0x1:0x0] dir1
+
+On voit sur la dernière ligne le fid de dir1
+
+[Q3.7]
+
+[root@localhost clnt]# lfs changelog lustre-MDT0000
+1 01CREAT 11:20:28.338017349 2026.04.21 0x0 t=[0x200000401:0x1:0x0] ef=0xf u=0:0 nid=0@lo p=[0x200000007:0x1:0x0] fichier_test
+2 11CLOSE 11:20:28.338599822 2026.04.21 0x42 t=[0x200000401:0x1:0x0] ef=0xf u=0:0 nid=0@lo
+3 01CREAT 11:22:06.366329671 2026.04.21 0x0 t=[0x200000401:0x2:0x0] ef=0xf u=0:0 nid=0@lo p=[0x200000007:0x1:0x0] file1
+4 12LYOUT 11:22:06.367233769 2026.04.21 0x0 t=[0x200000401:0x2:0x0] ef=0xf u=0:0 nid=0@lo p=[0x200000007:0x1:0x0]
+5 11CLOSE 11:22:06.367502653 2026.04.21 0x2 t=[0x200000401:0x2:0x0] ef=0xf u=0:0 nid=0@lo
+6 11CLOSE 11:22:06.367688250 2026.04.21 0x42 t=[0x200000401:0x2:0x0] ef=0xf u=0:0 nid=0@lo
+7 02MKDIR 11:24:52.637188790 2026.04.21 0x0 t=[0x200000401:0x3:0x0] ef=0xf u=0:0 nid=0@lo p=[0x200000007:0x1:0x0] dir1
+[root@localhost clnt]# lfs changelog_clear lustre-MDT0000 cl1 LAST_RECO
+RD_NUMBER
+[root@localhost clnt]# pcocc scp /home/shared/lafoucrierejc/Students/Load vm0:/tmp/Load
+-bash: pcocc: command not found
+
+Sur mon Windows :
+
+PS C:\Users\ewene> scp -P 2222 'C:\Users\ewene\Downloads\TP6-Load.exe' root@127.0.0.1:/mnt/clnt/
+ssh: connect to host 127.0.0.1 port 2222: Connection refused
+C:\WINDOWS\System32\OpenSSH\scp.exe: Connection closed
+PS C:\Users\ewene> scp -P 3022 'C:\Users\ewene\Downloads\TP6-Load.exe' root@127.0.0.1:/mnt/clnt/
+The authenticity of host '[127.0.0.1]:3022 ([127.0.0.1]:3022)' can't be established.
+ED25519 key fingerprint is SHA256:JLqh5kemQe989DUvyOhrWQK4iyeewARHxc480yddPgc.
+This host key is known by the following other names/addresses:
+    C:\Users\ewene/.ssh/known_hosts:1: [localhost]:3022
+Are you sure you want to continue connecting (yes/no/[fingerprint])?
+Warning: Permanently added '[127.0.0.1]:3022' (ED25519) to the list of known hosts.
+root@127.0.0.1's password:
+TP6-Load.exe                         100% 8768     1.7MB/s   00:00
+
+Les changelogs : 
+
+[root@localhost clnt]# chmod +x TP6-Load.exe
+[root@localhost clnt]# ./TP6-Load.exe
+[root@localhost clnt]# lfs changelog lustre-MDT0000
+8 01CREAT 11:34:50.702746870 2026.04.21 0x0 t=[0x200000401:0x4:0x0] ef=0xf u=0:0 nid=0@lo p=[0x200000007:0x1:0x0] TP6-Load.exe
+9 13TRUNC 11:34:50.711936339 2026.04.21 0xe t=[0x200000401:0x4:0x0] ef=0xf u=0:0 nid=0@lo p=[0x200000007:0x1:0x0]
+10 11CLOSE 11:34:50.715266367 2026.04.21 0x42 t=[0x200000401:0x4:0x0] ef=0xf u=0:0 nid=0@lo
+11 14SATTR 11:36:26.081022086 2026.04.21 0x14 t=[0x200000401:0x4:0x0] ef=0xf u=0:0 nid=0@lo
+12 02MKDIR 11:36:28.943299230 2026.04.21 0x0 t=[0x200000401:0x5:0x0] ef=0xf u=0:0 nid=0@lo p=[0x200000007:0x1:0x0] DIR1
+13 01CREAT 11:36:28.952527625 2026.04.21 0x0 t=[0x200000401:0x6:0x0] ef=0xf u=0:0 nid=0@lo p=[0x200000401:0x5:0x0] spoo1
+14 11CLOSE 11:36:28.953242619 2026.04.21 0x42 t=[0x200000401:0x6:0x0] ef=0xf u=0:0 nid=0@lo
+15 02MKDIR 11:36:28.959392444 2026.04.21 0x0 t=[0x200000401:0x7:0x0] ef=0xf u=0:0 nid=0@lo p=[0x200000401:0x5:0x0] dir1
+16 02MKDIR 11:36:28.960004617 2026.04.21 0x0 t=[0x200000401:0x8:0x0] ef=0xf u=0:0 nid=0@lo p=[0x200000401:0x7:0x0] dir2
+17 02MKDIR 11:36:28.960418220 2026.04.21 0x0 t=[0x200000401:0x9:0x0] ef=0xf u=0:0 nid=0@lo p=[0x200000401:0x8:0x0] dir3
+18 01CREAT 11:36:28.968539628 2026.04.21 0x0 t=[0x200000401:0xa:0x0] ef=0xf u=0:0 nid=0@lo p=[0x200000401:0x7:0x0] spoo2
+19 12LYOUT 11:36:28.969215670 2026.04.21 0x0 t=[0x200000401:0xa:0x0] ef=0xf u=0:0 nid=0@lo p=[0x200000401:0x8:0x0]
+20 11CLOSE 11:36:28.969385121 2026.04.21 0x2 t=[0x200000401:0xa:0x0] ef=0xf u=0:0 nid=0@lo
+21 11CLOSE 11:36:28.969520578 2026.04.21 0x42 t=[0x200000401:0xa:0x0] ef=0xf u=0:0 nid=0@lo
+22 01CREAT 11:36:28.988852284 2026.04.21 0x0 t=[0x200000401:0xb:0x0] ef=0xf u=0:0 nid=0@lo p=[0x200000401:0x5:0x0] mir1
+23 12LYOUT 11:36:28.989246640 2026.04.21 0x0 t=[0x200000401:0xb:0x0] ef=0xf u=0:0 nid=0@lo p=[0x200000401:0x7:0x0]
+24 11CLOSE 11:36:28.989359132 2026.04.21 0x2 t=[0x200000401:0xb:0x0] ef=0xf u=0:0 nid=0@lo
+25 11CLOSE 11:36:28.989416088 2026.04.21 0x42 t=[0x200000401:0xb:0x0] ef=0xf u=0:0 nid=0@lo
+26 13TRUNC 11:36:29.001360053 2026.04.21 0xe t=[0x200000401:0xb:0x0] ef=0xf u=0:0 nid=0@lo p=[0x200000401:0x5:0x0]
+27 21FLRW  11:36:29.001553027 2026.04.21 0x0 t=[0x200000401:0xb:0x0] ef=0xf u=0:0 nid=0@<0:0> p=[0x200000401:0x5:0x0]
+28 11CLOSE 11:36:29.017419332 2026.04.21 0x202 t=[0x200000401:0xb:0x0] ef=0xf u=0:0 nid=0@lo
+29 13TRUNC 11:36:29.022721122 2026.04.21 0xe t=[0x200000401:0xb:0x0] ef=0xf u=0:0 nid=0@lo p=[0x200000401:0x5:0x0]
+30 11CLOSE 11:36:29.027756403 2026.04.21 0x202 t=[0x200000401:0xb:0x0] ef=0xf u=0:0 nid=0@lo
+31 13TRUNC 11:36:29.072232185 2026.04.21 0xe t=[0x200000401:0xb:0x0] ef=0xf u=0:0 nid=0@lo p=[0x200000401:0x5:0x0]
+32 22RESYNC 11:36:29.072991593 2026.04.21 0x0 t=[0x200000401:0xb:0x0] ef=0xf u=0:0 nid=0@lo
+33 11CLOSE 11:36:29.103980230 2026.04.21 0x2 t=[0x200000401:0xb:0x0] ef=0xf u=0:0 nid=0@lo
+34 11CLOSE 11:36:29.104194873 2026.04.21 0x3 t=[0x200000401:0xb:0x0] ef=0xf u=0:0 nid=0@lo
+35 07RMDIR 11:36:29.112382083 2026.04.21 0x1 t=[0x200000401:0x9:0x0] ef=0xf u=0:0 nid=0@lo p=[0x200000401:0x8:0x0] dir3
+36 07RMDIR 11:36:29.112669602 2026.04.21 0x1 t=[0x200000401:0x8:0x0] ef=0xf u=0:0 nid=0@lo p=[0x200000401:0x7:0x0] dir2
+37 06UNLNK 11:36:29.112792440 2026.04.21 0x1 t=[0x200000401:0xa:0x0] ef=0xf u=0:0 nid=0@lo p=[0x200000401:0x7:0x0] spoo2
+38 07RMDIR 11:36:29.113053874 2026.04.21 0x1 t=[0x200000401:0x7:0x0] ef=0xf u=0:0 nid=0@lo p=[0x200000401:0x5:0x0] dir1
+39 06UNLNK 11:36:29.113299237 2026.04.21 0x1 t=[0x200000401:0x6:0x0] ef=0xf u=0:0 nid=0@lo p=[0x200000401:0x5:0x0] spoo1
+40 06UNLNK 11:36:29.113526252 2026.04.21 0x1 t=[0x200000401:0xb:0x0] ef=0xf u=0:0 nid=0@lo p=[0x200000401:0x5:0x0] mir1
+41 07RMDIR 11:36:29.122074341 2026.04.21 0x1 t=[0x200000401:0x5:0x0] ef=0xf u=0:0 nid=0@lo p=[0x200000007:0x1:0x0] DIR1
+
+Le programme TP6-Load.exe commence par créer une structure d'arborescence (MKDIR), puis génère plusieurs fichiers (spoo1, spoo2, mir1) auxquels il applique des configurations spécifiques (LYOUT) pour distribuer les données sur les OST. Il simule ensuite une charge de travail en modifiant les attributs des fichiers (SATTR), en effectuant des troncatures répétées (TRUNC) et en testant les fonctionnalités de réplication et de resynchronisation des données (FLRW, RESYNC). Enfin, le programme nettoie l'intégralité de son empreinte en supprimant tous les fichiers et dossiers créés (UNLNK, RMDIR).
+
+
+Objet     Type    Nom   FID
+Record 12 Dossier DIR1  [0x200000401:0x5:0x0]
+Record 13 Fichier spoo1 [0x200000401:0x6:0x0]
+Record 15 Dossier dir1  [0x200000401:0x7:0x0]
+Record 16 Dossier dir2  [0x200000401:0x8:0x0]
+Record 17 Dossier dir3  [0x200000401:0x9:0x0]
+Record 18 Fichier spoo2 [0x200000401:0xa:0x0]
+Record 22 Fichier mir1  [0x200000401:0xb:0x0]

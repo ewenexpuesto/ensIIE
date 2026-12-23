@@ -1,0 +1,121 @@
+\documentclass[11pt,a4paper]{report}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[french]{babel}
+\usepackage{geometry}
+\usepackage{amsmath}
+\usepackage{listings}
+\usepackage{listingsutf8}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+
+\geometry{margin=2cm}
+
+% Espacement entre les paragraphes et pas d'indentation en début de paragraphe
+\setlength{\parskip}{0.75em}
+\setlength{\parindent}{0pt}
+\addto\captionsfrench{\renewcommand{\chaptername}{}}
+\renewcommand{\thechapter}{}
+\titleformat{\chapter}[hang]{\normalfont\huge\bfseries}{}{0pt}{}
+
+% Faire commencer les chapitres en haut de page
+\titlespacing*{\chapter}{0pt}{0pt}{1em}
+\setcounter{secnumdepth}{0}
+
+% Numérotation simple des figures (Figure 1, 2, ...) sans numéro de chapitre
+\renewcommand{\thefigure}{\arabic{figure}}
+
+\title{\textbf{Analyse de l'article\\[1em] \og Learning-based Approaches to Estimate Job Wait Time in HTC Datacenters \fg}}
+
+\author{Ewen Expuesto}
+\date{18/12/2026}
+
+\begin{document}
+
+\maketitle
+
+\chapter{Origine de l'article et contexte scientifique}
+
+Le Centre de Calcul IN2P3 est un centre de calcul intensif à haut débit (HTC) qui traite les données du LHC pour le CNRS : il compte 2\,500 utilisateurs et 35\,000 coeurs. Il utilise un algorithme d'ordonnancement fair-share. Chaque mois, il traite des millions de jobs monocoeur, c'est-à-dire non parallèles, avec un taux d'utilisation du cluster proche de 100\,\%. Lorsqu'un utilisateur soumet un job, il indique la durée de calcul estimée et la fraction du calculateur dont il pense avoir besoin.
+
+Un mécanisme de priorité est également appliqué : les jobs Local sont attribués une priorité plus faible que les jobs Grid (soumis par des utilisateurs distants). Les jobs volumineux bénéficient d'une priorité plus élevée, notamment lorsque l'utilisateur concerné n'a pas beaucoup utilisé récemment le cluster. Enfin, chaque utilisateur ne peut faire tourner simultanément que 90 jobs au maximum sur le cluster.
+
+Les utilisateurs se plaignent des longs délais séparant la soumission de leurs jobs de leur lancement. Pour beaucoup d'entre eux, une part importante du temps nécessaire à l'exécution complète d'un job correspond à son attente, plutôt qu'à son temps d'exécution proprement dit : cette attente peut être plusieurs fois supérieure à la durée d'exécution. Elle est de plus imprévisible : les utilisateurs ne savent ni identifier ses causes ni estimer sa durée. Ce problème est d'autant plus important que les utilisateurs lancent souvent plusieurs jobs dépendants les uns des autres, et qu'aucun ne doit être bloqué par un autre.
+
+L'objectif est de prédire en direct (online) le temps d'attente des jobs soumis par les utilisateurs.
+
+Approches existantes :
+\begin{itemize}
+    \item Certaines méthodes utilisent les jobs similaires et des états similaires du système pour prédire le temps d'attente à partir d'un algorithme de classification, comme k-NN ou les SVM. Le service Karnak, développé en 2010, applique cette approche aux jobs HPC. Il s'appuie sur des jobs similaires et des états système comparables. Cette solution est utilisée pour les jobs HPC, mais pas pour les jobs HTC.
+    \item Une autre approche consiste à simuler l'ordonnancement par lots après avoir prédit le temps d'attente. Cette méthode exige toutefois trop de calculs pour un ordonnanceur en ligne. Elle est utilisée pour les jobs HPC, mais pas pour les jobs HTC, qui sont plus faciles à placer et ne nécessitent pas de backfill.
+\end{itemize}
+
+\chapter{Objectif et méthodologie}
+Les auteurs étudient les logs de 23 semaines de données des jobs Local afin de prédire leur temps d'attente. Ils mettent en oeuvre des algorithmes de machine learning pour estimer ce temps et évaluer les incertitudes associées.
+
+L'estimateur sera basé sur le type d'ordonnanceur actuel, sans que l'objectif soit de le modifier. Il doit simplement prédire le temps d'attente. Il n'aura pas à prendre en compte le backfill, puisqu'il n'existe pratiquement pas de temps inutilisé sur le calculateur pour les jobs monocoeur. Dans les environnements HPC, une partie du temps d'attente liée au backfill découle des estimations des utilisateurs sur la durée d'exécution, estimations qui ne correspondent pas toujours à la durée réelle. Ce problème est moins important dans le contexte étudié.
+
+La construction d'un estimateur du temps d'attente doit permettre d'identifier les causes de l'attente, d'analyser le lien entre les caractéristiques des jobs et leur temps d'attente et de concevoir un estimateur fondé sur l'apprentissage automatique.
+
+Les auteurs réalisent une première analyse des logs qui souligne que l'attente dépend du jour de la semaine et de l'heure de soumission, car la concurrence est plus forte en journée et pendant les jours ouvrés, ainsi que du nombre de jobs présents dans la file au moment de la soumission : plus cette file est longue, plus l'attente est élevée. 
+
+Les auteurs ont également identifié à l'aide d'une analyse de corrélation des caractéristiques des jobs et du temps d'attente plusieurs causes principales du temps d'attente et les ont regroupées en catégories : la catégorie \og qui \fg comprend notamment le propriétaire du job et son groupe, tandis que la catégorie \og quoi \fg comprend la durée demandée, entre autres paramètres. Ils vérifient ainsi l'intuition que l'estimation de la durée d'exécution fournie par l'utilisateur n'est pas fiable pour prédire le temps d'attente et montrent que l'identité de l'utilisateur soumettant le job est un facteur déterminant. 
+
+Enfin, l'algorithme d'apprentissage élaboré par les auteurs doit respecter deux contraintes : la phase d'apprentissage, qui doit être renouvelée périodiquement, ne doit pas être excessivement longue, et l'inférence, c'est-à-dire la prédiction, doit être très rapide.
+
+Il faut distinguer la régression, utilisée pour trouver le temps d'attente exact du job, de la classification, utilisée pour trouver l'intervalle de temps d'attente dans lequel le job va se situer. Les auteurs mettent en place les deux approches. La prédiction de la régression est toutefois ensuite convertie en un intervalle dans lequel le temps d'attente se situe afin d'évaluer de la même façon la précision de la classification.
+
+Pour cela, il faut choisir un modèle approprié : les auteurs écartent la régression logistique qui est un modèle de classification, ainsi que la régression LASSO, qui est une régression avec régularisation destinée à supprimer les variables inutiles qui ne servent pas à prédire. La raison évoquée est la consommation mémoire de ces algorithmes. Cette affirmation est appuyée par une citation de l'article fondateur de LASSO, publié en 1996. Pourtant, l'article de référence ne mentionne pas cette complexité mémoire. Je ne connais pas non plus de complexité mémoire spécifique à la régression logistique pour ces algorithmes.
+
+Les auteurs ont essayé une régression linéaire simple, mais celle-ci ne fonctionne pas correctement car le temps d'attente des jobs n'est pas linéaire par rapport aux variables. Ils ont donc abandonné cette méthode.
+
+Les auteurs ont utilisé une régression fondée sur les arbres de décision (Decision Tree Regression, ou arbre de décision continu) avec une profondeur qui sera déterminée dans la section suivante en fonction de la vitesse d'apprentissage et de prédiction pour éviter le surapprentissage. Ils utilisent également AdaBoost qui combine plusieurs arbres de décision qui affine les prédictions pour des données qui n'ont pas beaucoup de bruit et Bagging qui est un ensemble d'arbres moyennés pour diminuer le bruit. 
+
+Pour la classification, les auteurs utilisent les mêmes algorithmes, avec en plus un classifieur Naive Bayes qui sert de baseline.
+
+L'article présente les algorithmes d'apprentissage automatique de manière suffisamment détaillée pour sensibiliser le lecteur à leurs principes.
+
+\chapter{Résultats}
+Pour mesurer la réussite de l'algorithme, les auteurs utilisent :
+\begin{itemize}
+    \item la médiane de l'erreur relative entre le temps d'attente prédit et le temps d'attente réel, qui est pertinente pour les temps d'attente élevés, mais moins lorsque le temps d'attente est faible, car une erreur de quelques secondes peut alors représenter un pourcentage très élevé ;
+    \item la matrice de confusion sur les intervalles de temps d'attente ainsi obtenus, qui indique si l'algorithme a prédit le bon intervalle.
+    \item les auteurs peuvent ainsi calculer la précision de l'algorithme, définie comme le nombre de jobs correctement classés (ou classés dans l'intervalle voisin) divisé par le nombre total de jobs. La précision de l'algorithme de régression est calculée de la même manière, après avoir converti la prédiction en intervalle.
+\end{itemize}
+
+Les auteurs découpent classiquement les données en 80\% pour l'apprentissage du modèle et 20\% pour le test du modèle.
+
+\section{Régression}
+Concernant la vitesse d'entraînement et de prédiction, la méthode Decision Tree Classifier est environ 10 fois plus rapide que AdaBoost et Bagging pour l'apprentissage comme pour la prédiction. La profondeur de l'arbre choisie est moins déterminante que le choix de l'algorithme, bien qu'une profondeur d'arbre plus faible est associée à une vitesse d'apprentissage et de prédiction plus faible.
+
+Concernant la précision des algorithmes, augmenter la profondeur de l'arbre n'améliore les résultats que pour AdaBoost, dont l'erreur relative diminue de 500\,\% à 50\,\%. L'algorithme AdaBoost obtient toujours des résultats moins bons que les deux autres, Decision Tree et Bagging, tout en nécessitant plus de temps pour l'apprentissage et la prédiction. Finalement, les algorithmes Decision Tree et Bagging présentent des performances similaires, avec un niveau de précision le plus élevé (timidement) autour d'une profondeur de 7.
+
+L'erreur relative médiane ne dépend pas de la taille du job : les petits comme les grands jobs présentent une erreur relative médiane d'environ 70\,\%, conformément à l'intuition préalable. L'écart-type du temps d'attente est toutefois plus élevé pour les petits jobs.
+
+Les auteurs choisissent ainsi un Decision Tree Regressor de profondeur 7 comme l'algorithme le plus efficace par rapport à AdaBoost et Bagging, et en choisissant la profondeur optimale. Cet algorithme garde une vitesse d'apprentissage et de prédiction parmi les plus élevées : seuls les Decision Tree Regressor de profondeur plus faibles sont plus rapides, mais avec une précision moindre, et la régression linéaire, mais avec une précision très faible.
+
+\section{Classification}
+Concernant la précision de la classification, les algorithmes Naive Bayes (qui joue le rôle de baseline), AdaBoost, Decision Tree Classifier et Bagging ne présentent pas de différence très grande en termes de précision.
+
+Les auteurs observent que Naive Bayes classe tous les jobs dans la catégorie \og moins de 30 minutes \fg. Les autres algorithmes ont également tendance à sous-estimer globalement les catégories de temps d'attente, c'est-à-dire à surestimer leur rapidité.
+
+Cette tendance s'explique par le fort déséquilibre des données : la plupart des jobs ont un temps d'attente inférieur à 30 minutes, ce qui conduit les algorithmes à les classer majoritairement dans cette catégorie.
+
+\section{Conclusion du choix du modèle}
+
+Globalement, la méthode de régression avec Decision Tree Regressor de profondeur 7 obtient une meilleure précision (comme définie au début de ce chapitre) par rapport aux seuls algorithmes de classification précédemment étudiés. Cette méthode est originale par le fait qu'elle transforme la régression en classification dans le sens que la prédiction de la régression est convertie en un intervalle de temps d'attente.
+
+\chapter{Limites}
+
+La principale limite tient au fait que les jobs étudiés proviennent d'un serveur HTC monocoeur, donc plus petits et plus faciles à placer, comme le rappelle l'article. Les résultats de l'étude s'appliquent aux autres serveurs utilisant les données du LHC, et en particulier seulement aux jobs Local sur 23 semaines. Leur transfert à un serveur HPC n'est pas garanti, notamment parce que l'algorithme d'ordonnancement est différent. Toutefois, les auteurs ont développé une méthodologie adaptable à d'autres serveurs :
+\begin{itemize}
+    \item identifier les causes de l'attente des utilisateurs en étudiant les journaux du serveur ;
+    \item évaluer les corrélations entre ces causes et le temps d'attente ;
+    \item mettre en place un algorithme d'apprentissage automatique pour prédire le temps d'attente et évaluer les incertitudes de ce temps d'attente.
+\end{itemize}
+
+\end{document}

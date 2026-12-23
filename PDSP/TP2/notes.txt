@@ -1,0 +1,10 @@
+Question 2
+
+Le ff permet de ne pas attendre que le job juste après ait assez de place dans les nodes pour être placé. En schedulant tous les 68000 jobs sur 10000 noeuds, on obtient un idle time un peu plus faible que fcfs de l'ordre 22% à 8%. A l'inverse pour 10000 jobs sur 40960 noeuds, on a le même idle time entre fcfs et ff de 68%. Et pour 10000 jobs sur 10000 noeuds, on a un idle time de 24% pour fcfs et seulement 12% pour ff.
+
+
+Question 3
+
+Le sjf met les plus petits jobs d'abord. Pour 68000 jobs sur 10000 noeuds, on passe par rapport à fcfs de 22% idle time à 11%. Pour 10000 jobs sur 40960 noeds, on reste à 68% dans tous les cas. Et pour 10000 jobs sur 10000 noeuds, on passe de 24% à 16%.
+
+Question 4

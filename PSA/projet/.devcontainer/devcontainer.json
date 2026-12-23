@@ -1,0 +1,39 @@
+{
+	"name": "cpp-dev-container",
+	"build": {
+		"dockerfile": "./Dockerfile"
+	},
+	"customizations": {
+		"vscode": {
+			"extensions": [
+				"ms-vscode.cpptools",
+				"cschlosser.doxdocgen",
+				"aaron-bond.better-comments",
+				"jeff-hykin.better-cpp-syntax",
+				"ms-vscode.cpptools-extension-pack",
+				"ms-vscode.makefile-tools",
+				"bbenoist.Doxygen",
+				"ms-vscode.live-server",
+				"ms-python.python",
+				"ms-python.autopep8",
+				"eamodio.gitlens"
+			]
+		}
+	},
+	"mounts": [
+		"source=${localEnv:HOME}/.ssh/id_rsa,target=/root/.ssh/id_rsa,type=bind,readonly",
+		//		"source=./devcontainer/.bashrc,target=/root/.bashrc,type=bind"
+	],
+	"runArgs": [
+		"--net",
+		"host",
+		"-e",
+		"DISPLAY=localhost:11.0",
+		"-p",
+		"8017:27017",
+		"-e",
+		"XAUTHORITY=/tmp/.Xauthority",
+		"-v",
+		"${localEnv:HOME}/.Xauthority:/tmp/.Xauthority"
+	]
+}

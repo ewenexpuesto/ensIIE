@@ -1,0 +1,623 @@
+\documentclass[11pt,a4paper]{report}
+
+% --------------------------------------------------
+% Report Template (no data filled)
+% --------------------------------------------------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{geometry}
+\usepackage{graphicx}
+\graphicspath{{images/}}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{amsmath}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{listings}
+
+\geometry{margin=1in}
+
+\hypersetup{
+	colorlinks=true,
+	linkcolor=blue,
+	urlcolor=blue,
+	citecolor=blue
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{TP2 LOCL - SLURM}
+\rhead{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% Listings style for nicer verbatims
+\lstdefinestyle{code}{
+	basicstyle=\ttfamily\small,
+	backgroundcolor=\color{gray!10},
+	frame=single,
+	framerule=0.5pt,
+	rulecolor=\color{gray!40},
+	breaklines=true,
+	showstringspaces=false,
+	keywordstyle=\color{blue!70!black}\bfseries,
+	commentstyle=\color{green!40!black}\itshape,
+	stringstyle=\color{orange!70!black}
+}
+\lstdefinestyle{output}{
+	basicstyle=\ttfamily\small,
+	backgroundcolor=\color{gray!5},
+	frame=single,
+	framerule=0.5pt,
+	rulecolor=\color{gray!40},
+	breaklines=true,
+	showstringspaces=false
+}
+
+% Chapter title without "Chapter X" prefix
+\titleformat{\chapter}
+	{\normalfont\huge\bfseries}
+	{}
+	{0pt}
+	{}
+
+% Disable numbering for sections/subsections while keeping chapter titles clean
+\setcounter{secnumdepth}{0}
+
+% --------------------------------------------------
+% Metadata (fill later)
+% --------------------------------------------------
+\title{TP2 LOCL - SLURM}
+\author{Ewen EXPUESTO}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\chapter{Preparation et validation de l'environnement}
+
+\section{Question 5 : Description du cluster}
+
+La commande \texttt{sinfo -l} affiche l'état détaillé des ressources du cluster Slurm. 
+
+\begin{lstlisting}[style=output]
+sinfo -l
+Mon Feb 16 17:47:15 2026
+PARTITION AVAIL  TIMELIMIT   JOB_SIZE ROOT    SHARE     GROUPS  NODES       STATE NODELIST
+vm* up   infinite 1-infinite   no       NO        all      4        idle vm[0-3]
+\end{lstlisting}
+
+Analyse des résultats : Le cluster a une partition vm active avec 4 noeuds (vm0-vm3) tous idle, sans limite de temps ni restriction de groupe.
+
+\chapter{Premier script bash}
+
+\section{Question 1}
+
+Le code \texttt{script-1.sh} contient : 
+
+\begin{lstlisting}[language=bash,style=code]
+#!/bin/sh
+hostname
+exit 0
+\end{lstlisting}
+
+Il renvoie : 
+
+\begin{lstlisting}[style=output]
+bash-4.2$ vim script-1.sh
+bash-4.2$ ./script-1.sh
+hpc01.c-hpc.pedago.ensiie.fr
+\end{lstlisting}
+
+\section{Question 2}
+
+Après l'exécution du fichier, un fichier \texttt{.out} apparait :
+
+\begin{lstlisting}[style=output]
+bash-4.2$ sbatch script-1.sh
+Submitted batch job 38004
+bash-4.2$ ls
+script-1.sh  slurm-38004.out
+\end{lstlisting}
+
+La commande \texttt{sacct} ne fonctionne pas (ne fonctionnait pas au moment de la rédaction, mais elle fonctionne après) mais on peut voir le résultat avec \texttt{cat} :
+
+\begin{lstlisting}[style=output]
+bash-4.2$ sacct
+SLURM accounting storage is disabled
+bash-4.2$ cat slurm-38004.out
+hpc13.c-hpc.pedago.ensiie.fr
+bash-4.2$ echo $?
+0
+\end{lstlisting}
+
+\section{Question 3}
+
+Le code de \texttt{script-1.sh} devient :
+
+\begin{lstlisting}[language=bash,style=code]
+#!/bin/sh
+hostname
+sleep 30
+exit 1
+\end{lstlisting}
+
+Le résultat de l'exécution est un exit code de 1 quand on exécute \texttt{scontrol show job 38074} au bon moment vers la fin du job :
+
+\begin{lstlisting}[style=output]
+bash-4.2$ sbatch script-1.sh
+Submitted batch job 38074
+bash-4.2$ squeue -u $USER
+             JOBID PARTITION     NAME     USER ST       TIME  NODES NODELIST(REASON)
+             38074    calcul script-1 ewen.exp  R       0:05      1 hpc04
+bash-4.2$ scontrol show job 38074
+JobId=38074 JobName=script-1.sh
+   UserId=ewen.expuesto(22812) GroupId=student(10001) MCS_label=N/A
+   Priority=1 Nice=0 Account=(null) QOS=(null)
+   JobState=FAILED Reason=NonZeroExitCode Dependency=(null)
+   Requeue=1 Restarts=0 BatchFlag=1 Reboot=0 ExitCode=1:0
+   RunTime=00:00:30 TimeLimit=08:00:00 TimeMin=N/A
+   SubmitTime=2026-02-06T12:09:16 EligibleTime=2026-02-06T12:09:16
+   StartTime=2026-02-06T12:09:17 EndTime=2026-02-06T12:09:47 Deadline=N/A
+   PreemptTime=None SuspendTime=None SecsPreSuspend=0
+   Partition=calcul AllocNode:Sid=hpc04:177739
+   ReqNodeList=(null) ExcNodeList=(null)
+   NodeList=hpc04
+   BatchHost=hpc04
+   NumNodes=1 NumCPUs=2 CPUs/Task=1 ReqB:S:C:T=0:0:*:*
+   TRES=cpu=2,mem=5124,node=1
+   Socks/Node=* NtasksPerN:B:S:C=0:0:*:1 CoreSpec=*
+   MinCPUsNode=1 MinMemoryCPU=2562M MinTmpDiskNode=0
+   Features=(null) Gres=(null) Reservation=(null)
+   Shared=OK Contiguous=0 Licenses=(null) Network=(null)
+   Command=/home/ewen.expuesto/script-1.sh
+   WorkDir=/home/ewen.expuesto
+   StdErr=/home/ewen.expuesto/slurm-38074.out
+   StdIn=/dev/null
+   StdOut=/home/ewen.expuesto/slurm-38074.out
+   Power= SICP=0
+
+bash-4.2$ squeue -u $USER
+             JOBID PARTITION     NAME     USER ST       TIME  NODES NODELIST(REASON)
+bash-4.2$ cat slurm-38074.out
+hpc04.c-hpc.pedago.ensiie.fr
+\end{lstlisting}
+
+\section{Question 4}
+
+Le code de \texttt{script-1.sh} devient :
+
+\begin{lstlisting}[language=bash,style=code]
+#!/bin/sh
+hostname
+sleep 30
+exit 0
+\end{lstlisting}
+
+Le résultat de l'exécution est un exit code de 0 :
+
+\begin{lstlisting}[style=output]
+bash-4.2$ chmod +x script-1.sh
+bash-4.2$ sbatch --ntasks=4 script-1.sh
+Submitted batch job 38076
+bash-4.2$ squeue -u $USER
+             JOBID PARTITION     NAME     USER ST       TIME  NODES NODELIST(REASON)
+             38076    calcul script-1 ewen.exp  R       0:13      1 hpc04
+             38067    calcul     bash ewen.exp  R      21:41      1 hpc04
+bash-4.2$ scontrol show job 38076
+JobId=38076 JobName=script-1.sh
+   UserId=ewen.expuesto(22812) GroupId=student(10001) MCS_label=N/A
+   Priority=1 Nice=0 Account=(null) QOS=(null)
+   JobState=RUNNING Reason=None Dependency=(null)
+   Requeue=1 Restarts=0 BatchFlag=1 Reboot=0 ExitCode=0:0
+   RunTime=00:00:18 TimeLimit=08:00:00 TimeMin=N/A
+   SubmitTime=2026-02-06T12:04:48 EligibleTime=2026-02-06T12:04:48
+   StartTime=2026-02-06T12:04:48 EndTime=2026-02-06T20:04:48 Deadline=N/A
+   PreemptTime=None SuspendTime=None SecsPreSuspend=0
+   Partition=calcul AllocNode:Sid=hpc04:177739
+   ReqNodeList=(null) ExcNodeList=(null)
+   NodeList=hpc04
+   BatchHost=hpc04
+   NumNodes=1 NumCPUs=8 CPUs/Task=1 ReqB:S:C:T=0:0:*:*
+   TRES=cpu=8,mem=20496,node=1
+   Socks/Node=* NtasksPerN:B:S:C=0:0:*:1 CoreSpec=*
+   MinCPUsNode=1 MinMemoryCPU=2562M MinTmpDiskNode=0
+   Features=(null) Gres=(null) Reservation=(null)
+   Shared=OK Contiguous=0 Licenses=(null) Network=(null)
+   Command=/home/ewen.expuesto/script-1.sh
+   WorkDir=/home/ewen.expuesto
+   StdErr=/home/ewen.expuesto/slurm-38076.out
+   StdIn=/dev/null
+   StdOut=/home/ewen.expuesto/slurm-38076.out
+   Power= SICP=0
+\end{lstlisting}
+
+La différence avec la question 3 est que l'on voit ici
+
+\begin{lstlisting}[style=output]
+ExitCode=0:0
+JobState=COMPLETED
+NumNodes=1
+NumCPUs=8
+\end{lstlisting}
+
+Au lieu de, dans la question 3,
+
+\begin{lstlisting}[style=output]
+ExitCode=1:0
+JobState=FAILED
+NumNodes=1
+NumCPUs=2
+\end{lstlisting}
+
+
+\chapter{Intégration de «step» parallèles}
+
+\section{Question 1}
+
+\begin{lstlisting}[style=output]
+bash-4.2$ squeue -u $USER
+             JOBID PARTITION     NAME     USER ST       TIME  NODES NODELIST(REASON)
+             38067    calcul     bash ewen.exp  R      35:28      1 hpc04
+bash-4.2$ scancel 38067
+bash-4.2$ srun: Force Terminated job 38067
+srun: Job step aborted: Waiting up to 302 seconds for job step to finish.
+srun: error: hpc04: task 0: Killed
+\end{lstlisting}
+
+Le code suivant de \texttt{script-2.1.sh} affiche l'identifiant de chaque tâche et exécute le step en parallèle sur toutes les tâches allouées :
+
+\begin{lstlisting}[language=bash,style=code]
+#!/bin/sh
+#SBATCH --nstasks=4
+#SBATCH --time=00:01:00
+
+echo "Job $SLURM_JOBID starting on $(hostname)"
+
+srun bash -c 'echo "Task $SLURM_PROCID running on $(hostname)"'
+
+echo "Job $SLURM_JOBID finished"
+
+exit 0
+\end{lstlisting}
+
+Pendant l'exécution, cela donne :
+
+\begin{lstlisting}[style=output]
+-bash-4.2$ sbatch script-2.1.sh
+Submitted batch job 38088
+-bash-4.2$ squeue -u $USER
+             JOBID PARTITION     NAME     USER ST       TIME  NODES NODELIST(REASON)
+             38088    calcul script-2 ewen.exp PD       0:00      1 (None)
+\end{lstlisting}
+
+Et le résultat de l'exécution renvoie chaque tâche qui imprime le nom de son noeud hostname, et toutes les tâches sont exécutées sur le même jobstep :
+
+\begin{lstlisting}[style=output]
+-bash-4.2$ cat slurm-38088.out
+Job 38088 starting on hpc04.c-hpc.pedago.ensiie.fr
+Task 1 running on hpc04.c-hpc.pedago.ensiie.fr
+Task 0 running on hpc04.c-hpc.pedago.ensiie.fr
+Task 3 running on hpc04.c-hpc.pedago.ensiie.fr
+Task 2 running on hpc04.c-hpc.pedago.ensiie.fr
+Job 38088 finished
+\end{lstlisting}
+
+La commande \texttt{sacct} ne fonctionne pas :
+\begin{lstlisting}[style=output]
+-bash-4.2$ sacct -j 38088 -o jobid,jobname,nodelist,alloccpus,state
+SLURM accounting storage is disabled
+\end{lstlisting}
+
+\section{Question 2}
+
+Le script script-2.2.sh a ensuite été créé avec deux commandes srun :
+
+\begin{lstlisting}[language=bash,style=code]
+#!/bin/bash
+#SBATCH --ntasks=4
+srun hostname
+srun sleep 120
+exit 0
+\end{lstlisting}
+
+\begin{lstlisting}[style=output]
+Mon Feb 16 17:59:24 2026
+         STEPID     NAME PARTITION     USER      TIME NODELIST
+           58.1    sleep        vm ewen.exp      1:32 vm[0-1]
+
+Mon Feb 16 17:59:54 2026
+         STEPID     NAME PARTITION     USER      TIME NODELIST
+\end{lstlisting}
+
+Step 58.1 (sleep 120) fini entre 17:59:24 et 17:59:54 ; job s'arrête, ressources libérées.
+
+\section{Question 3 : Boucle de steps et interruption}
+
+Le script \texttt{script-2.3.sh} remplace les étapes manuelles par une boucle de 3 steps effectuant chacun un \texttt{sleep 120}.
+
+\begin{lstlisting}[language=bash,style=code]
+#!/bin/bash
+#SBATCH --ntasks=4
+for i in {1..3}
+do
+   srun sleep 120
+done
+\end{lstlisting}
+
+Exécution : 
+
+\begin{lstlisting}[style=output]
+[ewen.expuesto@vm0 ~]$ touch script-2.3.sh
+[ewen.expuesto@vm0 ~]$ vim script-2.3.sh
+[ewen.expuesto@vm0 ~]$  11L, 146C written
+[ewen.expuesto@vm0 ~]$ sbatch script-2.3.sh
+Submitted batch job 59
+[ewen.expuesto@vm0 ~]$ squeue
+             JOBID PARTITION     NAME     USER ST       TIME  NODES NODELIST(REASON)
+                59        vm step_loo ewen.exp  R       0:02      2 vm[0-1]
+[ewen.expuesto@vm0 ~]$ scancel 59
+[ewen.expuesto@vm0 ~]$ sbatch script-2.3.sh
+Submitted batch job 60
+[ewen.expuesto@vm0 ~]$ scancel 59
+[ewen.expuesto@vm0 ~]$ squeue
+             JOBID PARTITION     NAME     USER ST       TIME  NODES NODELIST(REASON)
+                60        vm step_loo ewen.exp  R       0:04      2 vm[0-1]
+[ewen.expuesto@vm0 ~]$ scancel 60
+[ewen.expuesto@vm0 ~]$ squeue
+             JOBID PARTITION     NAME     USER ST       TIME  NODES NODELIST(REASON)
+                60        vm step_loo ewen.exp CG       0:07      1 vm0
+[ewen.expuesto@vm0 ~]$ scancel 60
+[ewen.expuesto@vm0 ~]$ sacct -j 60 -o jobid,jobname,state%30
+       JobID    JobName                          State
+------------ ---------- ------------------------------
+60            step_loop              CANCELLED by 1003
+60.batch          batch                      CANCELLED
+60.0              sleep                      CANCELLED
+\end{lstlisting}
+
+\chapter{Utilisation des QOS}
+
+\section{Question 1}
+
+\begin{lstlisting}[style=output]
+sacctmgr show qos
+      Name   Priority  GraceTime    Preempt PreemptMode                                    Flags UsageThres UsageFactor       GrpTRES   GrpTRESMins GrpTRESRunMin GrpJobs GrpSubmit     GrpWall       MaxTRES MaxTRESPerNode   MaxTRESMins     MaxWall     MaxTRESPU MaxJobsPU MaxSubmitPU       MinTRES
+---------- ---------- ---------- ---------- ----------- ---------------------------------------- ---------- ----------- ------------- ------------- ------------- ------- --------- ----------- ------------- -------------- ------------- ----------- ------------- --------- ----------- -------------
+    normal          0   00:00:00                cluster                                                        1.000000                                     
+     debug         10   00:00:00                cluster                                                        1.000000                                                                                                                       00:05:00                       1
+\end{lstlisting}
+
+Je n'ai pas réussi à bien afficher ce résultat pour qu'il soit exploitable.
+
+\section{Question 2}
+
+\begin{lstlisting}[style=output]
+[ewen.expuesto@vm0 ~]$ sbatch -n 4 --exclusive script-2.2.sh
+Submitted batch job 61
+[ewen.expuesto@vm0 ~]$ sbatch -n 4 --exclusive script-2.2.sh
+Submitted batch job 62
+[ewen.expuesto@vm0 ~]$ sbatch -n 4 --qos=debug script-2.2.sh
+Submitted batch job 63
+[ewen.expuesto@vm0 ~]$ squeue -O jobid,state,qos,timeused
+     JOBID    STATE        QOS       TIME
+        63  PENDING      debug       0:00
+        62  RUNNING     normal       0:11
+        61  RUNNING     normal       0:16
+[ewen.expuesto@vm0 ~]$ sprio
+          JOBID   PRIORITY        AGE  FAIRSHARE        QOS
+             63    1076607          0      76608    1000000
+\end{lstlisting}
+
+sprio montre que le job 63 a un score élevé (1 076 607) grâce au QOS debug malgré sa soumission tardive.
+
+\section{Question 3}
+
+\begin{lstlisting}[style=output]
+[ewen.expuesto@vm0 ~]$ sbatch -n 4 script-2.2.sh
+Submitted batch job 64
+[ewen.expuesto@vm0 ~]$ sbatch -n 4 script-2.2.sh
+Submitted batch job 65
+[ewen.expuesto@vm0 ~]$ squeue -O jobid,qos,timeused,state,reason
+JOBID               QOS                 TIME                STATE               REASON
+65                  normal              0:07                RUNNING             None
+64                  normal              0:10                RUNNING             None              None
+\end{lstlisting}
+
+Soumission sans --exclusive ni --qos=debug : les deux jobs passent à RUNNING, car Slurm partage les CPU par défaut.
+
+\section{Question 4}
+
+\begin{lstlisting}[style=output]
+[ewen.expuesto@vm0 ~]$ sbatch -n 4 --qos=debug script-2.2.sh
+Submitted batch job 66
+[ewen.expuesto@vm0 ~]$ sbatch -n 4 --qos=debug script-2.2.sh
+Submitted batch job 67
+[ewen.expuesto@vm0 ~]$ squeue -O jobid,qos,timeused,state,reason
+JOBID               QOS                 TIME                STATE               REASON
+67                  debug               0:00                PENDING             QOSMaxJobsPerUserLim
+66                  debug               0:06                RUNNING             None
+\end{lstlisting}
+
+Avec QOS debug, job 66 RUNNING, job 67 PENDING avec raison QOSMaxJobsPerUserLim : un seul job debug par utilisateur à la fois.
+
+\chapter{Comportements aux limites}
+
+\section{Question 1}
+
+\begin{lstlisting}[style=output]
+[ewen.expuesto@vm0 ~]$ sbatch -n 4 --time=00:01:00 script-2.3.sh
+Submitted batch job 68
+[ewen.expuesto@vm0 ~]$ squeue -O jobid,qos,timeused,state,reason
+JOBID               QOS                 TIME                STATE               REASON
+68                  normal              0:11                RUNNING             None
+[ewen.expuesto@vm0 ~]$ squeue -O jobid,qos,timeused,state,reason
+JOBID               QOS                 TIME                STATE               REASON
+68                  normal              0:35                RUNNING             None
+[ewen.expuesto@vm0 ~]$ squeue -O jobid,qos,timeused,state,reason
+JOBID               QOS                 TIME                STATE               REASON
+68                  normal              0:49                RUNNING             None
+[ewen.expuesto@vm0 ~]$ squeue -O jobid,qos,timeused,state,reason
+JOBID               QOS                 TIME                STATE               REASON
+[ewen.expuesto@vm0 ~]$
+\end{lstlisting}
+
+Le script tente 6 minutes d'exécution (3 étapes de 2 min), mais limite à 1 min : Slurm interrompt le job. État final non observé.
+
+\section{Question 2}
+
+\begin{lstlisting}[style=output]
+[ewen.expuesto@vm0 ~]$ chmod +x gen100M.sh
+[ewen.expuesto@vm0 ~]$ sbatch -n 1 --mem-per-cpu=100 gen100M.sh
+Submitted batch job 69
+[ewen.expuesto@vm0 ~]$ sacct -j 69 -o jobid,jobname,state,maxrss
+JobID    JobName      State     MaxRSS
+
+69           gen100M.sh    RUNNING
+
+69.0                 dd  CANCELLED
+
+\end{lstlisting}
+
+Script écrit 128 Mo dans /dev/shm, dépassant la limite de 100 Mo/CPU : step 69.0 CANCELLED.
+
+\section{Question 3}
+
+\begin{lstlisting}[style=output]
+[ewen.expuesto@vm0 ~]$ sbatch -n 4 script-2.3.sh
+Submitted batch job 70
+[ewen.expuesto@vm0 ~]$ sudo ssh vm1 reboot
+Connection to vm1 closed by remote host.
+[ewen.expuesto@vm0 ~]$ squeue -O jobid,qos,timeused,state,reason
+JOBID               QOS                 TIME                STATE               REASON
+70                  normal              0:16                RUNNING             None
+[ewen.expuesto@vm0 ~]$ squeue -O jobid,qos,timeused,state,reason
+JOBID               QOS                 TIME                STATE               REASON
+70                  normal              0:18                COMPLETING          NodeDown
+\end{lstlisting}
+
+Après reboot de vm1, job reste RUNNING (heartbeat pas détecté), puis passe à COMPLETING avec raison NodeDown.
+
+\chapter{Gestion des noeuds}
+
+\section{Question 1}
+
+\begin{lstlisting}[style=output]
+[ewen.expuesto@vm0 ~]$ sbatch -N 4 --exclusive script-2.3.sh
+Submitted batch job 71
+[ewen.expuesto@vm0 ~]$ squeue -O jobid,qos,timeused,state,reason
+JOBID               QOS                 TIME                STATE               REASON
+71                  normal              0:00                PENDING             Resources
+\end{lstlisting}
+
+En soumettant un job demandant 4 noeuds exclusivement (-N 4), le job reste à l'état PENDING avec la raison Resources.
+
+\section{Question 2}
+
+\begin{lstlisting}[style=output]
+[ewen.expuesto@vm0 ~]$ sudo scontrol update nodename=vm1 state=idle
+[ewen.expuesto@vm0 ~]$ squeue -O jobid,qos,timeused,state,reason
+JOBID               QOS                 TIME                STATE               REASON
+71                  normal              0:03                RUNNING             None
+[ewen.expuesto@vm0 ~]$ scontrol show jobid=71
+JobId=71 JobName=step_loop
+   UserId=ewen.expuesto(1003) GroupId=ewen.expuesto(1003) MCS_label=N/A
+   Priority=76609 Nice=0 Account=guests QOS=normal
+   JobState=RUNNING Reason=None Dependency=(null)
+   Requeue=0 Restarts=0 BatchFlag=1 Reboot=0 ExitCode=0:0
+   RunTime=00:00:15 TimeLimit=UNLIMITED TimeMin=N/A
+   SubmitTime=2026-02-16T19:04:47 EligibleTime=2026-02-16T19:04:47
+   StartTime=2026-02-16T19:08:03 EndTime=Unknown Deadline=N/A
+   PreemptTime=None SuspendTime=None SecsPreSuspend=0
+   Partition=vm AllocNode:Sid=vm0:1716
+   ReqNodeList=(null) ExcNodeList=(null)
+   NodeList=vm[0-3]
+   BatchHost=vm0
+   NumNodes=4 NumCPUs=8 CPUs/Task=1 ReqB:S:C:T=0:0:*:*
+   TRES=cpu=8,node=4
+   Socks/Node=* NtasksPerN:B:S:C=0:0:*:1 CoreSpec=*
+   MinCPUsNode=1 MinMemoryNode=0 MinTmpDiskNode=0
+   Features=(null) Gres=(null) Reservation=(null)
+   Shared=0 Contiguous=0 Licenses=(null) Network=(null)
+   Command=/home/ewen.expuesto/script-2.3.sh
+   WorkDir=/home/ewen.expuesto
+   StdErr=/home/ewen.expuesto/slurm-71.out
+   StdIn=/dev/null
+   StdOut=/home/ewen.expuesto/slurm-71.out
+   Power= SICP=0
+\end{lstlisting}
+
+Job passe de PENDING à RUNNING, utilisant tout le cluster.
+
+\section{Question 3}
+
+\begin{lstlisting}[style=output]
+[ewen.expuesto@vm0 ~]$ sbatch -n 4 --requeue script-2.3.sh
+Submitted batch job 72
+[ewen.expuesto@vm0 ~]$ sudo ssh vm1 reboot
+Connection to vm1 closed by remote host.
+[ewen.expuesto@vm0 ~]$ squeue -O jobid,state,reason
+JOBID               STATE               REASON
+72                  PENDING             Resources
+71                  RUNNING             None
+[ewen.expuesto@vm0 ~]$ sinfo
+PARTITION AVAIL  TIMELIMIT  NODES  STATE NODELIST
+vm* up   infinite      4  alloc vm[0-3]
+[ewen.expuesto@vm0 ~]$ sudo scontrol update nodename=vm1 state=idle
+[ewen.expuesto@vm0 ~]$ squeue -O jobid,state,timeused
+JOBID               STATE               TIME
+71                  COMPLETING          3:08
+72                  RUNNING             0:04
+\end{lstlisting}
+
+Résultat : Reboot vm1 met job 71 PENDING et attend une relance.
+
+Différence avec la question 4.3 : Sans --requeue, il y a job NODE\_FAIL ; avec, c'est relancé auto.
+
+\section{Question 4}
+
+\begin{lstlisting}[style=output]
+[ewen.expuesto@vm0 ~]$ sbatch -N 4 --exclusive script-2.2.sh
+Submitted batch job 73
+[ewen.expuesto@vm0 ~]$ sbatch -N 4 --exclusive script-2.2.sh
+Submitted batch job 74
+[ewen.expuesto@vm0 ~]$ sudo scontrol update nodename=vm3 state=drain reason="Maintenance"
+[ewen.expuesto@vm0 ~]$ sinfo
+PARTITION AVAIL  TIMELIMIT  NODES  STATE NODELIST
+vm* up   infinite      1  drain vm3
+vm* up   infinite      2  alloc vm[1-2]
+vm* up   infinite      1   idle vm0
+\end{lstlisting}
+
+sinfo : vm3 drain (finit le job actuel, pas de nouveaux).
+
+Job 74 PENDING : exige 4 noeuds exclusifs, et vm3 drain le bloque.
+
+\section{Question 5}
+
+\begin{lstlisting}[style=output]
+[ewen.expuesto@vm0 ~]$ sbatch -N 4 script-2.2.sh
+Submitted batch job 75
+[ewen.expuesto@vm0 ~]$ sudo scontrol update nodename=vm2 state=down reason="Panne manuelle"
+[ewen.expuesto@vm0 ~]$ sinfo
+PARTITION AVAIL  TIMELIMIT  NODES  STATE NODELIST
+vm* up   infinite      1  drain vm3
+vm* up   infinite      2   idle vm[0-1]
+vm* up   infinite      1   down vm2
+\end{lstlisting}
+
+Noeuds : vm2 down, vm0-vm1 idle (plus sur job 75).
+
+Job : Interrompu (4 noeuds, 1 down), en finissant NODE\_FAIL ou CANCELLED.
+
+\section{Question 6}
+
+DRAIN : le job termine normalement et le noeud est indisponible après.
+
+DOWN : jobs interrompus immédiatement et le noeud défaillant (échec NODE\_FAIL).
+
+\end{document}

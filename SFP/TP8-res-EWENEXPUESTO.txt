@@ -1,0 +1,148 @@
+1)
+
+[root@localhost clnt]# cd /mnt/clnt
+[root@localhost clnt]# touch ensiie
+[root@localhost clnt]# lfs getstripe -v ensiie
+ensiie
+lmm_magic:         0x0BD10BD0
+lmm_seq:           0x200000bd1
+lmm_object_id:     0x1
+lmm_fid:           [0x200000bd1:0x1:0x0]
+lmm_stripe_count:  1
+lmm_stripe_size:   1048576
+lmm_pattern:       raid0
+lmm_layout_gen:    0
+lmm_stripe_offset: 1
+        obdidx           objid           objid           group
+             1              34           0x22                0
+
+[root@localhost clnt]# getfattr --dump --match=- -e hex ensiie
+# file: ensiie
+lustre.lov=0xd00bd10b010000000100000000000000d10b0000020000000000100001000000220000000000000000000000000000000000000001000000
+trusted.link=0xdff1ea110100000030000000000000000000000000000000001800000002000000070000000100000000656e73696965
+trusted.lma=0x0000000000000000d10b0000020000000100000000000000
+trusted.lov=0xd00bd10b010000000100000000000000d10b0000020000000000100001000000220000000000000000000000000000000000000001000000
+
+Analyse :
+
+trusted.lma :
+ 2 x 32 b field: 00000000 00000000
+ file FID: 0x200000bd1:0x1:0x0
+
+trusted.link :
+ header: 6 x 32b + 16b
+  MAGIC: 32b -> dff1ea11
+  cnt:   32b -> 01000000
+  len:   64b -> 3000000000000000
+  ot:    32b -> 00000000
+  padd:  32b -> 00000000
+  size:  16b -> 0018
+ vector of: file FID, file name
+  file FID: 00000002000000070000000100000000
+  file name: 656e73696965
+
+lustre.lov :
+ MAGIC: 32b -> d00bd10b
+ pattern: 32b -> 01000000
+ FID: 0100000000000000d10b000002000000
+ stripe sz: 32b -> 00001000
+ stripe count: 16b -> 0100
+ gen: 16b -> 0000
+ obj vector: ost-id, ost-gen, ost-idx 
+  ost-id: 2200000000000000
+  ost-gen: 00000000
+  ost-idx: 01000000
+
+
+2)
+
+[root@localhost clnt]# lfs setstripe -c 2 file2
+[root@localhost clnt]# getfattr -n lustre.lov -e hex file2 | grep "lustre.lov=" | cut -d'=' -f2 > /tmp/lov_file2.hex
+[root@localhost clnt]# cat /tmp/lov_file2.hex
+0xd00bd10b010000000200000000000000d10b0000020000000000100002000000220000000000000000000000000000000000000002000000220000000000000000000000000000000000000000000000
+
+Ensuite mcreate n'était pas présent "command not found", donc je l'ai installé
+
+[root@localhost clnt]# mcreate file3
+[root@localhost clnt]# rm -f file3 file4
+[root@localhost clnt]# mcreate file3
+[root@localhost clnt]# setfattr -n lustre.lov -v 0xd00bd10b010000000200000000000000d10b0000020000000000100001000000220000000000000000000000000000000000000002000000 file3
+[root@localhost clnt]# lfs getstripe file3
+file3
+lmm_stripe_count:  1
+lmm_stripe_size:   1048576
+lmm_pattern:       raid0
+lmm_layout_gen:    0
+lmm_stripe_offset: 1
+        obdidx           objid           objid           group
+             1              38           0x26                0
+
+[root@localhost clnt]# mcreate file4
+[root@localhost clnt]# setfattr -n lustre.lov -v 0xd00bd10b010000000200000000000000d10b0000020000000000200002000000220000000000000000000000000000000000000002000000220000000000000000000000000000000000000000000000 file4
+[root@localhost clnt]# lfs getstripe file4
+file4
+lmm_stripe_count:  2
+lmm_stripe_size:   2097152
+lmm_pattern:       raid0
+lmm_layout_gen:    0
+lmm_stripe_offset: 2
+        obdidx           objid           objid           group
+             2              38           0x26                0
+             0              38           0x26                0
+
+Donc il est possible de modifier la structure de données d'un fichier (nombre de stripes et taille des segments) en éditant manuellement les valeurs hexadécimales de l'attribut lustre.lov, confirmant ainsi que Lustre s'appuie directement sur ces attributs étendus pour interpréter le layout physique des fichiers.
+
+3)
+
+[root@localhost clnt]# mkdir /mnt/mdt0-ldiskfs
+[root@localhost clnt]# mount -t ldiskfs /dev/loop0 /mnt/mdt0-ldiskfs
+[root@localhost clnt]# cd /mnt/mdt0-ldiskfs/ROOT
+[root@localhost ROOT]# ls -la
+total 16
+drwxr-xr-x.  4 root root 4096 May  1 00:49 .
+drwxr-xr-x. 14 root root 4096 Apr 21 07:15 ..
+drwxr-xr-x.  2 root root 4096 Apr 21 07:24 dir1
+-rw-r--r--.  1 root root    0 May  1 00:27 ensiie
+-rw-rw-r--+  1 root root    0 Apr 21 07:20 fichier_test
+drwxr-xr-x.  4 root root 4096 Dec 31  1969 .lustre
+-rwxr-xr-x.  1 root root 8768 Apr 21 07:34 TP6-Load.exe
+
+[root@localhost ROOT]# lfs setstripe -c 2 /mnt/clnt/FILE1
+[root@localhost ROOT]# ls -l FILE1
+-rw-r--r--. 1 root root 0 May  1 00:51 FILE1
+[root@localhost ROOT]# VAL=$(getfattr -n trusted.lov -e hex FILE1 | grep "trusted.lov=" | cut -d'=' -f2)
+[root@localhost ROOT]# echo $VAL
+0xd00bd10b010000000800000000000000d10b0000020000000000100002000000250000000000000000000000000000000000000000000000260000000000000000000000000000000000000001000000
+[root@localhost ROOT]# mcreate /mnt/clnt/FILE2
+[root@localhost ROOT]# getfattr -n trusted.lov --dump -e hex FILE2
+[root@localhost ROOT]# setfattr -n trusted.lov -v $VAL FILE2
+[root@localhost ROOT]# lfs getstripe -v /mnt/clnt/FILE1 /mnt/clnt/FILE2
+/mnt/clnt/FILE1
+lmm_magic:         0x0BD10BD0
+lmm_seq:           0x200000bd1
+lmm_object_id:     0x8
+lmm_fid:           [0x200000bd1:0x8:0x0]
+lmm_stripe_count:  2
+lmm_stripe_size:   1048576
+lmm_pattern:       raid0
+lmm_layout_gen:    0
+lmm_stripe_offset: 1
+        obdidx           objid           objid           group
+             1              37           0x25                0
+             2              38           0x26                0
+
+/mnt/clnt/FILE2
+lmm_magic:         0x0BD10BD0
+lmm_seq:           0x200000bd1
+lmm_object_id:     0x8
+lmm_fid:           [0x200000bd1:0x8:0x0]
+lmm_stripe_count:  2
+lmm_stripe_size:   1048576
+lmm_pattern:       raid0
+lmm_layout_gen:    0
+lmm_stripe_offset: 1
+        obdidx           objid           objid           group
+             1              37           0x25                0
+             2              38           0x26                0
+
+Une modification directe des métadonnées sur le backend MDT permet de contourner les sécurités du système, entraînant ainsi une corruption critique par duplication de données.

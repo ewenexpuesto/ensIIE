@@ -1,0 +1,320 @@
+En mode static :
+
+$ OMP_NUM_THREADS=1 OMP_SCHEDULE="static,1" ./md
+ Molecular Dynamics Simulation example program
+ ---------------------------------------------
+ number of particles is ............   4000
+ side length of the box is .........     16.882120
+ cut off is ........................      2.500000
+ reduced temperature is ............      0.722000
+ basic timestep is .................      0.064000
+ temperature scale interval ........     10
+ stop scaling at move ..............     20
+ print interval ....................      5
+ total no. of steps ................     20
+
+    i       ke         pe            e         temp      pres      vel      rp
+  -----  ----------  ----------  ----------  --------  --------  --------  ----
+      5   3720.7282 -26021.1040 -22300.3758    0.6203   -4.7716    0.1817  38.4
+     10   4330.9170 -24258.8546 -19927.9376    0.7220   -2.2830    0.1320  13.4
+     15   3358.9909 -23301.4250 -19942.4341    0.5600   -0.9594    0.1706  32.6
+     20   3186.5657 -23139.9969 -19953.4312    0.5312   -0.6851    0.1668  31.1
+Time =  1.520666
+
+$ OMP_NUM_THREADS=2 OMP_SCHEDULE="static,1" ./md
+ Molecular Dynamics Simulation example program
+ ---------------------------------------------
+ number of particles is ............   4000
+ side length of the box is .........     16.882120
+ cut off is ........................      2.500000
+ reduced temperature is ............      0.722000
+ basic timestep is .................      0.064000
+ temperature scale interval ........     10
+ stop scaling at move ..............     20
+ print interval ....................      5
+ total no. of steps ................     20
+
+    i       ke         pe            e         temp      pres      vel      rp
+  -----  ----------  ----------  ----------  --------  --------  --------  ----
+      5   3720.7282 -26021.1040 -22300.3758    0.6203   -4.7716    0.1817  38.4
+     10   4330.9170 -24258.8546 -19927.9376    0.7220   -2.2830    0.1320  13.4
+     15   3358.9909 -23301.4250 -19942.4341    0.5600   -0.9594    0.1706  32.6
+     20   3186.5657 -23139.9969 -19953.4312    0.5312   -0.6851    0.1668  31.1
+Time =  0.865621
+
+$ OMP_NUM_THREADS=4 OMP_SCHEDULE="static,1" ./md
+ Molecular Dynamics Simulation example program
+ ---------------------------------------------
+ number of particles is ............   4000
+ side length of the box is .........     16.882120
+ cut off is ........................      2.500000
+ reduced temperature is ............      0.722000
+ basic timestep is .................      0.064000
+ temperature scale interval ........     10
+ stop scaling at move ..............     20
+ print interval ....................      5
+ total no. of steps ................     20
+
+    i       ke         pe            e         temp      pres      vel      rp
+  -----  ----------  ----------  ----------  --------  --------  --------  ----
+      5   3720.7282 -26021.1040 -22300.3758    0.6203   -4.7716    0.1817  38.4
+     10   4330.9170 -24258.8546 -19927.9376    0.7220   -2.2830    0.1320  13.4
+     15   3358.9911 -23301.4249 -19942.4338    0.5600   -0.9594    0.1706  32.6
+     20   3186.5659 -23139.9968 -19953.4309    0.5312   -0.6851    0.1668  31.1
+Time =  1.059250
+
+$ OMP_NUM_THREADS=8 OMP_SCHEDULE="static,1" ./md
+ Molecular Dynamics Simulation example program
+ ---------------------------------------------
+ number of particles is ............   4000
+ side length of the box is .........     16.882120
+ cut off is ........................      2.500000
+ reduced temperature is ............      0.722000
+ basic timestep is .................      0.064000
+ temperature scale interval ........     10
+ stop scaling at move ..............     20
+ print interval ....................      5
+ total no. of steps ................     20
+
+    i       ke         pe            e         temp      pres      vel      rp
+  -----  ----------  ----------  ----------  --------  --------  --------  ----
+      5   3720.7284 -26021.1040 -22300.3755    0.6203   -4.7716    0.1817  38.4
+     10   4330.9170 -24258.8544 -19927.9374    0.7220   -2.2830    0.1320  13.4
+     15   3358.9909 -23301.4248 -19942.4339    0.5600   -0.9594    0.1706  32.6
+     20   3186.5658 -23139.9970 -19953.4312    0.5312   -0.6851    0.1668  31.1
+Time =  0.611456
+
+$ OMP_NUM_THREADS=16 OMP_SCHEDULE="static,1" ./md
+ Molecular Dynamics Simulation example program
+ ---------------------------------------------
+ number of particles is ............   4000
+ side length of the box is .........     16.882120
+ cut off is ........................      2.500000
+ reduced temperature is ............      0.722000
+ basic timestep is .................      0.064000
+ temperature scale interval ........     10
+ stop scaling at move ..............     20
+ print interval ....................      5
+ total no. of steps ................     20
+
+    i       ke         pe            e         temp      pres      vel      rp
+  -----  ----------  ----------  ----------  --------  --------  --------  ----
+      5   3720.7281 -26021.1040 -22300.3758    0.6203   -4.7716    0.1817  38.4
+     10   4330.9170 -24258.8544 -19927.9374    0.7220   -2.2830    0.1320  13.4
+     15   3358.9911 -23301.4250 -19942.4339    0.5600   -0.9594    0.1706  32.6
+     20   3186.5652 -23139.9967 -19953.4315    0.5312   -0.6851    0.1668  31.1
+Time =  0.533314
+
+En mode dynamic :
+
+$ OMP_NUM_THREADS=1 OMP_SCHEDULE="dynamic,10" ./md
+ Molecular Dynamics Simulation example program
+ ---------------------------------------------
+ number of particles is ............   4000
+ side length of the box is .........     16.882120
+ cut off is ........................      2.500000
+ reduced temperature is ............      0.722000
+ basic timestep is .................      0.064000
+ temperature scale interval ........     10
+ stop scaling at move ..............     20
+ print interval ....................      5
+ total no. of steps ................     20
+
+    i       ke         pe            e         temp      pres      vel      rp
+  -----  ----------  ----------  ----------  --------  --------  --------  ----
+      5   3720.7282 -26021.1040 -22300.3758    0.6203   -4.7716    0.1817  38.4
+     10   4330.9170 -24258.8546 -19927.9376    0.7220   -2.2830    0.1320  13.4
+     15   3358.9909 -23301.4250 -19942.4341    0.5600   -0.9594    0.1706  32.6
+     20   3186.5657 -23139.9969 -19953.4312    0.5312   -0.6851    0.1668  31.1
+Time =  3.084694
+
+ OMP_NUM_THREADS=2 OMP_SCHEDULE="dynamic,10" ./md
+ Molecular Dynamics Simulation example program
+ ---------------------------------------------
+ number of particles is ............   4000
+ side length of the box is .........     16.882120
+ cut off is ........................      2.500000
+ reduced temperature is ............      0.722000
+ basic timestep is .................      0.064000
+ temperature scale interval ........     10
+ stop scaling at move ..............     20
+ print interval ....................      5
+ total no. of steps ................     20
+
+    i       ke         pe            e         temp      pres      vel      rp
+  -----  ----------  ----------  ----------  --------  --------  --------  ----
+      5   3720.7282 -26021.1040 -22300.3758    0.6203   -4.7716    0.1817  38.4
+     10   4330.9170 -24258.8546 -19927.9376    0.7220   -2.2830    0.1320  13.4
+     15   3358.9924 -23301.4247 -19942.4323    0.5600   -0.9594    0.1706  32.6
+     20   3186.5845 -23139.9991 -19953.4147    0.5312   -0.6851    0.1668  31.1
+Time =  1.091633
+
+$ OMP_NUM_THREADS=4 OMP_SCHEDULE="dynamic,10" ./md
+ Molecular Dynamics Simulation example program
+ ---------------------------------------------
+ number of particles is ............   4000
+ side length of the box is .........     16.882120
+ cut off is ........................      2.500000
+ reduced temperature is ............      0.722000
+ basic timestep is .................      0.064000
+ temperature scale interval ........     10
+ stop scaling at move ..............     20
+ print interval ....................      5
+ total no. of steps ................     20
+
+    i       ke         pe            e         temp      pres      vel      rp
+  -----  ----------  ----------  ----------  --------  --------  --------  ----
+      5   3720.7360 -26021.1036 -22300.3676    0.6203   -4.7716    0.1817  38.4
+     10   4330.9170 -24258.8519 -19927.9349    0.7220   -2.2830    0.1320  13.4
+     15   3358.9910 -23301.4232 -19942.4322    0.5600   -0.9593    0.1706  32.6
+     20   3186.5664 -23139.9968 -19953.4304    0.5312   -0.6851    0.1668  31.1
+Time =  0.925568
+
+$ OMP_NUM_THREADS=8 OMP_SCHEDULE="dynamic,10" ./md
+ Molecular Dynamics Simulation example program
+ ---------------------------------------------
+ number of particles is ............   4000
+ side length of the box is .........     16.882120
+ cut off is ........................      2.500000
+ reduced temperature is ............      0.722000
+ basic timestep is .................      0.064000
+ temperature scale interval ........     10
+ stop scaling at move ..............     20
+ print interval ....................      5
+ total no. of steps ................     20
+
+    i       ke         pe            e         temp      pres      vel      rp
+  -----  ----------  ----------  ----------  --------  --------  --------  ----
+      5   3720.7263 -26021.1040 -22300.3777    0.6203   -4.7716    0.1817  38.4
+     10   4330.9170 -24258.8548 -19927.9378    0.7220   -2.2830    0.1320  13.4
+     15   3358.9929 -23301.4274 -19942.4346    0.5600   -0.9594    0.1706  32.6
+     20   3186.5748 -23140.0055 -19953.4307    0.5312   -0.6851    0.1668  31.1
+Time =  0.350612
+
+$ OMP_NUM_THREADS=16 OMP_SCHEDULE="dynamic,10" ./md
+ Molecular Dynamics Simulation example program
+ ---------------------------------------------
+ number of particles is ............   4000
+ side length of the box is .........     16.882120
+ cut off is ........................      2.500000
+ reduced temperature is ............      0.722000
+ basic timestep is .................      0.064000
+ temperature scale interval ........     10
+ stop scaling at move ..............     20
+ print interval ....................      5
+ total no. of steps ................     20
+
+    i       ke         pe            e         temp      pres      vel      rp
+  -----  ----------  ----------  ----------  --------  --------  --------  ----
+      5   3720.7301 -26021.1039 -22300.3738    0.6203   -4.7716    0.1817  38.4
+     10   4330.9170 -24258.8546 -19927.9376    0.7220   -2.2830    0.1320  13.4
+     15   3358.9851 -23301.4259 -19942.4408    0.5600   -0.9594    0.1706  32.6
+     20   3186.5517 -23139.9912 -19953.4395    0.5312   -0.6850    0.1668  31.1
+Time =  0.718794
+
+Et en mode guided :
+
+$ OMP_NUM_THREADS=1 OMP_SCHEDULE="guided,4" ./md
+ Molecular Dynamics Simulation example program
+ ---------------------------------------------
+ number of particles is ............   4000
+ side length of the box is .........     16.882120
+ cut off is ........................      2.500000
+ reduced temperature is ............      0.722000
+ basic timestep is .................      0.064000
+ temperature scale interval ........     10
+ stop scaling at move ..............     20
+ print interval ....................      5
+ total no. of steps ................     20
+
+    i       ke         pe            e         temp      pres      vel      rp
+  -----  ----------  ----------  ----------  --------  --------  --------  ----
+      5   3720.7282 -26021.1040 -22300.3758    0.6203   -4.7716    0.1817  38.4
+     10   4330.9170 -24258.8546 -19927.9376    0.7220   -2.2830    0.1320  13.4
+     15   3358.9909 -23301.4250 -19942.4341    0.5600   -0.9594    0.1706  32.6
+     20   3186.5657 -23139.9969 -19953.4312    0.5312   -0.6851    0.1668  31.1
+Time =  2.190908
+
+$ OMP_NUM_THREADS=2 OMP_SCHEDULE="guided,4" ./md
+ Molecular Dynamics Simulation example program
+ ---------------------------------------------
+ number of particles is ............   4000
+ side length of the box is .........     16.882120
+ cut off is ........................      2.500000
+ reduced temperature is ............      0.722000
+ basic timestep is .................      0.064000
+ temperature scale interval ........     10
+ stop scaling at move ..............     20
+ print interval ....................      5
+ total no. of steps ................     20
+
+    i       ke         pe            e         temp      pres      vel      rp
+  -----  ----------  ----------  ----------  --------  --------  --------  ----
+      5   3720.7282 -26021.1040 -22300.3758    0.6203   -4.7716    0.1817  38.4
+     10   4330.9170 -24258.8546 -19927.9376    0.7220   -2.2830    0.1320  13.4
+     15   3358.9909 -23301.4250 -19942.4341    0.5600   -0.9594    0.1706  32.6
+     20   3186.5657 -23139.9969 -19953.4312    0.5312   -0.6851    0.1668  31.1
+Time =  1.113747
+
+$ OMP_NUM_THREADS=4 OMP_SCHEDULE="guided,4" ./md
+ Molecular Dynamics Simulation example program
+ ---------------------------------------------
+ number of particles is ............   4000
+ side length of the box is .........     16.882120
+ cut off is ........................      2.500000
+ reduced temperature is ............      0.722000
+ basic timestep is .................      0.064000
+ temperature scale interval ........     10
+ stop scaling at move ..............     20
+ print interval ....................      5
+ total no. of steps ................     20
+
+    i       ke         pe            e         temp      pres      vel      rp
+  -----  ----------  ----------  ----------  --------  --------  --------  ----
+      5   3720.7284 -26021.1040 -22300.3756    0.6203   -4.7716    0.1817  38.4
+     10   4330.9170 -24258.8543 -19927.9373    0.7220   -2.2830    0.1320  13.4
+     15   3358.9907 -23301.4244 -19942.4337    0.5600   -0.9594    0.1706  32.6
+     20   3186.5663 -23139.9970 -19953.4307    0.5312   -0.6851    0.1668  31.1
+Time =  0.819637
+
+$ OMP_NUM_THREADS=8 OMP_SCHEDULE="guided,4" ./md
+ Molecular Dynamics Simulation example program
+ ---------------------------------------------
+ number of particles is ............   4000
+ side length of the box is .........     16.882120
+ cut off is ........................      2.500000
+ reduced temperature is ............      0.722000
+ basic timestep is .................      0.064000
+ temperature scale interval ........     10
+ stop scaling at move ..............     20
+ print interval ....................      5
+ total no. of steps ................     20
+
+    i       ke         pe            e         temp      pres      vel      rp
+  -----  ----------  ----------  ----------  --------  --------  --------  ----
+      5   3720.7282 -26021.1040 -22300.3759    0.6203   -4.7716    0.1817  38.4
+     10   4330.9170 -24258.8547 -19927.9377    0.7220   -2.2830    0.1320  13.4
+     15   3358.9909 -23301.4249 -19942.4340    0.5600   -0.9594    0.1706  32.6
+     20   3186.5669 -23139.9973 -19953.4303    0.5312   -0.6851    0.1668  31.1
+Time =  0.657315
+
+$ OMP_NUM_THREADS=16 OMP_SCHEDULE="guided,4" ./md
+ Molecular Dynamics Simulation example program
+ ---------------------------------------------
+ number of particles is ............   4000
+ side length of the box is .........     16.882120
+ cut off is ........................      2.500000
+ reduced temperature is ............      0.722000
+ basic timestep is .................      0.064000
+ temperature scale interval ........     10
+ stop scaling at move ..............     20
+ print interval ....................      5
+ total no. of steps ................     20
+
+    i       ke         pe            e         temp      pres      vel      rp
+  -----  ----------  ----------  ----------  --------  --------  --------  ----
+      5   3720.7338 -26021.1035 -22300.3697    0.6203   -4.7716    0.1817  38.4
+     10   4330.9170 -24258.8520 -19927.9350    0.7220   -2.2830    0.1320  13.4
+     15   3358.9860 -23301.4161 -19942.4302    0.5600   -0.9593    0.1706  32.6
+     20   3186.5642 -23139.9936 -19953.4293    0.5312   -0.6851    0.1668  31.1
+Time =  0.983245

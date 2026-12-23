@@ -1,0 +1,44 @@
+$ ./q5 10000000 1
+
+                 Total Nodes: 10000000 
+                 Number of Threads: 1 
+                 Time Taken ( Task Construct : OpenMp-3.0 ): 0.549316 sec
+                 Depth: 58 
+
+         Inorder tree traversal using Task Construct .................Done 
+
+$ ./q5 10000000 2
+
+                 Total Nodes: 10000000 
+                 Number of Threads: 2 
+                 Time Taken ( Task Construct : OpenMp-3.0 ): 0.418951 sec
+                 Depth: 57 
+
+         Inorder tree traversal using Task Construct .................Done 
+
+$ ./q5 10000000 4
+
+                 Total Nodes: 10000000 
+                 Number of Threads: 4 
+                 Time Taken ( Task Construct : OpenMp-3.0 ): 0.474746 sec
+                 Depth: 56 
+
+         Inorder tree traversal using Task Construct .................Done 
+
+$ ./q5 10000000 8
+
+                 Total Nodes: 10000000 
+                 Number of Threads: 8 
+                 Time Taken ( Task Construct : OpenMp-3.0 ): 0.906962 sec
+                 Depth: 61 
+
+         Inorder tree traversal using Task Construct .................Done 
+
+$ ./q5 10000000 16
+
+                 Total Nodes: 10000000 
+                 Number of Threads: 16 
+                 Time Taken ( Task Construct : OpenMp-3.0 ): 0.803665 sec
+                 Depth: 62 
+
+         Inorder tree traversal using Task Construct .................Done 

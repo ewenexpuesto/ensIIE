@@ -1,0 +1,13 @@
+root
+ensiie
+
+Se connecter en ssh dans les paramètres de machine du network
+Aller dans port forwarding (expert) de virtualbox, et ensuite rentrer :
+- Host IP : 127.0.0.1
+- Host Port : 3022
+- Guest IP : 10.0.2.15 (facultatif)
+- Guest Port : 22
+
+Dans le terminal Windows : ssh -p 3022 root@localhost
+
+Lien du drive avec les documents : https://drive.google.com/drive/folders/1Mz6cPxD1TRtNul1q5HfGmSG8r1CVbqAq

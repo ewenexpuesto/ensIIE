@@ -1,0 +1,28 @@
+# Paquets Linux recommandes pour ce projet
+
+# Necessaires pour compiler et lancer les tests C/C++
+build-essential
+make
+cxxtest
+libblas-dev
+
+# Necessaires pour les scripts Python du depot
+python3
+python3-matplotlib
+python3-pymongo
+
+# Necessaires pour generer la documentation
+doxygen
+graphviz
+
+# Mongodb
+mongodb-org
+mentionnee
+
+# Visualisation VTK/ParaView 
+paraview
+
+# Utile si vous voulez recompiler ext/armadillo
+cmake
+liblapack-dev
+libopenblas-dev

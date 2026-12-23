@@ -1,0 +1,1 @@
+Mettre le fichier /usr/share/ dans le bon dossier

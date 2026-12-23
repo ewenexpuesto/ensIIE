@@ -1,0 +1,429 @@
+\documentclass[12pt,a4paper]{report}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[french]{babel}
+\usepackage{geometry}
+\usepackage{listings}
+\usepackage{listingsutf8}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{titlesec}
+
+\geometry{margin=2.5cm}
+\addto\captionsfrench{\renewcommand{\chaptername}{}}
+\renewcommand{\thechapter}{}
+\titleformat{\chapter}[hang]{\normalfont\huge\bfseries}{}{0pt}{}
+\setcounter{secnumdepth}{0}
+\definecolor{codebg}{HTML}{F8F9FB}
+\definecolor{codekw}{HTML}{1F4E79}
+\definecolor{codecm}{HTML}{6A737D}
+\definecolor{codestr}{HTML}{A31515}
+\definecolor{codenb}{HTML}{6F42C1}
+\lstset{
+    language=C,
+    inputencoding=utf8,
+    extendedchars=true,
+    literate={°}{{\textdegree}}1
+             {é}{{\'e}}1 {è}{{\`e}}1 {ê}{{\^e}}1 {ë}{{\"e}}1
+             {É}{{\'E}}1 {È}{{\`E}}1 {Ê}{{\^E}}1 {Ë}{{\"E}}1
+             {à}{{\`a}}1 {â}{{\^a}}1 {ä}{{\"a}}1
+             {À}{{\`A}}1 {Â}{{\^A}}1 {Ä}{{\"A}}1
+             {î}{{\^i}}1 {ï}{{\"i}}1 {Î}{{\^I}}1 {Ï}{{\"I}}1
+             {ô}{{\^o}}1 {ö}{{\"o}}1 {Ô}{{\^O}}1 {Ö}{{\"O}}1
+             {ù}{{\`u}}1 {û}{{\^u}}1 {ü}{{\"u}}1
+             {Ù}{{\`U}}1 {Û}{{\^U}}1 {Ü}{{\"U}}1
+             {ç}{{\c{c}}}1 {Ç}{{\c{C}}}1
+             {œ}{{\oe}}1 {Œ}{{\OE}}1,
+    basicstyle=\ttfamily\small,
+    keywordstyle=\color{codekw}\bfseries,
+    commentstyle=\color{codecm}\itshape,
+    stringstyle=\color{codestr},
+    numberstyle=\tiny\color{codenb},
+    backgroundcolor=\color{codebg},
+    columns=fullflexible,
+    keepspaces=true,
+    frame=single,
+    numbers=left,
+    numbersep=8pt,
+    breaklines=true,
+    showstringspaces=false
+}
+
+\title{Rapport PABT}
+
+\author{Ewen Expuesto}
+
+\begin{document}
+
+\maketitle
+
+\chapter{Parcours d'un arbre - Depth First Search method}
+
+\section{Question 1}
+
+Pour calculer la profodeur d'un arbre binaire, on peut utiliser récursivement le max de la pronfondeur de l'arbre gauche et de l'arbre droit.
+
+\begin{lstlisting}[language=C]
+int inorderTraverse_Task(struct node *r)
+{
+  int leftDepth = -1;
+  int rightDepth = -1;
+
+  if(r == NULL)
+  {
+    return -1;
+  }
+
+  leftDepth = inorderTraverse_Task(r->left);
+  rightDepth = inorderTraverse_Task(r->right);
+
+  if(leftDepth > rightDepth)
+  {
+    return leftDepth + 1;
+  }
+
+  return rightDepth + 1;
+}
+\end{lstlisting}
+
+\section{Question 2}
+
+Pour paralléliser cette fonction, on peut utiliser les tâches OpenMP. Dans l'implémentation suivante, les variables \texttt{r} et \texttt{leftDepth} et \texttt{rightDepth} sont shared car pour \texttt{r}, cela n'a pas d'importance et pour \texttt{leftDepth} et \texttt{rightDepth}, cela permet de récupérer les valeurs calculées du noeud enfant avec le noeud parent une fois que l'on a atteint le bout de la récursivité. Enfin, on ajoute un \texttt{taskwait} car il faut attendre que le calcul des deux branches soit terminé avant de calculer la profondeur du noeud courant
+
+\begin{lstlisting}[language=C]
+int inorderTraverse_Task(struct node *r)
+{
+  int leftDepth = -1;
+  int rightDepth = -1;
+
+  if(r == NULL)
+  {
+    return -1;
+  }
+
+  #pragma omp task default(none) shared(r, leftDepth)
+  {
+    if(r->left != NULL)
+    {
+      leftDepth = inorderTraverse_Task(r->left);
+    }
+  }
+
+  #pragma omp task default(none) shared(r, rightDepth)
+  {
+    if(r->right != NULL)
+    {
+      rightDepth = inorderTraverse_Task(r->right);
+    }
+  }
+
+  #pragma omp taskwait
+
+  if(leftDepth > rightDepth)
+  {
+    return leftDepth + 1;
+  }
+
+  return rightDepth + 1;
+}
+\end{lstlisting}
+
+On doit ajouter une zone parallèle, mais elle ne peut pas être à l'intérieur de la fonction, sinon on créerait une zone parallèle à chaque appel récursif.
+
+Donc cela donne dans la partie qui appelle cette fonction : 
+
+\begin{lstlisting}[language=C]
+#pragma omp parallel
+{
+  depth = inorderTraverse_Task(root);
+}
+\end{lstlisting}
+
+Et pour respecter l'implémentaton d'un task, on doit ajouter une section single pour que seul un thread master puisse créer les tâches.
+
+Cela donne :
+
+\begin{lstlisting}[language=C]
+#pragma omp parallel
+{
+  #pragma omp single
+  {
+    depth = inorderTraverse_Task(root);
+  }
+}
+\end{lstlisting}
+
+Ici le consommateur de l'étape 1 est le producteur de l'étape 2, et le consommateur de l'étape 2 est le producteur de l'étape 3, etc.
+
+\section{Question 3}
+
+Pour limiter la génération de tâches, on peut ajouter un \texttt{if (r->depth <5)} comme ceci :
+
+\begin{lstlisting}[language=C]
+int inorderTraverse_Task(struct node *r)
+{
+  int leftDepth = -1;
+  int rightDepth = -1;
+
+  if(r == NULL)
+  {
+    return -1;
+  }
+
+  #pragma omp task default(none) shared(r, leftDepth) if (r->depth < 5)
+  {
+    if(r->left != NULL)
+    {
+      leftDepth = inorderTraverse_Task(r->left);
+    }
+  }
+
+  #pragma omp task default(none) shared(r, rightDepth) if (r->depth < 5)
+  {
+    if(r->right != NULL)
+    {
+      rightDepth = inorderTraverse_Task(r->right);
+    }
+  }
+
+  #pragma omp taskwait // il faut attendre que le calcul des deux branches soit terminé avant de calculer la profondeur du noeud courant
+
+  if(leftDepth > rightDepth)
+  {
+    return leftDepth + 1;
+  }
+
+  return rightDepth + 1;
+}
+\end{lstlisting}
+
+\section{Question 4}
+
+Chaque implémentation de chaque question a son fichier dans le dossier \texttt{CODE/Tree-traversal}.
+
+Pour mesurer le temps d'exécution de chaque implémentation, il faut garder en tête que la plupart du temps pour ce programme est dédié à la création de la structure de données. Le programme fournit le temps d'exécution de juste la partie qui calcule la profondeur de l'arbre. Voir les résultats de chaque exécution avec un nombre différent de threads dans le fichier \texttt{q4\_outputs.txt}. Les exécutions sont réalisées avec un nombre de noeuds de graphe tel que le temps d'exécution soit significatif, mais qu'une seule fois pour chaque nombre de threads car cela prend du temps, mais avec cependant 5 configurations de nombre de threads. Voici un résumé des résultats :
+
+\begin{center}
+\begin{tabular}{|c|c|c|c|}
+\hline
+\textbf{Threads/Version} & \textbf{Séquentiel (s)} & \textbf{Tasks (s)} & \textbf{Tasks avec clause (s)} \\
+\hline
+\textbf{1}  & 0.759603 & 17.167800 & 0.472070 \\
+\hline
+\textbf{2}  & 0.736145 & 18.021133 & 0.383586 \\
+\hline
+\textbf{4}  & 0.741417 & 19.237683 & 0.456777 \\
+\hline
+\textbf{8}  & 0.774004 & 23.302425 & 0.888077 \\
+\hline
+\textbf{16} & 0.741270 & 19.864344 & 0.532265 \\
+\hline
+\end{tabular}
+\end{center}
+
+On observe que l'implémentation avec les tâches explose le temps d'exécution par rapport au séquentiel, alors que l'implémentation avec les tâches et la clause \texttt{if} est plus rapide que le séquentiel. Cela s'explique par le fait que dans l'implémentation avec les tâches, on génère beaucoup trop de tâches, ce qui engendre une surcharge de gestion des tâches, il y a en effet $2^n$ tâches avec $n$ la profondeur de l'arbre. Alors que dans l'implémentation avec les tâches et la clause \texttt{if}, on limite la génération de tâches, ce qui permet d'avoir une meilleure performance. Toutefois on n'observe pas d'amélioration en augmentant le nombre de threads.
+
+\section{Question 5}
+
+\texttt{taskwait} ne join que les tâches créées directement, alors que \texttt{taskgroup} attend que toutes les tâches créées dans la section soient terminées, même celles créées par d'autres tâches. Cela semble donc mieux adapté à un algorithme récursif. Il faut un \texttt{taskgroup} autour des deux tâches et non de chaque tâche individuellement, sinon on attendrait la fin de chaque tâche avant de lancer la suivante, ce qui ne permettrait pas d'exploiter pleinement le parallélisme entre les deux branches de l'arbre.
+
+La fonction \texttt{inorderTraverse\_Task} devient donc : 
+
+\begin{lstlisting}[language=C]
+int inorderTraverse_Task(struct node *r)
+{
+  int leftDepth = -1;
+  int rightDepth = -1;
+
+  if(r == NULL)
+  {
+    return -1;
+  }
+
+  #pragma omp taskgroup
+  {
+    #pragma omp task default(none) shared(r, leftDepth) if (r->depth < 5)
+    {
+      if(r->left != NULL)
+      {
+        leftDepth = inorderTraverse_Task(r->left);
+      }
+    }
+
+    #pragma omp task default(none) shared(r, rightDepth) if (r->depth < 5)
+    {
+      if(r->right != NULL)
+      {
+        rightDepth = inorderTraverse_Task(r->right);
+      }
+    }
+  }
+
+  if(leftDepth > rightDepth)
+  {
+    return leftDepth + 1;
+  }
+
+  return rightDepth + 1;
+}
+\end{lstlisting}
+
+Les résultats d'exécution de cette implémentation sont dans le fichier \texttt{q5\_outputs.txt}. Voici un résumé des résultats :
+
+\begin{center}
+\begin{tabular}{|c|c|c|c|c|}
+\hline
+\textbf{Threads/Version} & \textbf{Séquentiel (s)} & \textbf{Tasks (s)} & \textbf{Tasks avec clause (s)} & \textbf{Taskgroup (s)} \\
+\hline
+\textbf{1}  & 0.759603 & 17.167800 & 0.472070 & 0.549316 \\
+\hline
+\textbf{2}  & 0.736145 & 18.021133 & 0.383586 & 0.418951 \\
+\hline
+\textbf{4}  & 0.741417 & 19.237683 & 0.456777 & 0.474746 \\
+\hline
+\textbf{8}  & 0.774004 & 23.302425 & 0.888077 & 0.906962 \\
+\hline
+\textbf{16} & 0.741270 & 19.864344 & 0.532265 & 0.803665 \\
+\hline
+\end{tabular}
+\end{center}
+
+On obtient un temps plus long avec les \texttt{taskgroup} qu'avec les \texttt{taskwait}.
+
+J'ai de plus vérifié que les résultats de chaque implémentation sont les mêmes avec le fichier \texttt{tree-traverse\_compare.c}.
+
+Cela renvoit : 
+
+\begin{lstlisting}[language=C]
+$ ./q5bis 10000000 1
+
+                 Total Nodes: 10000000 
+                 Number of Threads: 1 
+                 Time Taken ( compare ): 7.253893 sec
+                 Depth Q1: 56 
+                 Depth Q2: 56 
+                 Depth Q3: 56 
+                 Depth Q5: 56 
+
+         Inorder tree traversal using Task Construct .................Done 
+\end{lstlisting}
+
+Et avec plus de threads :
+
+\begin{lstlisting}[language=C]
+$ ./q5bis 10000000 8
+
+                 Total Nodes: 10000000 
+                 Number of Threads: 8 
+                 Time Taken ( compare ): 17.310240 sec
+                 Depth Q1: 63 
+                 Depth Q2: 63 
+                 Depth Q3: 63 
+                 Depth Q5: 63 
+
+         Inorder tree traversal using Task Construct .................Done 
+\end{lstlisting}
+
+Donc cela ne remet pas en cause les résultats précédents.
+
+\chapter{Stencil}
+
+\section{Question 6}
+
+La compilation du code du fichier \texttt{CODE/STENCIL/stencil\_seq.c} renvoie :
+
+\begin{lstlisting}
+$ cd CODE/STENCIL && make
+\end{lstlisting}
+
+L'exécution donne : 
+
+\begin{lstlisting}
+$ ./stencil_seq 300000000 67
+Running stencil on 300000000 element(s) with seed 67
+DONE w/ 10092549 iter in 6.238877 s
+        MESH 0.00 0.02 0.03 0.04 0.04 0.04 0.04 0.04 0.03 0.03  
+\end{lstlisting}
+
+J'ai pris une taille de mesh qui donne à la fois un temps d'exécution significatif, mais qui ne fasse pas crash ma machine avec un segfault. 
+
+\section{Question 7}
+
+\subsection{Sans dépendance}
+
+L'implémentation avec des tâches (fichier \texttt{CODE/STENCIL/stencil\_task.c}) reprend la structure du code séquentiel, mais chaque grande boucle est placée dans une tâche OpenMP créée à l'intérieur d'une région parallèle avec une section \texttt{single}. Cela signifie qu'un seul thread crée les tâches, puis que les différents threads de l'équipe peuvent les exécuter.
+
+La variable \texttt{end} sert à savoir si la boucle principale doit s'arrêter ou non et doit donc être en \texttt{shared}. Au début de chaque itération, on met \texttt{end = 1}. Si une tâche trouve une différence plus grande que le seuil, elle met \texttt{end = 0} pour dire qu'il faut continuer.
+
+Dans les tâches de blur, on utilise aussi une variable locale \texttt{local\_end} qui permet de savoir si on on a dépassé le seuil. À la fin de la tâche, si \texttt{local\_end == 0}, on met alors la variable partagée \texttt{end} à 0. Cela permet de bien séparer ce qui est local à une tâche et ce qui concerne toute la boucle.
+
+À chaque itération, on crée quatre tâches principales : une pour la partie gauche blur, une pour la partie du milieu qui est seulement copiée, une pour la partie droite blur, puis une dernière pour l'étape de scale. On place un \texttt{taskwait} entre les tâches de floutage et le scale, car le scale utilise \texttt{mesh\_blur}, qui doit donc être complètement calculé avant. Un second \texttt{taskwait} permet d'attendre la fin du scale avant de commencer l'itération suivante.
+
+\begin{lstlisting}
+$ OMP_NUM_THREADS=1 ./stencil_task 300000000 67
+Running stencil on 300000000 element(s) with seed 67
+DONE w/ 5 iter in 6.534335 s
+        MESH 0.00 0.02 0.03 0.04 0.04 0.04 0.04 0.04 0.03 0.03 
+
+$ OMP_NUM_THREADS=2 ./stencil_task 300000000 67
+Running stencil on 300000000 element(s) with seed 67
+DONE w/ 5 iter in 7.903548 s
+        MESH 0.00 0.02 0.03 0.04 0.04 0.04 0.04 0.04 0.03 0.03 
+
+$ OMP_NUM_THREADS=4 ./stencil_task 300000000 67
+Running stencil on 300000000 element(s) with seed 67
+DONE w/ 5 iter in 10.298011 s
+        MESH 0.00 0.02 0.03 0.04 0.04 0.04 0.04 0.04 0.03 0.03 
+
+$ OMP_NUM_THREADS=8 ./stencil_task 300000000 67
+Running stencil on 300000000 element(s) with seed 67
+DONE w/ 5 iter in 5.190226 s
+        MESH 0.00 0.02 0.03 0.04 0.04 0.04 0.04 0.04 0.03 0.03 
+
+$ OMP_NUM_THREADS=16 ./stencil_task 300000000 67
+Running stencil on 300000000 element(s) with seed 67
+DONE w/ 5 iter in 8.574577 s
+        MESH 0.00 0.02 0.03 0.04 0.04 0.04 0.04 0.04 0.03 0.03 
+\end{lstlisting}
+
+On observe un temps d'exécution similaire entre le séquentiel et l'implémentation avec les tâches en 1 thread, mais on n'observe pas d'amélioration en augmentant le nombre de threads.
+
+\subsection{Avec dépendance}
+
+Pour bénéficier de la parallélisation, il faut que les tâches soient indépendantes. Or, dans l'implémentation précédente, les tâches de floutage et de mise à l'échelle sont dépendantes, car la tâche de mise à l'échelle lit les données écrites par les tâches de floutage. Pour rendre les tâches indépendantes, on peut utiliser des dépendances explicites avec \texttt{depend}.
+
+Pour cela, on crée autant de \texttt{dep} que de tâches, et on on réalise un \texttt{taskwait} de synchronisation à la fin uniquement. Cela donne le code présent dans le fichier \texttt{CODE/STENCIL/stencil\_taskdep.c}.
+
+Les exécutions donnent : 
+
+\begin{lstlisting}
+$ OMP_NUM_THREADS=1 ./stencil_taskdep 300000000 67
+Running stencil on 300000000 element(s) with seed 67
+DONE w/ 5 iter in 7.945168 s
+        MESH 0.00 0.02 0.03 0.04 0.04 0.04 0.04 0.04 0.03 0.03 
+
+$ OMP_NUM_THREADS=2 ./stencil_taskdep 300000000 67
+Running stencil on 300000000 element(s) with seed 67
+DONE w/ 5 iter in 4.704020 s
+        MESH 0.00 0.02 0.03 0.04 0.04 0.04 0.04 0.04 0.03 0.03 
+
+$ OMP_NUM_THREADS=4 ./stencil_taskdep 300000000 67
+Running stencil on 300000000 element(s) with seed 67
+DONE w/ 5 iter in 5.473618 s
+        MESH 0.00 0.02 0.03 0.04 0.04 0.04 0.04 0.04 0.03 0.03 
+
+$ OMP_NUM_THREADS=8 ./stencil_taskdep 300000000 67
+Running stencil on 300000000 element(s) with seed 67
+DONE w/ 5 iter in 7.585794 s
+        MESH 0.00 0.02 0.03 0.04 0.04 0.04 0.04 0.04 0.03 0.03 
+  
+$ OMP_NUM_THREADS=16 ./stencil_taskdep 300000000 67
+Running stencil on 300000000 element(s) with seed 67
+DONE w/ 5 iter in 11.173686 s
+        MESH 0.00 0.02 0.03 0.04 0.04 0.04 0.04 0.04 0.03 0.03 
+\end{lstlisting}
+
+On observe une amélioration par rapport au séquentiel en augmentant le nombre de threads jusqu'à 2 threads mais pas ensuite. Je ne peux pas augmenter la taille du mesh sans faire crash mon WSL, donc je ne peux pas vérifier que cela diminue bien la vitesse d'exécution après.
+
+\end{document}

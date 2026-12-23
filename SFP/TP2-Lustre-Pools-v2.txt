@@ -1,0 +1,59 @@
+			Lustre TP2
+			Pools
+
+0) Please create a file named TP2-res-YOURNAME.txt
+At the end, send this file by email to jacques-charles.lafoucriere@cea.fr
+
+Use it to put answers to questions like
+[QX.Y] ......
+ For all command give the command and the output
+
+1) Setup single Node Cluster
+ same as TP1
+
+2) Setup Lustre
+ same as TP1
+
+3) OST Pools
+- Create 1 Pool named POOL1 with OST0 and 1 Pool named POOL2 with OST1 and OST2
+ Give the commands
+
+- Check the result
+ Give the commands
+
+[Q3.1] Give result of the 3 previous commands
+
+- Create a file in each pool
+ Give the commands
+
+- Check the result
+ Give the commands
+
+[Q3.2] Give result of the 2 previous commands
+
+- Create 10 files in POOL1 with a bash loop
+ Give the command
+
+- Check the result
+ Give the command and the result
+
+[Q3.3] On which OST are the files?
+
+- Move files to POOL2 with a bash loop
+ Give the commands
+
+- Check the result
+ Give the command and the result
+
+[Q3.4] On which OST are the files?
+
+- Create a PFL file pfl1 
+ [0-4M]  POOL1
+ [4-8M]  POOL2
+ [8-EOF] stripe over 3 OST
+
+[Q3.5] Give the command to create pfl1
+
+[Q3.6] Check the result and display the layout
+
+

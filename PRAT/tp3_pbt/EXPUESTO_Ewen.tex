@@ -1,0 +1,514 @@
+\documentclass[12pt,a4paper]{report}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[french]{babel}
+\usepackage{geometry}
+\usepackage{listings}
+\usepackage{listingsutf8}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{titlesec}
+
+\geometry{margin=2.5cm}
+
+\addto\captionsfrench{\renewcommand{\chaptername}{}}
+\renewcommand{\thechapter}{}
+\titleformat{\chapter}[hang]{\normalfont\huge\bfseries}{}{0pt}{}
+\setcounter{secnumdepth}{0}
+
+\definecolor{codebg}{HTML}{F8F9FB}
+\definecolor{codekw}{HTML}{1F4E79}
+\definecolor{codecm}{HTML}{6A737D}
+\definecolor{codestr}{HTML}{A31515}
+\definecolor{codenb}{HTML}{6F42C1}
+
+\lstset{
+    language=C,
+    inputencoding=utf8,
+    extendedchars=true,
+    literate={°}{{\textdegree}}1
+             {é}{{\'e}}1 {è}{{\`e}}1 {ê}{{\^e}}1 {ë}{{\"e}}1
+             {É}{{\'E}}1 {È}{{\`E}}1 {Ê}{{\^E}}1 {Ë}{{\"E}}1
+             {à}{{\`a}}1 {â}{{\^a}}1 {ä}{{\"a}}1
+             {À}{{\`A}}1 {Â}{{\^A}}1 {Ä}{{\"A}}1
+             {î}{{\^i}}1 {ï}{{\"i}}1 {Î}{{\^I}}1 {Ï}{{\"I}}1
+             {ô}{{\^o}}1 {ö}{{\"o}}1 {Ô}{{\^O}}1 {Ö}{{\"O}}1
+             {ù}{{\`u}}1 {û}{{\^u}}1 {ü}{{\"u}}1
+             {Ù}{{\`U}}1 {Û}{{\^U}}1 {Ü}{{\"U}}1
+             {ç}{{\c{c}}}1 {Ç}{{\c{C}}}1
+             {œ}{{\oe}}1 {Œ}{{\OE}}1,
+    basicstyle=\ttfamily\small,
+    keywordstyle=\color{codekw}\bfseries,
+    commentstyle=\color{codecm}\itshape,
+    stringstyle=\color{codestr},
+    numberstyle=\tiny\color{codenb},
+    backgroundcolor=\color{codebg},
+    columns=fullflexible,
+    keepspaces=true,
+    frame=single,
+    numbers=left,
+    numbersep=8pt,
+    breaklines=true,
+    showstringspaces=false
+}
+
+\title{Rapport TP 2 PABT}
+\author{Ewen Expuesto}
+
+\begin{document}
+
+\maketitle
+
+\chapter{Fonctionnement d'une bibliothèque de niveau utilisateur : GnuPth}
+
+\subsection{Question 1}
+
+Les bibliothèques de niveau utilisateur ont des performances moins bonnes que les bibliothèques de niveau système car elles ne s'exécutent que sur un seul coeur au niveau noyaux.
+
+En termes de flexibilité, elles sont plus flexibles car on peut ordonnancer manuellement.
+
+Au niveau SMP, les librairies niveau utilisateurs, du point de vue de l'ordonnanceur, n'ont qu'un seul thread sur un coeur a chaque fois, alors qu'une librairie de niveau noyau peut exécuter plusieurs threads sur plusieurs coeurs en même temps directement au niveau noyau. Une bibliothèque mixte peut être plus performante en tant que librairie niveau noyau.
+
+Pour les appels systèmes bloquants, j'imagine qu'un seul appel système bloquant peut bloquer tout le processus en cours.
+
+\chapter{Fonctionnement d'une bibliothèque de niveau système : Pthread}
+
+\subsection{Question 2}
+
+Les bibliothèques de niveau système sont plus performantes que les bibliothèques de niveau utilisateur car elles sont plus proches du matériel et du noyau, et elles sont multithreadées.
+
+En termes de flexibilité, les bibliothèques de niveau système sont moins flexibles que les bibliothèques de niveau utilisateur car elles dépendent de l'ordonnanceur système.
+
+Au niveau SMP, les bibliothèques de niveau système peuvent exécuter plusieurs threads sur plusieurs coeurs en même temps directement au niveau noyau, ce qui peut améliorer les performances.
+
+Les appels bloquants dans les bibliothèques de niveau système ne bloquent généralement que le thread appelant, permettant aux autres threads de continuer à s'exécuter.
+
+\chapter[Évaluation des bibliothèques Pthread et GnuPth sur SMP]{Évaluation des bibliothèques Pthread et GnuPth sur SMP\\(processeur multi-coeur)}
+
+\section{Évaluation des capacités sur architectures SMP}
+
+\subsection{Question 3}
+
+On peut mesurer le temps d'exécution d'un même programme parallèle qui comporte un grand nombre de threads avec les deux bibliothèques pour comparer le temps d'exécution sur plusieurs coeurs. Avec le même nombre de threads et le même processeur, si la bibliothèque de niveau système est plus performante, on devrait voir une réduction significative du temps d'exécution par rapport à la bibliothèque de niveau utilisateur, surtout à mesure que le nombre de threads augmente.
+
+\subsection{Question 4}
+Voici un programme qui peut tester les caractéristiques de la bibliothèque GnuPth. Voir les explicatons en Question 5.
+
+\begin{lstlisting}[language=C]
+#include <pth.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
+
+void *count(void *args)
+{
+    int cnt=0;
+    long début = ((long*) args)[0];
+    long fin = ((long*) args)[1];
+    for (long i = début; i < fin; i++)
+    {
+        cnt++;
+    }
+    return NULL;
+}
+
+int main(int argc, char *argv[])
+{
+    clock_t begin = clock();
+    int nthreads;
+    long nombre;
+
+    pth_init();
+
+    nthreads = atoi(argv[1]); /* Nombre de threads */
+    nombre = atol(argv[2]); /* Nombre a compter */
+
+    pth_t *thread_id = (pth_t *)calloc((size_t)nthreads, sizeof(pth_t));
+    long (*args)[2] = (long (*)[2])calloc((size_t)nthreads, sizeof(long[2]));
+
+    for (int i = 0; i < nthreads; i++)
+    {
+        long début = i * (nombre / nthreads);
+        long fin = (i + 1) * (nombre / nthreads);
+        args[i][0] = début;
+        args[i][1] = fin;
+        thread_id[i] = pth_spawn(PTH_ATTR_DEFAULT, count, (void*) &args[i]);
+    }
+
+    for (int i = 0; i < nthreads; i++)
+    {
+        pth_join(thread_id[i], NULL);
+    }
+
+    free(thread_id);
+    free(args);
+
+    clock_t end = clock();
+    double time_spent = (double)(end - begin) / CLOCKS_PER_SEC;
+    printf("Temps d'execution : %f secondes\n", time_spent);
+
+    return 0;
+}
+\end{lstlisting}
+
+Résultats en regardant la ligne \texttt{real} qui correspond au temps d'exécution de plus long thread, on observe que le temps d'exécution ne change pas significativement avec le nombre de threads, ce qui correspond à une mauvaise performance de la bibliothèque GnuPth sur SMP. En effet, la bibliothèque GnuPth ne peut pas tirer parti du parallélisme offert par les processeurs multi-coeurs car elle s'exécute sur un seul thread au niveau noyau : 
+
+\begin{lstlisting}[language=bash]
+$ time ./question_4 16 10000000000
+Temps d'execution : 3.996859 secondes
+
+real    0m4.001s
+user    0m3.996s
+sys     0m0.005s
+\end{lstlisting}
+
+\begin{lstlisting}[language=bash]
+$ time ./question_4 8 10000000000
+Temps d'execution : 4.154993 secondes
+
+real    0m4.159s
+user    0m4.158s
+sys     0m0.001s
+\end{lstlisting}
+
+\begin{lstlisting}[language=bash]
+$ time ./question_4 4 10000000000
+Temps d'execution : 4.139626 secondes
+
+real    0m4.159s
+user    0m4.142s
+sys     0m0.003s
+\end{lstlisting}
+
+\begin{lstlisting}[language=bash]
+$ time ./question_4 2 10000000000
+Temps d'execution : 4.005590 secondes
+
+real    0m4.031s
+user    0m4.007s
+sys     0m0.001s
+\end{lstlisting}
+
+\begin{lstlisting}[language=bash]
+$ time ./question_4 16 10000000000
+Temps d'execution : 3.996859 secondes
+
+real    0m4.001s
+user    0m3.996s
+sys     0m0.005s
+\end{lstlisting}
+
+\subsection{Question 5}
+
+Voici un programme qui peut tester cela avec la bibliothèque Pthread. Il compte de 0 à un nombre donné en utilisant un nombre donné de threads, et mesure le temps d'exécution. L'utilisation d'un \texttt{long} permet de s'assurer que l'on peut mettre un grand nombre pour compter. Au départ, j'avais mis un \texttt{print} dans la boucle \texttt{for} de \texttt{count} mais cela ne fonctionne pas car un \texttt{print} peut être court-circuité. J'avais aussi mis une optimisation O2 mais cela court-circuite la boucle. Il vaut mieux mettre \texttt{-O0} ici.
+
+\begin{lstlisting}[language=C]
+#include <stdio.h>
+#include <stdlib.h>
+#include <pthread.h>
+#include <time.h>
+
+void *count(void *args)
+{
+    int cnt=0;
+    long début = ((long*) args)[0];
+    long fin = ((long*) args)[1];
+    for (long i = début; i < fin; i++) 
+    {
+        cnt++;
+    }
+    return NULL;
+}
+
+int main(int argc, char *argv[])
+{
+    clock_t begin = clock();
+    int nthreads;
+    long nombre;
+
+    nthreads = atoi(argv[1]); /* Nombre de threads */
+    nombre = atol(argv[2]); /* Nombre à compter */
+
+    pthread_t thread_id; /* id du thread courant */
+    for (int i = 0; i < nthreads; i++) 
+    {
+        long début = i * (nombre / nthreads);
+        long fin = (i + 1) * (nombre / nthreads);
+        long args[2] = {début, fin};
+        pthread_create(&thread_id, NULL, count, (void*) &args);
+    }
+
+    for (int i = 0; i < nthreads; i++) 
+    {
+        pthread_join(thread_id, NULL);
+    }
+
+    clock_t end = clock();
+    double time_spent = (double)(end - begin) / CLOCKS_PER_SEC;
+    printf("Temps d'exécution : %f secondes\n", time_spent);
+
+    return 0;
+}
+\end{lstlisting}
+
+Résultats : en regardant la ligne \texttt{real} qui correspond au temps d'exécution de chaque thread, on observe qu'une multiplication par 2 du nombre de threads correspond à un peu moins d'une division par 2 du temps d'exécution, ce qui correspond à une bonne performance de la bibliothèque Pthread sur SMP, avec une perte due aux communications.
+
+\begin{lstlisting}
+$ time ./question_5 16 10000000000
+Temps d'exécution : 10.753793 secondes
+
+real    0m0.764s
+user    0m10.750s
+sys     0m0.008s
+\end{lstlisting}
+
+\begin{lstlisting}
+$ time ./question_5 8 10000000000
+Temps d'exécution : 9.577193 secondes
+
+real    0m1.279s
+user    0m9.577s
+sys     0m0.004s
+\end{lstlisting}
+
+\begin{lstlisting}
+$ time ./question_5 4 10000000000
+Temps d'exécution : 10.133012 secondes
+
+real    0m2.566s
+user    0m10.132s
+sys     0m0.005s
+\end{lstlisting}
+
+\begin{lstlisting}
+$ time ./question_5 2 10000000000
+Temps d'exécution : 9.705121 secondes
+
+real    0m4.951s
+user    0m9.707s
+sys     0m0.002s
+\end{lstlisting}
+
+\begin{lstlisting}
+$ time ./question_5 1 10000000000
+Temps d'exécution : 7.830618 secondes
+
+real    0m7.838s
+user    0m7.829s
+sys     0m0.005s
+\end{lstlisting}
+
+\section{Évaluation des capacités envers les appels bloquants}
+
+\subsection{Question 6}
+
+On peut tester avec un appel système bloquant comme \texttt{sleep} pour voir comment les bibliothèques gèrent les appels bloquants. Par exemple, on peut créer un thread qui effectue un appel bloquant et voir si les autres threads continuent à s'exécuter pendant ce temps.
+
+\subsection{Question 7}
+Principe du code : un thread fait un sleep bloquant, les autres essaient d'afficher des messages régulièrement. 
+
+\begin{lstlisting}[language=C]
+#include <pth.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+
+int iterations;
+unsigned int sleep_sec;
+
+void *worker(void *args)
+{
+    for (int i = 0; i < iterations; i++)
+    {
+        printf("worker step %d\n", i);
+        pth_sleep(1);
+    }
+    return NULL;
+}
+
+void *blocker(void *args)
+{
+    printf("blocker start\n");
+    sleep(sleep_sec);
+    printf("blocker end\n");
+    return NULL;
+}
+
+int main(int argc, char *argv[])
+{
+    int nthreads = atoi(argv[1]);
+    sleep_sec = (unsigned int)atoi(argv[2]);
+    iterations = (int)sleep_sec + 2; // Juste pour s'assurer que les workers font au moins 2 étapes de plus que le temps de sommeil du blocker
+
+    pth_init();
+
+    pth_t thread_id[nthreads];
+
+    thread_id[0] = pth_spawn(PTH_ATTR_DEFAULT, blocker, NULL);
+
+    for (int i = 1; i < nthreads; i++)
+    {
+        thread_id[i] = pth_spawn(PTH_ATTR_DEFAULT, worker, NULL);
+    }
+
+    for (int i = 0; i < nthreads; i++)
+    {
+        pth_join(thread_id[i], NULL);
+    }
+
+    return 0;
+}
+\end{lstlisting}
+
+Résultats : le thread bloquant bloque tous les autres donc ils ne peuvent rien afficher, comme on le voici ici.
+
+\begin{lstlisting}[language = bash]
+$ ./question_7 2 3
+blocker start
+blocker end
+worker step 0
+worker step 1
+worker step 2
+worker step 3
+worker step 4
+\end{lstlisting}
+
+\subsection{Question 8}
+
+\begin{lstlisting}[language=C]
+#include <pthread.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+
+int iterations;
+unsigned int sleep_sec;
+
+void *worker(void *args)
+{
+    for (int i = 0; i < iterations; i++)
+    {
+        printf("worker step %d\n", i);
+        sleep(1);
+    }
+    return NULL;
+}
+
+void *blocker(void *args)
+{
+    printf("blocker start\n");
+    sleep(sleep_sec);
+    printf("blocker end\n");
+    return NULL;
+}
+
+int main(int argc, char *argv[])
+{
+    int nthreads = atoi(argv[1]);
+    sleep_sec = (unsigned int)atoi(argv[2]);
+    iterations = (int)sleep_sec + 2; // Juste pour s'assurer que les workers font au moins 2 étapes de plus que le temps de sommeil du blocker
+
+    pthread_t thread_id[nthreads];
+
+    pthread_create(&thread_id[0], NULL, blocker, NULL);
+
+    for (int i = 1; i < nthreads; i++)
+    {
+        pthread_create(&thread_id[i], NULL, worker, NULL);
+    }
+
+    for (int i = 0; i < nthreads; i++)
+    {
+        pthread_join(thread_id[i], NULL);
+    }
+
+    return 0;
+}
+\end{lstlisting}
+
+Résultats : à l'inverse, le thread qui fait un sleep bloquant n'empêche pas forcément les autres.
+
+\begin{lstlisting}[language = bash]
+$ ./question_8 2 3
+blocker start
+worker step 0
+worker step 1
+worker step 2
+blocker end
+worker step 3
+worker step 4
+\end{lstlisting}
+
+\chapter{Fonctionnement d'une bibliothèque mixte : mthread}
+
+\subsection{Question 9}
+
+Une bibliothèque mixte cherche à être le meilleur des deux mondes en termes de capacité et performances SMP et flexibilité.
+
+\section{Découverte de la bibbliothèque mthread}
+
+\subsection{Question 10 et 11}
+
+La classe du scheduler vide est définie dans \texttt{mthread\_scheduler\_empty.h}, et les fichiers d'implémentation sont \texttt{mthread\_scheduler\_fifo\_class.c} et \texttt{mthread\_scheduler\_fifo.h}, l'un en version objet et l'autre en impératif.
+
+L'ordonnanceur comporte une liste ready qui est l'ensemble des threads qui peuvent être ordonnancés. La liste incoming est l'ensemble des threads qui sont nouvellement créés, et seulement l'ordonnanceur après met en ready si besoin.
+
+La fonction \texttt{find\_next\_thread} choisit le prochain thread.
+
+Le thread courant peut effectuer un yield pour mettre les threads incoming dans la liste des threads ready sans problème.
+
+L'ordonnanceur choisit ensuite le prochain thread dans ready (ex. FIFO) et lui donne la main.
+
+Cela se répète à chaque préemption : on alterne entre les threads prêts.
+
+Yield : le thread courant est mis dans la liste ready, et le prochain thread de la liste ready est choisi pour être exécuté.
+
+
+\subsection{Question 12}
+
+Il y a des fonctions d'insertion et de retrait d'une liste chainée dans \texttt{mthread\_common\_helpers.h}. Et une fonction de "rotation" FIFO dans \texttt{mthread\_scheduler\_helpers.c} et d'autres fonctions de manipulation de FIFO dans \texttt{mthread\_scheduler\_fifo.h}.
+
+\subsection{Question 13}
+
+Insertion d'un thread dans la liste des threads prêts : la fonction \texttt{insert\_new\_thread} ajoute le thread en tête de \texttt{ready\_thread} si le thread appartient au VP courant (\texttt{push\_front}). Si le thread appartient à un autre VP, il est inséré en tête de \texttt{incoming\_thread} du VP cible (avec verrou), puis sera transféré vers \texttt{ready\_thread} lors de \texttt{find\_next\_thread} via \texttt{splice}.
+
+\subsection{Question 14}
+
+Dans mthread, un thread se bloque via \texttt{mthread\_block\_self(...)} (implémenté dans \texttt{mthread\_vp.cpp}). Par exemple, dans \texttt{mthread\_mutex\_lock} (implémenté dans \texttt{mthread\_mutex.cpp}), si le mutex est déjà pris, le thread courant est ajouté à la liste d'attente puis bloqué avec \texttt{mthread\_block\_self(lock)}. Le déblocage se fait plus tard par \texttt{mthread\_wake\_thread(...)} quand un autre thread libère le mutex (dans la fonction \texttt{mthread\_mutex\_unlock}).
+
+\section{Mutex}
+
+\subsection{Question 15}
+
+\includegraphics[width=\textwidth]{Schéma mutex_260214_013612_0.png}
+
+\section{Mise en place des mutex dans mthread}
+
+\subsection{Question 16}
+
+La fonction \texttt{mthread\_mutex\_init} est implémentée dans \texttt{mthread\_mutex.cpp}. Elle initialise un mutex. Elle vérifie d'abord que \texttt{lock} n'est pas \texttt{NULL}, refuse un attribut non supporté (\texttt{attr != NULL} appelle \texttt{not\_implemented()}), puis vérifie que le mutex n'est pas déjà initialisé (\texttt{is\_initialized}). Si tout est OK, elle met \texttt{is\_initialized = true} et retourne 0.
+
+\subsection{Question 17}
+
+La fonction \texttt{mthread\_mutex\_lock} est implémentée dans \texttt{mthread\_mutex.cpp}. Elle tente de prendre un mutex. Elle vérifie que \texttt{lock} n'est pas \texttt{NULL}, initialise le mutex si besoin, puis récupère le thread courant. Elle prend un spinlock, teste \texttt{is\_locked} : si le mutex est libre, elle met \texttt{is\_locked = true}, enregistre le propriétaire et retourne. Sinon, elle ajoute le thread courant dans la liste d'attente (\texttt{insert\_tail\_in\_list}) puis bloque le thread avec \texttt{mthread\_block\_self(lock)}.
+
+\subsection{Question 18}
+
+La fonction \texttt{mthread\_mutex\_unlock} est dans \texttt{mthread\_mutex.cpp}. Elle libère un mutex. Elle vérifie que \texttt{lock} n'est pas \texttt{NULL}, initialise le mutex si besoin, puis vérifie que le mutex est bien verrouillé et que le thread courant est le propriétaire. S'il y a des threads en attente dans \texttt{thread\_list}, elle retire la tête de la liste (\texttt{remove\_head\_in\_list}) et réveille ce thread avec \texttt{mthread\_wake\_thread}. Sinon, elle met \texttt{is\_locked = false}.
+
+\subsection{Question 19}
+
+Il n'y a pas de fonction \texttt{mthread\_mutex\_destroy} dans le code fourni. Elle n'est pas déclarée dans \texttt{mthread/include/mthread.h} et aucune implémentation n'existe dans \texttt{mthread/src}. Donc la destruction explicite d'un mutex n'est pas prise en charge ici. Je n'ai pas trouvé de \texttt{mthread\_mutex\_destroy} dans mthread. La fonction la plus proche côté "destruction" est \texttt{mthread\_cond\_destroy} (mais elle est non implémentée) dans \texttt{mthread\_condition.cpp} lignes 19 à 23.
+
+\subsection{Question 20}
+
+La fonction \texttt{mthread\_mutex\_trylock} tente de prendre le mutex sans bloquer. Si \texttt{lock} est \texttt{NULL}, elle renvoie \texttt{MTHREAD\_MUTEX\_ERROR\_NULL}. Si le mutex n'est pas initialisé, elle appelle \texttt{mthread\_mutex\_init} (et peut renvoyer \texttt{MTHREAD\_MUTEX\_ERROR\_INIT} en cas d'échec). Elle utilise ensuite un test atomique \texttt{atomic\_compare\_exchange\_strong} sur \texttt{is\_locked} : si le verrou passe de \texttt{false} à \texttt{true}, le mutex est acquis, le propriétaire est mis à jour et la fonction retourne 0. Sinon, elle retourne \texttt{MTHREAD\_MUTEX\_ERROR\_ALREADY\_LOCKED}.
+
+\subsection{Question 21}
+
+Il n'y a pas de macro \texttt{MTHREAD\_MUTEX\_INITIALIZER}.
+
+
+
+\end{document}

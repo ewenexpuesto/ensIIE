@@ -1,0 +1,58 @@
+$ cd CODE/SpMV
+
+$ make
+
+$ OMP_NUM_THREADS=1 ./spmv.exe 4000 4000 50
+NX: 4000        NY: 4000
+NTest: 50
+NROWS     : 16000000
+NNZ       : 79984000
+
+NORME Y= 3.88
+ Time : 4.111047
+ MFlops : 1945.59
+AvgTime : 0.082221
+
+$ OMP_NUM_THREADS=2 ./spmv.exe 4000 4000 50
+NX: 4000        NY: 4000
+NTest: 50
+NROWS     : 16000000
+NNZ       : 79984000
+
+NORME Y= 3.88
+ Time : 2.936012
+ MFlops : 2724.24
+AvgTime : 0.058720
+
+$ OMP_NUM_THREADS=4 ./spmv.exe 4000 4000 50
+NX: 4000        NY: 4000
+NTest: 50
+NROWS     : 16000000
+NNZ       : 79984000
+
+NORME Y= 3.88
+ Time : 2.575963
+ MFlops : 3105.01
+AvgTime : 0.051519
+
+$ OMP_NUM_THREADS=8 ./spmv.exe 4000 4000 50
+NX: 4000        NY: 4000
+NTest: 50
+NROWS     : 16000000
+NNZ       : 79984000
+
+NORME Y= 3.88
+ Time : 1.780711
+ MFlops : 4491.69
+AvgTime : 0.035614
+
+$ OMP_NUM_THREADS=16 ./spmv.exe 4000 4000 50
+NX: 4000        NY: 4000
+NTest: 50
+NROWS     : 16000000
+NNZ       : 79984000
+
+NORME Y= 3.88
+ Time : 2.017829
+ MFlops : 3963.86
+AvgTime : 0.040357

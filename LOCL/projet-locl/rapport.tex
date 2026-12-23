@@ -1,0 +1,1561 @@
+\documentclass[12pt,a4paper,oneside]{scrreprt}
+
+\usepackage[english]{babel}
+\usepackage[a4paper,top=2.2cm,bottom=2.2cm,left=2cm,right=2cm,marginparwidth=1.75cm]{geometry}
+\usepackage{libertine}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{tabularx,ragged2e}
+\usepackage[colorlinks=true, allcolors=black]{hyperref}
+\usepackage{longtable}
+\usepackage{caption}
+\usepackage{pgfgantt}
+\usepackage{minted}
+\setminted{breaklines=true}
+\emergencystretch=3em
+\usepackage{microtype}
+\usepackage{setspace}
+\setstretch{1.06}
+% Empêche l'insertion automatique de pages blanches
+\let\cleardoublepage\relax
+\usepackage{inconsolata}
+
+% pb de newpage
+\usepackage{placeins}
+
+\setcounter{secnumdepth}{0}
+\setcounter{tocdepth}{4}
+% Désactive l'indentation des paragraphes
+\setlength{\parindent}{0pt}
+\addto\captionsenglish{\renewcommand{\contentsname}{Table des matières}}
+\RedeclareSectionCommand[
+    beforeskip=1.0\baselineskip,
+    afterskip=0.5\baselineskip,
+    afterindent=false
+]{paragraph}
+
+\author{Ewen Expuesto, Baptiste Hanczyk}
+
+\begin{document}
+\begin{titlepage} % Suppresses displaying the page number on the title page and the subsequent page counts as page 1
+	
+	\centering
+    {\huge Analyse de la réponse à l'appel d'offres de l'université de Rennes}\\[4\baselineskip]
+    {\large {Ewen \textsc{Expuesto} - Baptiste \textsc{Hanczyk}}}\\[2\baselineskip]
+    {\large\textsc{- Encadré par Philippe Grégoire -}}\\[5\baselineskip]
+    {\large {2026}}
+
+    \begin{figure}
+    \centering
+    \includegraphics[width=0.75\linewidth]{logo.png}\\[2\baselineskip]
+    \end{figure}
+
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+
+\section{Introduction}
+
+Ce rapport présente notre analyse de la réponse à l'appel d'offres pour la mise en place d'un cluster de calcul HPC destiné à l'université de Rennes. L'objectif est de vérifier la conformité de la solution proposée, puis de proposer les adaptations permettant de respecter au mieux le cahier des charges.
+
+\newpage
+\section{1 Conformité de la réponse technique au cahier des charges}
+
+\subsection{Partition de disques}
+\begin{table}[htbp]
+\centering
+\small
+\caption{Comparaison entre le cahier des charges et la réponse fournisseur}
+\setlength{\extrarowheight}{2pt}
+\begin{tabularx}{\textwidth}{|>{\RaggedRight\arraybackslash}X|>{\RaggedRight\arraybackslash}X|>{\RaggedRight\arraybackslash}X|}
+\hline
+ & \textbf{Cahier des charges} & \textbf{Réponse} \\
+\hline
+AmdCPU & 64000 coeurs avec 4 Go de mémoire par coeur & 64000 coeurs et 1024 Go de mémoire donc 4 Go par coeur \\
+\hline
+AmdLarge & 1500 coeurs avec 8 Go de mémoire par coeur & 1920 coeurs (soit 28\% de plus) et 512Go de mémoire soit 8 Go par coeur \\
+\hline
+AmdGpu & au moins 3000 coeurs avec 4 Go de mémoire par coeur; code CUDA sur 80 cartes Nvidia et/ou visualisation à distance & 2560 coeurs CPU (soit 17\% de moins) et 4 Go par coeur; 80 cartes NVIDIA H200 qui peuvent exécuter des codes CUDA; 1 disque de 1 To qui est là pour le /tmp pour faire de la visualisation à distance, par exemple en stockant les résultats \\
+\hline
+Frontale & 64 coeurs par noeud et 2 Go de mémoire par coeur; 2 disques sécurisés; 8 To au total & 64 coeurs par noeud et 2 Go par noeud; 2 disques de 4 To donc 8 To \\
+\hline
+Adm/Svc & au moins 10 noeuds de services avec 32 coeurs et 256 Go de mémoire et 2 disques sécurisés de 2 To pour le système et 4 de 8 To pour les données système & 2 noeuds maître et 8 noeuds de service (10 noeuds demandés) 64 coeurs et 256 Go par noeud; 4 disques de 3 To soit 12 To pas sécurisés (pas assez de place pour les données système (6 To pour 10 To)) \\
+\hline
+\end{tabularx}
+\end{table}
+
+Problèmes posés :
+\begin{itemize}
+    \item AmdLarge : trop de coeurs (28\% de plus)
+    \item AmdGpu : Pas assez de coeurs (17\% de moins)
+    \item Adm/Svc : Pas assez de noeuds de service (manque 2 noeuds)
+    \item Service NFS : pas ce qui est demandé tout à fait pour le stockage de la partition AS.
+\end{itemize}
+
+\subsection{Problèmes du nombre de coeurs et de noeuds}
+
+Le nombre de coeurs sur les partitions Large et GPU n'est pas le bon. Pour corriger ce problème, on peut prendre des coeurs d'AmdLarge (qui en a trop) pour combler le manque des coeurs d'AmdGpu (qui en a pas assez). \\
+On peut récupérer 6 noeuds d'AmdLarge en tout. Il lui restera 1536 coeurs (24 noeuds avec 64 coeurs) pour la partition AmdLarge, soit plus que ce qui était nécessaire (1500 coeurs). \\
+On a récupéré 384 coeurs avec 8 Go de mémoire par coeur, donc 512 Go de mémoire par noeud.
+\\ \\
+Il faut 440 coeurs de 4 Go de mémoire pour AmdGpu pour atteindre 3000 coeurs (ce qui est demandé). \\
+De plus, il manque aussi deux noeuds de service qui ont besoin de 32 coeurs et de 256 Go de mémoire par noeud.\\
+Ces noeuds de service ont 64 coeurs, soit trop par rapport à ce qui est demandé (32 coeurs). On peut récupérer un des deux processeurs AMD 9355 de chacun des noeuds et ainsi récupérer $32 \times 8 = 256$ coeurs.\\
+On peut prendre 2 des noeuds récupérés sur AmdLarge pour avoir 10 noeuds de services (ce sont des noeuds qui ont 64 coeurs, soit plus que 32, et 512 Go, soit plus que 256 Go demandés). Le problème des noeuds de service est résolu.\\
+Ensuite il nous reste 4 noeuds récupérés sur AmdLarge qui représentent 256 coeurs avec 8 Go par coeur et 8 processeurs AMD 9355 récupérés sur les noeuds de service qui représentent 256 coeurs aussi. \\
+Si on met 2 processeurs AMD 9355 sur chacun des noeuds récupérés d'AmdLarge, on a 4 noeuds qui représentent 512 coeurs avec 4 Go de mémoire par coeurs (la mémoire demandée pour AmdGpu). On met ces 4 noeuds sur AmdGpu qui passe à 3072 coeurs, soit au moins ce qui était demandé (3000 coeurs). Le problème sur les coeurs est résolu.
+
+Résumé des changements :
+\begin{itemize}
+    \item AmdLarge : Récupération de 6 noeuds (soit 384 coeurs de 8Go)
+    \item AmdGpu : Ajout de 4 noeuds de 128 coeurs et de 4Go par noeuds (soit 512 coeurs ajouté).
+    \item Adm/Svc : Ajout de 2 noeuds de 64 coeurs avec 512Go de mémoire par noeuds pour les services.
+\end{itemize}
+
+Ainsi on a réglé les problèmes pour les partitions en termes de coeurs et de mémoire par coeur. Par contre il reste des problèmes par rapport aux disques durs dans la partition adm/svc (AS).
+
+\subsection{Problèmes des disques pour la partition AS}
+
+En effet pour les noeuds de service le cahier des charges demandait d'avoir par noeuds :
+\begin{itemize}
+    \item 2 disques de 2To pour le système
+    \item 4 disques sécurisés de 8To pour les données systèmes
+\end{itemize}
+Et ce qui est fournit par le cahier des charges est :
+\begin{itemize}
+    \item 2 disques de 3To
+\end{itemize}
+On peut utiliser les disques fournis pour les noeuds maîtres et de services pour stocker le système mais pas les données systèmes. On a 2 disques de 3 To au lieu de 2 To donc on a plus de place que ce qui est demandé pour le système.
+L'offre propose un serveur de stockage NFS pour les données du système ce qui n'est pas tout à fait demandé par l'appel d'offre. Si on veut faire absolument comme sur l'appel d'offre, il faut racheter quatre disques par noeud déjà présent, soit $4 \times 10$ noeuds (noeuds d'administration et de services).
+Il faut prendre des disques de 8 To et on garde les 3 To pour le système.
+Cela fait 40 disques à acheter auxquels il faut rajouter 8 disques de 8 To et 4 de 2 To pour les noeuds pris à AmdLarge qu'on a rajoutés.
+Cela fait 44 disques de 8 To et 4 de 2 To à acheter (300 euros pour 8 To soit 13 200 euros et 139 pour 2 To soit 556 euros).
+En tout, cela coûte 13 756 euros ce qui est beaucoup trop.
+
+Si on regarde la quantité totale de place nécessaire pour les données systèmes que les disques de la partition AS doivent posséder, on a 12 $\times$ 4 $\times$ 8 To = 384To (10 noeuds de services et 2 noeuds maîtres qui possèdent 4 disques de 8To). Donc le serveur NFS de 450To peut enregistrer les données systèmes de tous les noeuds de la partition AS.
+Cependant il faut acheter tout de même deux disques de 2 To pour stocker le système sur les deux noeuds qu'on a ajouté à la partition AS. Cela fait 4 disques de 2 To soit 556 euros (139 euros pour un disque de 2 To environ). Le prix n'est pas trop élevé et cela est faisable.
+
+Ainsi on a résolu le problème de disques pour la partition AS bien que le serveur NFS n'était pas demandé par l'appel d'offre mais est une façon de répondre aux problèmes même si cela rajoute du temps pour récupérer les données sur le serveur NFS. Il nous faut quand même acheter des disques de 2To pour un prix de 556 euros.
+
+\subsection{Offre logiciel}
+La licence RHEL 9.7 est bien présente dans l'appel d'offre. \\
+Par contre, il n'y a pas le debugger Totalview qui est souhaité par l'université. 
+L'ajout ne reste cependant pas nécessaire parce qu'il est seulement souhaité et non obligatoire. \\
+L'appel d'offre possède un debugger DDT (qui n'est pas visuel comme totalview) ce qui demandé par le cahier des charges comme outils de développement et de profilling adapté aux processeurs sélectionnés.\\
+Enfin l'offre possède les rpms lustre, des compilateur Intel et AMD (pourtant on utilise que des cartes AMD) et des logiciels OpenSource.
+
+\subsection{Connexion}
+
+\paragraph{Contrôle électricité}
+
+\begin{itemize}
+    \item AC et AXL :  Via le chassis par le port IPMI
+    \item AG, AS sans maître, NFS, LOG : via le port BMC, pas de problème dans l'appel d'offre
+    \item noeuds maître : le port BMC est relié au port de 1Gb d'un autre noeuds maître sauf qu'il y a 4 port de 1Gb/s ce qui fait beaucoup mais en tout cas c'est assez. 
+    \item Switch IB et ethernet : Via les PDUs dedans et par ethernet
+\end{itemize}
+
+Les noeuds qu'on a rajouté à la partie noeuds de service possède déjà un port BMC.
+
+\paragraph{Administration}
+
+\begin{itemize}
+    \item AC et AXL : 1 Port 1Gb sur les noeuds mais chassis relié aux réseaux avec 3 câbles de 10Gb
+    \item AG et AS : 2 Port de 10Gb
+    \item noeuds de services et maître : 4 ports ethernet de 10Gb
+    \item LOG : 1 ports ethernet de 10Gb (chaque noeuds en contient 2 ce qui est étrange)
+\end{itemize}
+
+Les noeuds qu'on a pris à la partition AmdLarge n'ont pas 4 ports ethernet de 10Gb mais un seul de 1Gb ce qui pose problème. Il faudrait racheter 8 ports de 10Gb si on veut faire comme les autres noeuds mais cela n'est pas forcement nécessaire car il n'est pas demandé d'avoir 4 port de 10Gb dans le cahier des charge.\\
+Si on veut acheter 4 ports à 10Gb ça coûte 50 euros par port donc $50 \times 4 \times 2 = 400$ euros. On estime qu'on reste dans le budget donc on peut se permettre de prendre ces ports.
+
+\paragraph{InfiniBand}
+
+\begin{itemize}
+    \item AXL et AC: Switch intégré aux chassis. Chaque chassi a 32 lame donc 1 switch par chassis. On a 4 racks avec 2 chassis (les racks AC) et 1 rack avec 1 chassis (le rack AXL) donc on a 9 switch L1 utilisé. 
+    \item AG et AS : 2 switch L1 pour AS et un switch L1 pour AG (20 noeuds)
+    \item routeur : 2 ports IB pour d'un côté réseaux Lustre et de l'autre le réseau IB interne.
+\end{itemize}
+
+En tout on a bien 12 switchs (9+1+2 = 12).\\
+Pour la connexion au réseau Lustre tout passe par les noeuds de routage et le réseau InfiniBand. 
+D'après l'appel à projet on doit avoir 180Go/s de débit pour lustre. Avec les routeurs avec InfiniBand on a 24Go/s soit presque 25Go/s=25Gbit/s. On a 4 noeuds donc cela fait $4 \times 24 = 96$Go/s donc moins que 180Go/s. Il faudrait doubler les ports IB, c'est à dire acheter 2 port IB par carte soit 8 port IB en tout. Un port coûte environ 220 euros ce qui fait : $8 \times 220 = 1760$. Si on fait cela on a $96 \times 2 = 192$Go/s (plus que ce qui est demandé).
+
+Sur le schéma on a 6 liaison IB vers les chassis mais on peut en mettre jusqu'à 10. Avec 6 on a un débit de $6 \times 24 = 144$Go/s.
+
+Pour résoudre les problèmes de coeurs on a changé de place certains noeuds. 
+\begin{itemize}
+    \item AmdLarge(AXL) : - 6 noeuds
+    \item AmdGpu(AG) : + 4 noeuds
+    \item Adm/Svc(AS) : + 2 noeuds
+\end{itemize}
+
+Cela ne pose pas de problème parce que pour AXL on branche juste moins d'InfiniBand. Pour AG on a 24 noeuds AG qui sont sur un switch qui peut en accueillir 32 donc il n'y a pas de problème. De même pour AS on a 2 switchs qui peuvent accueillir 32 connexions chacun et on a 2 ports IB par routeurs et 1 pour les autres noeuds sur AS ce qui fait : $12 \times 1 + 4 \times 2 + 8 \times 1 = 28$ ports IB soit moins que ce qui est disponible.
+
+\paragraph{Backbone}
+
+Tout passe par les routeurs qui sont connectés à l'université par 2 ports 10Gb. Quand les partitions AX,AXL ou AG veulent se connecter au backbone il passe par l'InfiniBand pour que les routeurs se connecte au backbone de l'université.
+
+\begin{itemize}
+    \item AC, AXL, AG: doit avoir 25 Gbits/s vers le backbone et on a communication avec InfiniBand en 24Go/s vers les routeurs. Puis les routeurs ont deux ports Ethernet de 10Gb pour le backbone, soit 2Go/s par routeur et 8Go/s au total (4 routeurs). Comme chaque routeur a 6 ports 10Gb au total, il reste 2 ports Ethernet par routeur après administration (2 ports) et backbone (2 ports), soit 8 ports supplémentaires pour augmenter la capacité si besoin.
+    \item LOG et noeuds maître : Relié au backbone directement par un port ethernet 10Gb
+    \item Services : Peuvent être relié directement car 2 ports ethernet 10Gb sont encore utilisables.
+    \item routeur : 2 port 10Gb pour le backbone
+\end{itemize}
+
+\paragraph{Conclusion}
+Il faut redéfinir les schémas et connecter tous les ports qui ont été commandés notamment ceux des routeurs vers le backbone. De plus il faut acheter 8 port IB pour connecter les routeurs au réseau lustre avec au moins 180Go/s. Enfin il faut acheter des ports 10Gb pour les noeuds de service qu'on a rajoutés.
+
+\subsection{Place dans les racks}
+\paragraph{Place de base}
+\begin{itemize}
+    \item AC : 32 lames par chassis et 2 chassis par rack (42U un rack et 18U un chassis) ce qui fait $4 \times 2 \times 32 = 256$ noeuds soit 6 noeuds de plus que le nombre de noeuds de la partie AC. On a 36U occupé par racks. Il faut rajouter deux switch L1 par Rack et on a ainsi 4U en plus. Donc 40U occupé par rack.
+    \item AXL : 32 lames et 2 chassis par rack et 1 rack donc 32 $\times$ 2 = 64 noeuds qu'on peut stocker et on a 24 noeuds pour cette partition. On peut prendre un seul chassis qui contient 32 lames. Il faut rajouter un switch L1 de 2U donc on a 20U d'occupé
+    \item AG : 1 rack de 42U avec des noeuds qui font 2U donc assez pour mettre 20 noeuds ($20 \times 2 = 40$U).
+    \item AS+LOG : 2 rack de 42U avec des noeuds qui font 2U et le serveur NFS qui fait 2U donc assez pour mettre les noeuds d'administrations sur un seul rack mais assez pour mettre sur deux racks. ((14+8+1) $\times$ 2 = 46U).
+    \item Switches ethernet et InfiniBand : 1 rack de 42U et 2 switchs AZ-W40-1g de 2U + 3 switch  AZ-W40-10g de 2U + 6 switch L2 AZ-W40-IB HDR200 de 2U + 2 Switch L1 de 2U pour service et login + 1 Switch L1 de 2U pour AG ce qui fait 28U occupé.
+\end{itemize}
+Il y a de la place pour tous les noeuds dans les racks.
+Il y a en tout 10 chassis.
+
+\paragraph{Place avec les changements de noeuds}
+Pour résoudre les problèmes de coeurs on a changé de place certains noeuds. 
+\begin{itemize}
+    \item AmdLarge(AXL) : - 6 noeuds
+    \item AmdGpu(AG) : + 4 noeuds
+    \item Adm/Svc(AS) : + 2 noeuds
+\end{itemize}
+Pour AmdLarge comme on enlèves des noeuds cela ne pose pas de problèmes. \\
+Pour AS comme il nous reste 38U dans les 2 racks qui sont pour AS on a de la place pour rajouter 2 noeuds de 2U. Il reste 34U dans les racks AS. \\
+Par contre pour AG on se retrouve avec 24 noeuds alors que seuls 21 noeuds rentrent dans un rack. On peut mettre les 4 noeuds qu'on rajoute dans les racks pour AS car les noeuds représentent 8U. Si on fait cela on a 26U de libre dans les racks AS.\\
+Pour mieux organiser les racks on peut mettre les noeuds d'administration, de login et les nouveaux noeuds dans le rackAS1 et le serveur NFS ainsi que les noeuds routeurs dans le rackAS2. On a ainsi 32U de libre dans le deuxième rackAS2 et 2U dans le premier.
+
+\paragraph{Place qui reste dans les racks}
+\begin{itemize}
+    \item AC : 2U pour les 4 Racks
+    \item AXL : 22U pour le Rack
+    \item AG : 2U pour le Rack
+    \item AS : 2U pour le premier et 32U pour le deuxième Rack
+    \item Switches : 14U libre
+\end{itemize}
+
+Par conséquent la place dans les racks n'est pas un problème.
+
+\paragraph{Conclusion et adaptation}
+
+\subparagraph{Points forts :}
+
+\begin{itemize}
+    \item à part quelque problème qui peuvent être résolu tout les points de l'appel d'offre sont satisfait.
+    \item Certains des ports des switchs peuvent tomber en panne sans qu'il ne faille changer le switch donc bonne résilience.
+    \item Les réseaux de contrôle et d'administration sont bien organisés.
+\end{itemize}
+
+\subparagraph{Points faibles :}
+
+\begin{itemize}
+    \item Nombre de coeurs était pas respecter et après changement on obtient des partitions qui ne sont pas dans le même racks notamment AG. Cela est moins pratique pour la maintenance.
+    \item Le serveur de stokage pour les données système est géré par un serveur NFS
+    \item Le réseau IB avait initialement semblé insuffisant, mais avec l'architecture HDR200 actuelle (6 liaisons $\times$ 200 Gb/s = 1200 Gb/s), il dépasse largement les 180 Gb/s demandés. Cependant, tout le réseau IB et la communication vers le backbone passent par les routeurs, ce qui peut créer un goulot d'étranglement si tous les noeuds accèdent simultanément à une ressource, ou une rupture de chaîne si un routeur tombe complètement en panne.
+    \item L'offre ne prends pas en compte Totalview ce qui était souhaité par l'appel d'offre. Mais c'était un souhait pas une obligation.
+\end{itemize}
+
+\subparagraph{Achats à prévoir :}
+\begin{itemize}
+    \item 4 disques de 2 To pour les noeuds de services en plus (556 euros)
+    \item 4 ports 10Gb pour administration des noeuds de services en plus (400 euros)
+\end{itemize}
+
+En tout cela coûte en plus 956 euros pour respecter le cahier des charges et disposer d'une bande passante Lustre suffisante, ce qui est raisonnable pour un projet de cette ampleur.
+
+
+\newpage
+\section{2 Nommage du cluster et des composants matériels}
+
+Voici une liste non exhaustive mais presque des critères techniques et pratiques pour le nommage d'un cluster et les choix dans notre cas ici : 
+\begin{itemize}
+    \item Sans espace ni accent
+    \item Un nom stylé qui claque pour marquer les esprits et le retenir facilement auprès des utilisateurs
+    \item Un nom descriptif du cluster qui permet de le rendre unique et le différencier des autres clusters donc en faisant référence à l'université ou à la région, comme dans les adresses de domaine
+    \item Un nom qui peut être facilement utilisé dans les commandes et les scripts donc pas trop long
+    \item Un nom que l'on peut étendre par la suite, comme un numéro de version
+    \item Un nom descriptif des composants matériels du cluster
+    \item Pas en lien avec des commandes bash
+\end{itemize}
+
+Le nom choisi : \texttt{roazhon-hpc-01}
+
+Pour les noms en convention Clustershell, on recommande :
+\begin{itemize}
+    \item AmdCPU (AC) : \texttt{roazhon-ac[001-250]} car il y a 250 noeuds de calcul CPU
+    \item AmdLarge (AXL) : \texttt{roazhon-axl[01-24]} car il y a 24 noeuds AmdLarge
+    \item AmdGpu (AG) : \texttt{roazhon-ag[01-24]} car il y a 24 noeuds AmdGpu
+    \item Frontales / Login (LOG) : \texttt{roazhon-log[01-08]} car il y a 8 noeuds de login
+    \item Noeuds maîtres (MST) : \texttt{roazhon-mst[01-02]} car il y a 2 noeuds maîtres d'administration
+    \item Noeuds de service (AS) : \texttt{roazhon-as[01-10]} car il y a 10 noeuds de service cluster
+    \item Routeurs I/O : \texttt{roazhon-io[01-04]} car il y a 4 noeuds routeurs Lustre et backbone
+    \item Serveur NFS : \texttt{roazhon-nfs01} car il y a 1 serveur NFS HPC
+\end{itemize}
+
+Les switches ethernet et InfiniBand ne sont pas des noeuds Clustershell, ils sont gérés séparément par les outils de monitoring et d'administration réseau. Ils peuvent être nommés selon une convention interne à l'équipe d'administration, par exemple : \texttt{roazhon-sw-ib[01-04]} pour les switches InfiniBand et \texttt{roazhon-sw-eth[01-04]} pour les switches Ethernet.
+
+
+\begin{longtable}{|p{0.161\textwidth}|p{0.424\textwidth}|p{0.365\textwidth}|}
+\caption{Groupes de noeuds et conventions de nommage ClusterShell}\\
+\hline
+\textbf{Nom du groupe} & \textbf{Nodeset} & \textbf{Commentaire} \\
+\hline
+\endfirsthead
+\multicolumn{3}{c}{{\tablename\ \thetable{} -- suite}} \\
+\hline
+\textbf{Nom du groupe} & \textbf{Nodeset} & \textbf{Commentaire} \\
+\hline
+\endhead
+
+@all & roazhon-ac[001-250],roazhon-axl[01-24],roazhon-ag[01-24],roazhon-log[01-08],roazhon-as[01-10],roazhon-io[01-04],roazhon-mst[01-02],roazhon-nfs01 & Ensemble de tous les noeuds du cluster \\
+\hline
+
+@compute & roazhon-ac[001-250],roazhon-axl[01-24],roazhon-ag[01-24] & Ensemble des noeuds de calcul \\
+\hline
+
+@ac & roazhon-ac[001-250] & Noeuds AmdCPU \\
+\hline
+
+@axl & roazhon-axl[01-24] & Noeuds AmdLarge \\
+\hline
+
+@ag & roazhon-ag[01-24] & Noeuds AmdGpu \\
+\hline
+
+@log & roazhon-log[01-08] & Noeuds de login \\
+\hline
+
+@as & roazhon-as[01-10] & Noeuds de services internes du cluster \\
+\hline
+
+@io & roazhon-io[01-04] & Noeuds routeurs (Lustre et backbone) \\
+\hline
+
+@mst & roazhon-mst[01-02] & Noeuds maîtres (administration et pilotage du cluster) \\
+\hline
+
+@ib & roazhon-ac[001-250],roazhon-axl[01-24],roazhon-ag[01-24],roazhon-log[01-08],roazhon-as[01-10],roazhon-io[01-04],roazhon-mst[01-02] & Tous les noeuds connectés au réseau InfiniBand \\
+\hline
+
+@ib-compute & roazhon-ac[001-250],roazhon-axl[01-24],roazhon-ag[01-24] & Noeuds de calcul connectés au réseau InfiniBand HDR200 \\
+\hline
+
+@lustre-client & roazhon-ac[001-250],roazhon-axl[01-24],roazhon-ag[01-24],roazhon-log[01-08] & Noeuds du système de fichiers Lustre \\
+\hline
+
+@lustre-router & roazhon-io[01-04] & Noeuds routeurs LNet entre réseau de calcul et stockage \\
+\hline
+
+@maintenance & (groupe dynamique) & Noeuds temporairement retirés pour maintenance \\
+\hline
+
+@reboot & (groupe dynamique) & Noeuds nécessitant un redémarrage \\
+\hline
+
+\end{longtable}
+
+\newpage
+\section{3 Architecture du réseau de contrôle électrique 1Gb du
+cluster}
+
+Sur le schéma de la page 10, il est indiqué qu'il y a une seule connexion entre le réseaux de contrôle et les noeuds mais c'est faux parce que pour les noeuds maître il y en a plusieurs par exemple donc il faudrait changer le schéma.
+
+Il manque les switchs IB et Ethernet externes qui sont contrôlables par Ethernet via leur alimentations reliées à des PDU.
+Il y a des SPOFs quand les ports utilisé par un rack sont sur le même switch. En effet si ce switch tombe le rack n'est plus controlable. Quand c'est possible il faut mettre la moitié des noeuds sur le switch 1 et l'autre moitié sur le switch 2.
+
+\begin{longtable}{|p{0.238\textwidth}|p{0.356\textwidth}|p{0.356\textwidth}|}
+\caption{Affectation des ports du réseau de contrôle électrique}\\
+\hline
+\textbf{Noeuds} & \textbf{Port Switch AZ-W40-1g} & \textbf{Commentaire} \\
+\hline
+\endfirsthead
+\multicolumn{3}{c}{{\tablename\ \thetable{} -- suite}} \\
+\hline
+\textbf{Noeuds} & \textbf{Port Switch AZ-W40-1g} & \textbf{Commentaire} \\
+\hline
+\endhead
+
+noeud master1 ports Gb [1-2] & swc1p1 ; swc2p1 & On répartis sur les deux switchs \\
+\hline
+
+noeud master2 ports Gb [1-2] & swc1p2 ; swc2p2 & idem \\
+\hline
+
+1 serveur NFS admin, port BMC & swc1p3 & Il n'y a qu'un port donc on ne peut pas mettre sur les deux switchs. \\
+\hline
+
+10 noeuds de service, port BMC & swc1p[4-8] ; swc2p[3-7] & On répartis sur les deux switchs \\
+\hline
+
+8 noeuds de login, port BMC &  swc1p[9-12] ; swc2p[8-11] & idem \\
+\hline
+
+4 noeuds routeur, port BMC & swc1p[13-14] ; swc2p[12-13] & idem \\
+\hline
+
+24 noeuds graphiques, port BMC & swc1p[15-24] ; swc2p[14-23] & idem \\
+\hline
+
+Châssis AZ-B32, port BMC  & swc1p[25-29] ; swc2p[24-28] & 1 switch par chassis et il y a 10 chassis \\
+\hline
+
+Switches Ethernet et InfiniBand, PDU par ethernet, port Gb & swc1p30 ; swc2p29 & 2 port par Racks et 1 rack \\
+\hline
+
+\end{longtable}
+
+La perte d'un switch entraîne la perte de ses ports mais laisse les autres switchs fonctionnels donc pour étudier la maintenabilité on s'interesse aux ports des switchs de façon individuel.
+Il y a 40 ports par switch et 30 (swc1) ou 29 (swc2) ports utilisés par switch. Donc il y a 10 ou 11 ports par switch qui peuvent tomber en panne avant de devoir remplacer le switch ou réparer les ports. Cela représente 21 ports libres sur 80, soit une marge de 26,25\%. C'est une marge encore confortable pour absorber des pannes locales.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=1\linewidth]{4.3_Branchement.png}\\[2\baselineskip]
+\caption{3 Plan de branchement}
+\end{figure}
+
+\FloatBarrier
+\clearpage
+\section{4 Architecture du réseau d'administration 10 Gb du cluster}
+
+\begin{longtable}{|>{\RaggedRight\arraybackslash}p{0.238\textwidth}|>{\RaggedRight\arraybackslash}p{0.356\textwidth}|>{\RaggedRight\arraybackslash}p{0.356\textwidth}|}
+\caption{Affectation des ports du réseau d'administration}\\
+\hline
+\textbf{Noeuds} & \textbf{Port Switch AZ-W40-10g} & \textbf{Commentaire} \\
+\hline
+\endfirsthead
+\multicolumn{3}{c}{{\tablename\ \thetable{} -- suite}} \\
+\hline
+\textbf{Noeuds} & \textbf{Port Switch AZ-W40-10g} & \textbf{Commentaire} \\
+\hline
+\endhead
+
+noeud master1 ports 10Gb [1-2] & swa1p1 ; swa2p1 & Réparti sur deux switchs pour la sécurité. \\
+\hline
+
+noeud master2 ports 10Gb [1-2] & swa2p2 ; swa3p1 & Réparti sur swa2 et swa3 pour éviter une panne unique. \\
+\hline
+
+1 serveur NFS adm, 4 ports 10Gb & swa1p2 ; swa2p3 ; swa3p39 ; swa3p40 & 4 liens sur 3 switchs : swa1 et swa2 pour le trafic normal, swa3 pour la redondance. \\
+\hline
+
+10 noeuds de service, 2 ports 10Gb & as01-04 : swa1p[3-6] + swa2p[4-7] ; as05-07 : swa2p[8-10] + swa3p[2-4] ; as08-10 : swa1p[7-9] + swa3p[5-7] & Connexion sur deux switchs différents pour garder le service en cas de panne. \\
+\hline
+
+8 noeuds de login, 1 port 10Gb & log01-02 : swa1p[10-11] ; log03-04 : swa2p[11-12] ; log05-08 : swa3p[8-11] & Un seul port par noeud. Les groupes sont répartis sur plusieurs switchs pour limiter l'impact d'une panne. \\
+\hline
+
+4 noeuds routeur, 2 ports 10Gb & io01 : swa1p12+swa3p12 ; io02 : swa1p13+swa2p13 ; io03 : swa1p14+swa3p13 ; io04 : swa2p14+swa3p14 & Deux ports par routeur pour l'administration et la gestion. Les 4 ports IB restants servent au Lustre et au backbone. \\
+\hline
+
+24 noeuds graphiques, 2 ports 10Gb & ag01-08 : swa1p[15-22] + swa2p[15-22] ; ag09-16 : swa2p[23-30] + swa3p[15-22] ; ag17-24 : swa1p[23-30] + swa3p[23-30] & Répartis en trois groupes pour équilibrer les switchs. Tous ont deux liens. \\
+\hline
+
+Chassis AZ-B32, 3 ports 10Gb & ch01-08 : swa1p[31-38] ; swa2p[31-38] ; swa3p[31-38] ; ch09-10 : swa1p[39-40] ; swa2p[39-40] & ch01-08 : trois liens chacun pour la redondance. ch09-10 : deux liens seulement car les ports swa3p39-40 sont pris par le NFS. \\
+\hline
+
+\end{longtable}
+
+Remarque : le câblage NFS était noté \texttt{swa[1-4]p3} dans le sujet, ce qui n'a pas de sens avec
+3 switches seulement. On le corrige en \texttt{swa1p2 ; swa2p3 ; swa3p39 ; swa3p40},
+avec 4 liens actifs comme attendu pour le serveur NFS.
+
+Chaque switch a 40 ports. Avec les ajouts de 4 noeuds AG et 2 noeuds AS (section 1), on arrive à :
+\begin{itemize}
+    \item swa1 : 40 ports utilisés, 0 libre
+    \item swa2 : 40 ports utilisés, 0 libre
+    \item swa3 : 40 ports utilisés, 0 libre
+\end{itemize}
+Total : 120/120 ports utilisés, 0 port libre. Il n'y a plus de marge.
+Il s'agit d'une limite structurelle de l'architecture actuelle à 3 switches :
+sans quatrième switch, on ne peut pas ajouter de nouveaux liens (ni re-bi-attacher les logins)
+sans retirer de la redondance ailleurs. Ce quatrième switch n'est pas inclus dans le budget actuel.
+
+Pour les noeuds bi-attaches (masters, NFS, service, routeurs, GPU, chassis),
+la perte d'un port ne coupe rien, le deuxième lien prend le relais.
+Pour les noeuds login (1 port admin), la perte d'un port isole le noeud concerné en administration.
+
+Le cluster reste globalement administrable si on perd un seul switch,
+mais les noeuds login connectés uniquement sur ce switch deviennent injoignables en administration.
+Par ailleurs, beaucoup de liens redondants sont perdus en même temps :
+\begin{itemize}
+    \item Perte de swa1 : perte d'un lien pour \texttt{master1}, NFS, \texttt{as01-04}, \texttt{as08-10}, \texttt{io01-03}, \texttt{ag01-08}, \texttt{ag17-24}, \texttt{ch01-10}; \texttt{log01-02} deviennent injoignables en administration
+    \item Perte de swa2 : perte d'un lien pour \texttt{master1}, \texttt{master2}, NFS, \texttt{as01-07}, \texttt{io02}, \texttt{io04}, \texttt{ag01-16}, \texttt{ch01-10}; \texttt{log03-04} deviennent injoignables en administration
+    \item Perte de swa3 : perte d'un lien pour \texttt{master2}, NFS, \texttt{as05-10}, \texttt{io01}, \texttt{io03}, \texttt{io04}, \texttt{ag09-24}, \texttt{ch01-08}; \texttt{log05-08} deviennent injoignables en administration
+\end{itemize}
+Dans tous les cas, la redondance est cassée jusqu'à remise en service du switch perdu.
+
+Ce réseau transporte uniquement du trafic de gestion, pas de données utilisateurs.
+Les flux principaux sont :
+\begin{itemize}
+    \item SSH (port 22) : administration des noeuds, déploiement Puppet/Ansible
+    \item Syslog (UDP 514) : remontée des logs vers les serveurs de service
+    \item SNMP (port 161) : supervision des switches et PDU
+    \item NTP (port 123) : synchronisation horaire
+    \item DNS (port 53) : résolution de noms interne
+    \item HTTP/HTTPS (80/443) : accès aux dépôts de paquets pour les mises à jour
+\end{itemize}
+Le débit reste faible en fonctionnement normal. Ça peut monter pendant
+un déploiement ou une mise à jour massive, mais c'est ponctuel.
+
+\newpage
+\section{5 Connectivité externe au Backbone de l'université}
+
+Le sujet demande de connecter tous les noeuds de service au backbone.
+En comptant tous les types de noeuds directement reliés au backbone, on obtient :
+
+\begin{itemize}
+    \item 2 noeuds maîtres : 1 port 10Gb chacun = 2 connexions
+    \item 8 noeuds de login : 1 port 10Gb chacun = 8 connexions
+    \item 4 noeuds routeurs : 2 ports 10Gb chacun = 8 connexions
+    \item 10 noeuds de service : 1 port 10Gb chacun = 10 connexions
+\end{itemize}
+
+Au total, on demande 28 connexions 10Gb à l'équipe réseau de l'université.
+
+\begin{longtable}{|p{0.119\textwidth}|p{0.238\textwidth}|p{0.593\textwidth}|}
+\caption{Flux réseau entre le cluster et les services de l'université}\\
+\hline
+\textbf{Nodeset} & \textbf{Serveurs université} & \textbf{Flux / Protocoles} \\
+\hline
+\endfirsthead
+\multicolumn{3}{c}{{\tablename\ \thetable{} -- suite}} \\
+\hline
+\textbf{Nodeset} & \textbf{Serveurs université} & \textbf{Flux / Protocoles} \\
+\hline
+\endhead
+
+@log & condate[1-2], roazhon[1-2], mordelaise[1-2], thabor &
+SSH entrant des utilisateurs (port 22) ;
+NFS vers thabor pour les HOME utilisateurs (TCP 2049) ;
+LDAP vers condate[1-2] pour l'authentification (port 389/636) ;
+DNS vers roazhon[1-2] (port 53) ;
+NTP vers mordelaise[1-2] (port 123) \\
+\hline
+
+@mst & condate[1-2], roazhon[1-2], mordelaise[1-2], arthur[1-2] &
+SSH entrant des administrateurs (port 22) ;
+LDAP vers condate[1-2] (port 389/636) ;
+DNS vers roazhon[1-2] (port 53) ;
+NTP vers mordelaise[1-2] (port 123) ;
+PXE/HTTP vers arthur[1-2] pour les dépôts RHEL 8.7 (port 80/443) \\
+\hline
+
+@io & backbone université &
+Routage IP du trafic backbone des partitions AC, AXL, AG
+via IP over IB (2 ports 10Gb par routeur) ;
+flux sortants vers Internet et services universitaires \\
+\hline
+
+@as & condate[1-2], roazhon[1-2], mordelaise[1-2], arthur[1-2] &
+LDAP vers condate[1-2] (port 389/636) ;
+DNS vers roazhon[1-2] (port 53) ;
+NTP vers mordelaise[1-2] (port 123) ;
+HTTP/HTTPS vers arthur[1-2] pour les mises à jour de paquets (port 80/443) \\
+\hline
+
+\end{longtable}
+
+Les partitions de calcul AC, AXL, AG ne sont pas reliées directement au backbone. Leur trafic backbone
+passe par leur port IB vers un noeud routeur (@io), qui le reroutera
+vers le backbone via ses ports 10Gb. C'est le mécanisme IP over IB
+décrit dans la section 3.3.4 du sujet.
+Avec 4 routeurs à 2 ports 10Gb chacun, le débit backbone total disponible
+pour ces partitions est de $4 \times 2 \times 1 = 8$ Go/s soit 80 Gbits/s,
+ce qui est bien supérieur au seuil de 25 Gbits/s demandé par le cahier des charges.
+
+\newpage
+\section{6 Architecture du réseau d'interconnexion InfiniBand}
+
+Les switchs du réseau ont 40 ports chacun. On s'intéresse ici aux noeuds des partitions AS qui ont deux switch L1 dédiés. On considère qu'il s'agit des switchs 11 et 12 : swi1n11 et swi1n12 (sur le schéma du réseau d'interconnexion on peut voir que les switchs L1 pour AS sont ceux à la fin et comme il y a 12 switch on prend les switch 11 et 12).\\
+On a 32 port de libre par switch car 6 sont utilisés pour les relier au switch de niveau L2. On considère que ce sont les derniers ports qui sont utilisés pour les relier au switch L2 et on laisse 2 ports de libre supplémentaire à la fin pour permettre de brancher les câbles à côté si des ports tombent en panne. Ainsi on a 30 port par switch qui peuvent être utilisés pour brancher les noeuds de services. Donc on peut mettre les ports : swi1n11p[1-30] et swi1n12p[1-30].\\
+Comme on a fait des changements pour les noeuds il y a aussi 4 noeuds AG dans le rack pour AS et 2 noeuds de login en plus. Dans le tableaux suivant on prendra en compte aussi ces nouveaux noeuds. \\
+Enfin les routeurs sont reliés à 2 port IB vers l'intérieur du cluster et 2 port IB vers le stockage lustre de l'université. Donc chaque noeud routeur mobilise 4 ports IB au total (2 internes + 2 vers Lustre), déjà prévus dans l'architecture.\\
+Pour limiter les problèmes on branche les noeuds de la même famille sur des switchs différents (moitié moitié). Ainsi si un switch tombe la moitié des noeuds peut continuer à fonctionner.\\
+À chaque fois on laisse des ports vides entre les familles de noeuds pour pouvoir brancher les câbles sur des ports à côté si jamais il y a un problème avec un port (comme ça c'est bien organisé même s'il y a des problèmes).
+
+\begin{longtable}{|p{0.238\textwidth}|p{0.356\textwidth}|p{0.356\textwidth}|}
+\caption{Répartition des ports InfiniBand pour les noeuds AS/LOG/AG ajoutés}\\
+\hline
+\textbf{Noeuds} & \textbf{Port IB} & \textbf{Commentaire} \\
+\hline
+\endfirsthead
+\multicolumn{3}{c}{{\tablename\ \thetable{} -- suite}} \\
+\hline
+\textbf{Noeuds} & \textbf{Port IB} & \textbf{Commentaire} \\
+\hline
+\endhead
+
+2 noeuds master & swi1n11p1 et swi1n12p1 & On prends un port sur chaque switch pour avoir de la redondance \\
+\hline
+
+10 noeuds de service & swi1n11p[4-8] et swi1n12p[4-8] &  \\
+\hline
+
+4 noeuds de routeurs & swi1n11p[11-14] et swi1n12p[11-14] & Connecté chacun à deux ports un sur le premier switch et l'autre sur le deuxième\\
+\hline
+
+3 noeuds de login ren[0-2] & swi1n11p[17-18] et swi1n12p17 & \\
+\hline
+2 noeuds de login ren[3-4] & swi1n11p20 et swi1n12p19 &  \\
+\hline
+3 noeuds de login ren[5-7] & swi1n11p21 ; swi1n12p21 ; swi1n11p23 & \\
+\hline
+2 noeuds de login ren[8-9] & swi1n11p22 et swi1n12p23 &  \\
+\hline
+
+4 noeuds AG & swi1n11p[25-26] et swi1n12p[26-27] &  \\
+\hline
+\end{longtable}
+
+En tout on a 34 ports utilisés pour brancher des noeuds, 10 ports utilisé pour relié les switchs L1 et L2 sur les 80 ports disponibles. Donc on a 36 ports de libres ce qui fait 45\% des ports de libres. Ces switchs resisteront bien aux problèmes techniques.
+
+\newpage
+\section{7 Extensibilité de la solution}
+
+\subsection{Extension des partitions AC et AXL sans rajouter de chassis}
+Chaque chassis AZ-B32 accueille jusqu'à 32 lames. D'après le racking :
+\begin{itemize}
+    \item Partition AC : 4 racks avec 2 chassis chacun = 8 chassis.
+    Chaque chassis peut accueillir 32 lames, soit 256 lames au total.
+    On a 250 noeuds AC, donc il reste 6 emplacements libres
+    dans les chassis existants.
+    \item Partition AXL : 1 rack avec 1 chassis de 32 lames.
+    On a 24 noeuds AXL (après retrait de 6 noeuds en section 1), donc il reste
+    8 emplacements libres dans le chassis existant.
+\end{itemize}
+Au total, sans rajouter de chassis, on peut ajouter 14 lames AZ-L32
+dans les partitions AC et AXL combinées.
+
+\subsection{Extension des partitions AC et AXL sans rajouter de racks}
+Les racks AC ont chacun 2U libres (section place dans les racks).
+Un chassis AZ-B32 occupe 18U. Avec seulement 2U libres par rack AC,
+on ne peut pas rajouter de chassis dans les racks AC sans réorganisation.
+Le rack AXL a 22U libres, ce qui permet d'ajouter 1 chassis supplémentaire
+(18U) avec jusqu'à 32 lames supplémentaires, portant AXL à 56 noeuds maximum
+sans nouveau rack.
+
+\subsection{Facteurs limitants pour la partition AG}
+
+Les facteurs limitants pour étendre AG sont :
+\begin{itemize}
+    \item Place dans le rack : le rack AG a seulement 2U libres.
+    On ne peut pas rajouter de noeud AG sans un nouveau rack.
+    \item Switch L1 InfiniBand dédié à AG : d'après la section 6,
+    les switchs AS/LOG (swi1n11 et swi1n12) ont 38 ports libres sur 80.
+    Le switch L1 dedié à AG a lui aussi des ports disponibles pour
+    de nouveaux noeuds, mais la place physique en rack est le vrai
+    facteur bloquant.
+    \item Ports 10Gb administration : les 3 switches swa sont complets
+    à 0 port libre (section 4). Tout noeud AG supplémentaire nécessite
+    un quatrième switch swa.
+    \item Cartes GPU : chaque noeud AG a 4 cartes H200, c'est
+    le poste de coût le plus important à l'extension.
+\end{itemize}
+Pour étendre AG : il faudrait un nouveau rack, un quatrième switch
+d'administration 10Gb, et les noeuds GPU correspondants.
+
+\subsection{Autres facteurs limitants généraux}
+En dehors de la place physique dans les racks, les autres facteurs limitants sont :
+\begin{itemize}
+    \item Switches d'administration 10Gb : les 3 switches swa sont
+    saturés à 120/120 ports. Tout ajout de noeud nécessite un quatrième switch.
+    \item Switches de contrôle 1Gb : les 2 switches swc ont encore
+    environ 30\% de ports libres, ce n'est pas un facteur limitant immédiat.
+    \item Réseau InfiniBand AS/LOG : d'après la section 6,
+    les switchs swi1n11 et swi1n12 ont 38 ports libres sur 80 (48\% de marge).
+    On peut donc brancher jusqu'à 38 noeuds supplémentaires sur ces switchs
+    sans aucun changement matériel.
+    \item Débit Lustre : on est déjà à la limite avec 4 routeurs
+    (192 Go/s pour 180 Go/s demandés). Ajouter des noeuds de calcul
+    sans ajouter de routeurs dégraderait le débit par noeud.
+    \item Débit backbone : 4 routeurs à 2 ports 10Gb donnent
+    80 Gbits/s. Si le nombre de noeuds augmente significativement,
+    ce débit deviendra insuffisant et il faudra ajouter des routeurs.
+    \item Serveur NFS d'administration : 450 To disponibles,
+    suffisant pour l'instant mais à surveiller si le cluster grandit.
+\end{itemize}
+
+\newpage
+\section{8 Récupération des logs et des consoles}
+
+\subsection{Architecture rsyslog}
+
+On utilise \texttt{roazhon-as01} et \texttt{roazhon-as02} comme agrégateurs rsyslog car ils sont bi-attachés sur des switches différents (pas de SPOF réseau, cf. section 4), ce qui garantit leur accès même en cas de panne d'un switch. En cas de panne de l'un, les logs continuent à être collectés par l'autre. Ces noeuds de service disposent de ressources suffisantes et sont connectés au réseau d'administration 10Gb, ce qui les rend adaptés à ce service centralisé. Tous les noeuds (AC, AXL, AG, login, service) envoient leurs logs en UDP/514 vers les deux agrégateurs, qui écrivent dans \texttt{/var/cluster/logs/<Hostname>/messages}. Le choix de l'UDP permet de limiter la charge sur les noeuds et le réseau par rapport à TCP.
+
+\\
+
+Schéma de l'architecture :
+\begin{verbatim}
+[AC/AXL/AG/LOG/AS]
+        |
+        v
+  +-------------+
+  | as01 / as02 |
+  +-------------+
+        |
+        v
+ /var/cluster (NFS)
+\end{verbatim}
+
+Noeuds de calcul, login et service (/etc/rsyslog.conf) :
+\begin{verbatim}
+*.* @roazhon-as01:514
+*.* @roazhon-as02:514
+\end{verbatim}
+
+Agrégateurs as01 et as02 (/etc/rsyslog.conf) :
+\begin{verbatim}
+module(load="imudp")
+input(type="imudp" port="514")
+$template ClusterLogs,"/var/cluster/logs/%HOSTNAME%/messages"
+*.* -?ClusterLogs
+\end{verbatim}
+
+\subsection{Consoles}
+
+Le logiciel "conserver" permet l'accès aux consoles des noeuds et leur enregistrement automatique dans \texttt{/var/cluster/consoles/}.
+
+\subsection{Stockage de \texttt{/var/cluster/}}
+
+Le répertoire \texttt{/var/cluster/} est hébergé sur \texttt{roazhon-nfs01}. Cela permet aux deux noeuds maîtres et aux deux agrégateurs d'accéder aux mêmes fichiers sans duplication, et la capacité du NFS est largement suffisante pour le volume de logs généré.
+
+\subsection{Politique de gestion des journaux}
+
+Les logs font l'objet d'une rotation quotidienne avec \texttt{logrotate}, conservés 30 jours et compressés après 7 jours. Une supervision de l'espace disque est mise en place afin d'éviter toute saturation du stockage.
+
+\newpage
+\section{9 Synchronisation temporelle du cluster}
+
+Les noeuds de services sont reliés au backbone par un port de 10Gb et au réseau d'administration par deux ports de 10Gb. Les flux NTP transiteront par ces ports. Les noeuds de services sont les noeuds : roazhon-as[01-10]. On peut prendre roazhon-as[01,05,08] parce qu'ils sont connectés à des switchs différents, ce qui réduit les problèmes liés aux pannes (pas de SPOF).\\
+Ces trois noeuds se synchronisent avec le serveur NTP de l'université et ont donc une strate n+1 avec n la strate de l'université. Les noeuds roazhon-as[01,05,08] fonctionneront avec l'université en mode client/serveur. Pour survivre à une panne des deux serveurs NTP de l'université, les noeuds sélectionnés se synchroniseront entre eux aussi en mode peer-to-peer (client/serveur alterné). Les autres noeuds du cluster se synchroniseront avec les trois noeuds roazhon-as[01,05,08] qui agissent comme un serveur NTP interne.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=1\linewidth]{4.9_NTP.png}\\[2\baselineskip]
+\caption{9 serveur NTP}
+\end{figure}
+
+\FloatBarrier
+\clearpage
+
+
+La configuration pour les noeuds de service est la suivante (pour roazhon-as01) :
+\begin{minted}{bash}
+# For more information about this file, see the man pages
+# ntp.conf(5), ntp_acc(5), ntp_auth(5), ntp_clock(5), ntp_misc(5), ntp_mon(5).
+driftfile /var/lib/ntp/drift
+
+# Par default on n'autorise pas les serveurs NTP à se synchroniser ou à communiquer avec l'exterieur
+restrict default nomodify notrap nopeer noquery
+
+# On autorise l'acces à l'administration
+restrict 127.0.0.1
+restrict ::1
+
+# On autorise la communication avec les autres noeuds mais pas la modification
+restrict 10.0.0.0 mask 255.255.0.0 nomodify notrap
+
+# Synchronisation avec les serveurs de l'université en priorité
+server 172.4.24.15 iburst
+server 172.4.24.16 iburst
+
+# Mode symétrique entre les 3 noeuds constituants le serveur NTP
+peer roazhon-as05.cluster.service
+peer roazhon-as08.cluster.service
+
+# Avec ces adresses, on a le droit de modifier la date, donc on retire nomodify
+restrict roazhon-as05.cluster.service notrap
+restrict roazhon-as08.cluster.service notrap
+
+# Synchronisation avec l'horloge interne si rien d'autre ne marche (strate 14 ; strate max 16)
+server 127.127.1.0
+fudge 127.127.1.0 stratum 14
+
+# Autorise symmetric key cryptography
+includefile /etc/ntp/crypto/pw
+keys /etc/ntp/keys
+
+# Desactive le monitor pour prevenir dles attaques par amplification utilisant ntpdc
+# CVE-2013-5211 pour plus de details.
+disable monitor
+
+\end{minted}
+
+On a une synchronisation d'abord avec les serveurs de l'université, puis en peer-to-peer et enfin avec l'horloge interne si jamais le réseau d'administration tombe par exemple. Ce fichier est repris du fichier de configuration par defaut avec les bonnes adresses et les modifications pour fonctionner en peer-to-peer. \\
+
+Sur les autres noeuds la configuration est la suivante :
+\begin{minted}{bash}
+driftfile /var/lib/ntp/drift
+
+restrict default nomodify notrap nopeer noquery
+restrict 127.0.0.1
+restrict ::1
+
+# Synchronisation sur les serveurs :
+server roazhon-as01.cluster.service iburst
+server roazhon-as05.cluster.service iburst
+server roazhon-as08.cluster.service iburst
+
+# Synchronisation avec l'horloge interne si necessaire
+server 127.127.1.0
+fudge 127.127.1.0 stratum 15
+
+disable monitor
+\end{minted}
+
+Les noeuds tentent de communiquer avec les serveurs NTP mais s'ils n'arrivent pas à en atteindre un seul alors ils se synchronisent avec leur horloge interne.
+
+Il peut être nécessaire de modifier les configurations des serveurs de l'université si jamais le cluster n'est pas autorisé à s'y connecter pour se synchroniser. Cependant nous ne savons pas quelle est leur politique de sécurité et, si on a besoin de modifier les configurations NTP, il faut ajouter les adresses IP du cluster dans la configuration des serveurs de l'université. Cependant on peut très bien (comme nous l'avons fait) définir notre serveur NTP sans toucher à celui de l'université et considérer que le serveur de l'université autorise tout le monde à se synchroniser (ce qui serait plus pratique).
+
+\newpage
+\section{10 Architecture LDAP}
+
+On utilise \texttt{roazhon-as03} et \texttt{roazhon-as04} comme serveurs LDAP internes. Ces deux noeuds sont choisis car ils sont bi-attachés sur des switches différents (pas de SPOF réseau, cf. section 4) et connectés au backbone université (cf. section 5), ce qui est nécessaire pour la réplication depuis \texttt{condate[1-2]}. Deux serveurs pour qu'en cas de panne d'une réplication, les noeuds du cluster continuent à s'authentifier.
+
+Mécanisme mis en place : les serveurs internes agissent comme des réplicas en lecture seule. Ils maintiennent une connexion permanente vers \texttt{condate[1-2]} et reçoivent les mises à jour en temps réel. Cette approche présente un double avantage : elle évite de surcharger les serveurs de l'université à chaque requête d'authentification provenant des nombreux noeuds de calcul, et elle maintient le service LDAP du cluster opérationnel même en cas de coupure momentanée du backbone. Schéma de l'architecture :
+\begin{verbatim}
+condate1 -----\
+               --> as03 / as04 --> clients cluster
+condate2 -----/
+\end{verbatim}
+
+\\
+
+Voici les fichiers de configuration :
+
+Pour les serveurs LDAP internes (as03, as04) :
+\begin{verbatim}
+syncrepl rid=001
+    provider=ldap://condate1.univ-rennes.fr
+    type=refreshAndPersist
+    searchbase="dc=univ-rennes,dc=fr"
+    bindmethod=simple
+    binddn="cn=replicator,dc=univ-rennes,dc=fr"
+    credentials=secret
+\end{verbatim}
+
+Sur roazhon-as04, le provider pointera de préférence vers condate2.univ-rennes.fr afin de répartir la charge de réplication du côté de l'infrastructure de l'université.
+
+Configuration client sur tous les noeuds du cluster (/etc/sssd/sssd.conf) :
+\begin{verbatim}
+[domain/univ-rennes.fr]
+id_provider = ldap
+auth_provider = ldap
+ldap_uri = ldap://roazhon-as03, ldap://roazhon-as04
+ldap_search_base = dc=univ-rennes,dc=fr
+cache_credentials = true
+\end{verbatim}
+
+On utilise le démon SSSD plutôt que nslcd car il gère nativement le cache des identifiants avec le paramètre cache\_credentials. Cela permet aux noeuds de continuer à fonctionner normalement, même si les deux réplicas LDAP internes devenaient temporairement injoignables. Les deux URI des serveurs internes sont listées dans la configuration : SSSD bascule ainsi automatiquement sur le second serveur si le premier ne répond pas, assurant une tolérance aux pannes optimale.
+
+Tous les noeuds du cluster ont le même rôle LDAP (client en lecture seule), la configuration sssd.conf ci-dessus s'applique donc de manière uniforme à tous les types de noeuds (calcul, login, service, maîtres).
+
+Sur les serveurs \texttt{condate[1-2]} de l'université, il faut s'assurer de créer le compte de réplication \texttt{cn=replicator} avec des droits en lecture seule et d'autoriser les flux de synchronisation entrants depuis les adresses IP de \texttt{roazhon-as03} et \texttt{roazhon-as04}. Aucune modification de schéma n'est nécessaire sur l'infrastructure existante de l'université.
+
+\newpage
+\section{11 Architecture DNS}
+
+On utilise \texttt{roazhon-as05} et \texttt{roazhon-as06} comme serveurs DNS internes. Ces noeuds sont choisis car ils sont bi-attachés sur des switches différents (pas de SPOF réseau, cf. section 4) et connectés au backbone université (cf. section 5), ce qui est nécessaire pour transférer les zones depuis \texttt{roazhon[1-2].univ-rennes.fr}. Cela fait deux serveurs pour qu'en cas de panne de l'un, la name resolution continue. Schéma de l'architecture :
+\begin{verbatim}
+clients --> as05 (master) --> as06 (slave)
+               |
+               v
+      roazhon1 / roazhon2 (forward)
+\end{verbatim}
+
+On crée un sous-domaine dédié au cluster : \texttt{roazhon-hpc.univ-rennes.fr}. \texttt{roazhon-as05} est serveur master de cette zone et gère les enregistrements de tous les noeuds du cluster. \texttt{roazhon-as06} est serveur slave et se synchronise via transfert de zone depuis as05. Pour les noms extérieurs au cluster, les deux serveurs font suivre les requêtes vers \texttt{roazhon[1-2].univ-rennes.fr}.
+On attribue les adresses fixes \texttt{10.0.1.5} à \texttt{roazhon-as05} et \texttt{10.0.1.6} à \texttt{roazhon-as06} sur le réseau d'administration interne.
+
+On adopte le plan d'adressage suivant sur le réseau \texttt{10.0.0.0/16} :
+\begin{itemize}
+    \item \texttt{10.0.1.x} : noeuds de service (as01=10.0.1.1, ..., as10=10.0.1.10)
+    \item \texttt{10.0.2.x} : maîtres et routeurs (mst01=10.0.2.1, mst02=10.0.2.2, io01=10.0.2.3, ..., io04=10.0.2.6)
+    \item \texttt{10.0.3.x} : logins (log01=10.0.3.1, ..., log08=10.0.3.8)
+    \item \texttt{10.0.4.x} : noeuds AG, AC et AXL suivent le même schéma
+\end{itemize}
+
+Le fichier \texttt{/etc/named/roazhon-hpc.zone} contient un enregistrement A par noeud.
+En pratique il est généré par un script pour éviter les erreurs sur 300+ entrées.
+Un extrait :
+\begin{verbatim}
+roazhon-as05   IN  A  10.0.1.5
+roazhon-as06   IN  A  10.0.1.6
+roazhon-mst01  IN  A  10.0.2.1
+roazhon-log01  IN  A  10.0.3.1
+roazhon-ac001  IN  A  10.0.5.1
+; ... un enregistrement par noeud
+\end{verbatim}
+
+Fichiers de configurations :
+
+Serveur primaire (as05) : 
+\begin{verbatim}
+zone "roazhon-hpc.univ-rennes.fr" {
+    type master;
+    file "/etc/named/roazhon-hpc.zone";
+    allow-transfer { 10.0.1.6; };
+};
+zone "univ-rennes.fr" {
+    type forward;
+    forwarders { 172.4.24.13; 172.4.24.14; };
+};
+\end{verbatim}
+
+Serveur secondaire (as06) :
+\begin{verbatim}
+zone "roazhon-hpc.univ-rennes.fr" {
+    type slave;
+    masters { 10.0.1.5; };
+};
+zone "univ-rennes.fr" {
+    type forward;
+    forwarders { 172.4.24.13; 172.4.24.14; };
+};
+\end{verbatim}
+
+Configuration client sur tous les noeuds :
+\begin{verbatim}
+search roazhon-hpc.univ-rennes.fr univ-rennes.fr
+nameserver 10.0.1.5
+nameserver 10.0.1.6
+\end{verbatim}
+
+Les deux serveurs sont listés pour que le client bascule automatiquement sur as06 si as05 ne répond pas.
+
+Sur les serveurs DNS de l'université \texttt{roazhon[1-2]}, il faut déléguer la zone \texttt{roazhon-hpc.univ-rennes.fr} vers \texttt{roazhon-as05} et \texttt{roazhon-as06} en ajoutant les enregistrements NS correspondants.
+
+\newpage
+\section{12 Configuration du contrôleur SLURM}
+On utilise les noeuds maîtres pour le contrôleur SLURM. On fait ce choix parce que ce sont des noeuds mieux vérifiés, parce qu'ils sont plus importants et SLURM est prioritaire parce que très important pour le cluster. \\
+Il y a deux noeuds maîtres : roazhon-mst[01-02]. Ils sont sur des switchs différents donc il n'y a pas de SPOF. On considère que munge, slurmd et slurm-munge sont installés sur tous les noeuds du cluster et que les noeuds maîtres possèdent en plus MariaDB, slurmctld, slurmdb et mariaDB-server. \ \\
+roazhon-mst01 sera le maître SLURM (il fera tourner slurmctld) pendant que l'autre, roazhon-mst02, sera en backup et hébergera la base de données MariaDB et fera tourner slurmdb (pour gérer la base de données). roazhon-mst01 sera en backup de la base de données. Comme ça si l'un des deux serveurs maîtres tombe, SLURM peut continuer de tourner sans problème et, dans le cas où les deux fonctionnent, ils se répartissent les tâches.
+\\
+
+\subsection{Configuration slurm et slumrdb}
+
+Slurm.conf :
+\begin{minted}{bash}
+ClusterName=roazhon
+SlurmctldHost=roazhon-mst01 #hôte prioritaire
+SlurmctldHost=roazhon-mst02 #backup
+AuthType=auth/munge
+
+JobRequeue=1 # relance les job si les noeuds crashent
+MaxJobCount=10000
+MaxStepCount=40000
+MaxTasksPerNode=512 # on limite le nombre de tache par job pour éviter les problèmes
+
+ProctrackType=proctrack/cgroup # on utilise des cgroup pour identifier les jobs
+ReturnToService=1 # permet de tester si des noeuds peuvent être remis up
+PrivateData=accounts, jobs, user # Les utilisateurs n'ont accès qu'à leur données et pas à celles des autres jobs
+
+
+SlurmctldPidFile=/var/run/slurmctld.pid
+SlurmctldPort=6817
+SlurmdPidFile=/var/run/slurmd.pid
+SlurmdPort=6818
+SlurmdSpoolDir=/var/spool/slurmd
+SlurmUser=root
+SlurmdUser=root
+StateSaveLocation=/var/spool/slurmctld
+TaskPlugin=task/affinity,task/cgroup
+TopologyPlugin=topology/tree #pour la topologie InfiniBand
+
+# TIMERS
+InactiveLimit=0 # on purge directement les jobs inactif
+KillWait=30
+MinJobAge=300
+SlurmctldTimeout=180
+SlurmdTimeout=300
+Waittime=0
+MessageTimeout=90
+
+
+# SCHEDULING
+SelectType=select/cons_res
+SelectTypeParameters=CR_Core
+SchedulerType=sched/backfill
+
+# LOGGING AND ACCOUNTING
+SlurmctldDebug=info
+SlurmctldLogFile=/var/log/slurmctld.log # pour une gestion centralisé des logs avec Rsyslog on peut mettre SYSLOG
+SlurmdDebug=info
+SlurmdLogFile=/var/log/slurmd.log # pour une gestion centralisé des logs avec Rsyslog on peut mettre SYSLOG
+
+JobCompHost=roazhon-mst02
+JobCompType=jobcomp/mysql
+JobAcctGatherFrequency=30
+
+AccountingStorageType=accounting_storage/slurmdbd
+AccountingStorageHost=roazhon-mst02
+AccountingStorageBackupHost=roazhon-mst01
+AccountingStorageEnforce=qos,limits
+
+# PRIORITY 
+# (On utilise un priorité fair_tree en mettant moins de priorité à l'age qu'à cette priorité pour permettre au nouveaux job de s'executer quand même)
+PriorityFlags=FAIR_TREE
+PriorityType=priority/multifactor
+PriorityFavorSmall=YES
+PriorityWeightFairShare=100000
+PriorityWeightAge=1000
+PriorityWeightJobSize=0
+PriorityWeightPartition=0
+PriorityWeightQOS=1000000
+
+# POWER
+# On definit des temps pour éteindre ou mettre en veille des noeuds inactif depuis trop longtemps
+SuspendTimeout=120
+ResumeTimeout=300
+ResumeRate=0
+SuspendExcParts=debug
+SuspendRate=0
+SuspendTime=600
+
+# COMPUTES NODES
+NodeName=roazhon-ac[001-250] State=UNKNOWN #AC
+NodeName=roazhon-axl[01-24]  State=UNKNOWN # AXL
+NodeName=roazhon-ag[01-24]  State=UNKNOWN # AG
+PartitionName=AC Nodes=roazhon-ac[001-250] Default=YES MaxTime=INFINITE State=UP
+PartitionName=AXL Nodes=roazhon-axl[01-24] Default=YES MaxTime=INFINITE State=UP
+PartitionName=AG Nodes=roazhon-ag[01-24] Default=YES MaxTime=INFINITE State=UP
+\end{minted}
+On utilise le réseau InfiniBand et, pour ce faire, on peut utiliser un fichier topology.conf \href{https://slurm.schedmd.com/topology.conf.html}{doc} qui génère automatiquement la configuration pour la topologie InfiniBand. \\
+
+
+On définit aussi le fichier de conf pour les cgroups : cgroup.conf : 
+\begin{minted}{bash}
+CgroupMountpoint=/dev/cgroup
+CgroupAutomount=yes
+ConstrainCores=yes
+ConstrainDevices=yes
+TaskAffinity=yes
+ConstrainRAMSpace=yes
+\end{minted}
+Les jobs sont restreints sur la mémoire, les coeurs et le matériel.
+\\ \\ \\
+
+On configure maintenant slurmdb. Comme on a une backup de la base de données sur roazhon-mst01, on crée la base de données sur les deux noeuds maîtres avec les lignes suivantes (après avoir fait sudo mysql) :
+
+\begin{minted}{bash}
+create database slurm_acct_db;
+grant all on slurm_acct_db.* TO 'root'@'localhost' identified by 'PASSWORD'
+with grant option
+\end{minted}
+
+\begin{minted}{bash}
+create user 'repl'@'roazhon-mst01' identified by 'PASSWORD_COPY';
+create user 'repl'@'roazhon-mst02' identified by 'PASSWORD_COPY';
+grant replication slave on *.* TO 'repl'@'roazhon-mst01;
+grant replication slave on *.* TO 'repl'@'roazhon-mst02;
+flush privilege
+\end{minted}
+
+Pour faire la réplication on utilise mysql -u root -p et :
+
+\begin{minted}{bash}
+change master to
+master_host='roazhon-mst02',
+master_user='repl'@'roazhon-mst01',
+master_password='<password-copy>',
+start slave
+\end{minted}
+Pour faire le changement inverse : 
+\begin{minted}{bash}
+change master to
+master_host='roazhon-mst01',
+master_user='repl'@'roazhon-mst02',
+master_password='<password-copy>',
+start slave
+\end{minted}
+
+
+On configure maintenant le démon slurmdb sur roazhon-mst01. \\
+slurmdb.conf : 
+\begin{minted}{bash}
+ArchiveDir=/var/log/slurm/archive
+ArchiveEvents=yes
+ArchiveJobs=yes
+ArchiveResvs=yes
+ArchiveSteps=no
+ArchiveSuspend=no
+ArchiveTXN=no
+ArchiveUsage=no
+
+AuthType=auth/munge
+DbdHost=localhost
+DbdBackupHost=roazhon-mst01
+DebugLevel=info
+#Purge (par default)
+PurgeEventAfter=1month
+PurgeJobAfter=12month
+PurgeResvAfter=1month
+PurgeStepAfter=1month
+PurgeSuspendAfter=1month
+PurgeTXNAfter=12month
+PurgeUsageAfter=24month
+LogFile=/var/log/slurmdbd.log # on peut mettre Syslog pour avoir des log centralisé par rsylog
+PidFile=/var/run/slurmdbd.pid
+
+StoragePass=PASSWORD
+StorageType=accounting_storage/mysql
+StorageUser=root
+\end{minted}
+
+On définit de même sur le noeud maître 1 en changeant les noms des noeuds.\\ \\
+
+Enfin il se peut que le cluster doive gérer des fichiers de grandes tailles. Pour combler ce problème, on peut définir certaines valeurs, notamment innodb\_buffer\_pool\_size à 80\% de la taille max et innodb\_log\_file\_size à une valeur en dessous de 512GB. Dans un fichier innodb.conf on met :
+\begin{minted}{bash}
+innodb_buffer_pool_size=40000M # 6To de mémoire sur chaque noeud maitre et 80% $\times$ 6 = 4.8To
+innodb_log_file_size=128M
+\end{minted}
+
+
+\subsection{Restriction de l'allocation des ressources}
+
+Synthèse des exigences : 
+
+\begin{longtable}{|p{0.2375\textwidth}|p{0.2375\textwidth}|p{0.2375\textwidth}|p{0.2375\textwidth}|}
+\caption{Synthèse des exigences de répartition des ressources SLURM}\\
+\hline
+\textbf{num projet} & \textbf{Communauté d'utilisateurs} & \textbf{Part de la machine} & \textbf{Specificités} \\
+\hline
+\endfirsthead
+\multicolumn{4}{c}{{\tablename\ \thetable{} -- suite}} \\
+\hline
+\textbf{projets} & \textbf{Communauté d'utilisateurs} & \textbf{Part de la machine} & \textbf{Specificités} \\
+\hline
+\endhead
+
+projet0 & Ren[0-2] & 10\% & pas accès à la partition AmdGpu\\
+\hline
+
+projet1 & Ren[3-4] & 30\% & tourner des jobs rapidement pour debugger mais moins de job et plus court \\
+\hline
+
+projet2 & Ren[5-7] & 35\% & tourner des jobs rapidement pour debugger mais moins de job et plus court \\
+\hline
+
+projet3 & Ren[8-9] & 25\% & \\
+\hline
+\end{longtable}
+
+On crée des users pour chacun des projets desquelles les utilisateurs des différents groupes hériteront leurs permissions.\\
+On modifie le qos normal pour y mettre des restrictions pour les utilisateurs, on choisie de restreindre les taches à 10 par utilisateur et chaque utilisateur ne pourra en soumettre que 100 en même temps. Pour restreindre la mémoire et les cpu on a en tout 120 utilisateur et 450To de mémoire ainsi qu'environ 65500 coeurs cela fait 3750Go et 545 coeurs par utilisateurs. On décide de mettre 600 coeurs par utilisateurs parce que tous n'utiliseront jamais tout les coeurs en même temps et 3000G par utilisateur pour se laisser de la marge avec la mémoire disponible. \\
+\begin{minted}{bash}
+sacctmgr -i modify qos normal set MaxJobs=10 MaxSubmitJobsPerUser=100 MaxTRESPU=cpu=600,mem=3000G Flags=FairShare
+\end{minted}
+
+Les projets 1 et 2 ont besoin de pouvoir faire tourner des jobs en mode debug donc on définit une autre qos avec une plus grande priorité mais moins de job possible ainsi que moins de temps pour tourner :
+
+\begin{minted}{bash}
+sacctmgr -i create qos debug set Priority=10 MaxJobs=3 MaxWall=1:00:00 MaxTRESPU=cpu=100,mem=200G
+\end{minted}
+
+On crée maintenant nos users pour les différents projets :
+
+\begin{minted}{bash}
+sacctmgr create account name=projet0 fairshare=10 partition=AC,AXL qos=normal
+sacctmgr create account name=projet1 fairshare=30 qos=normal,debug
+sacctmgr create account name=projet2 fairshare=35 qos=normal,debug
+sacctmgr create account name=projet3 fairshare=25 qos=normal
+\end{minted}
+
+Enfin on définit les vrais comptes utilisateurs (on en fait que un par projet mais on peut en faire plus) :
+
+\begin{minted}{bash}
+sacctmgr create user name=user1Ren0projet0 account=projet0
+sacctmgr create user name=user1Ren4projet1 account=projet1
+sacctmgr create user name=user1Ren5projet2 account=projet2
+sacctmgr create user name=user1Ren9projet3 account=projet3
+\end{minted}
+
+\subsection{Commande permettant de vérifier le fonctionnement}
+
+Pour voir si les partitions sont bien créées:
+\begin{minted}{bash}
+sinfo
+\end{minted}
+
+Pour voir les qos :
+\begin{minted}{bash}
+sacctmgr show qos
+\end{minted}
+
+Pour voir les utilisateur et les comptes dont ils héritent :
+\begin{minted}{bash}
+sacctmgr show user
+sacctmgr show account
+\end{minted}
+
+Pour voir la config globale ou juste les priorités
+\begin{minted}{bash}
+scontrol show
+scontrol show config | grep -i priority
+\end{minted}
+
+Pour voir le Fairshare
+\begin{minted}{bash}
+sshare -al
+\end{minted}
+
+On peut aussi afficher d'autres information avec sacctmgr list et sacctmgr show.
+
+\newpage
+\section{13 Configuration de la surveillance}
+
+On installe Shinken sur \texttt{roazhon-as07} et \texttt{roazhon-as08} pour éviter un SPOF sur le service de surveillance. Ces noeuds sont bi-attachés sur des switches différents (cf. section 4), ce qui garantit leur accessibilité même en cas de panne d'un switch.
+
+Pour le critère 1, on utilise \texttt{check-ssh} sur chaque groupe de login séparément, avec un seuil de 1 noeud minimum :
+\begin{itemize}
+    \item check-ssh roazhon-log[01-03] : Ren[0-2], seuil 1/3
+    \item check-ssh roazhon-log[04-05] : Ren[3-4], seuil 1/2
+    \item check-ssh roazhon-log[06] : Ren[5-7], seuil 1/1
+    \item check-ssh roazhon-log[07-08] : Ren[8-9], seuil 1/2
+\end{itemize}
+
+Pour le critère 2, on utilise \texttt{check-lustre} sur les noeuds routeurs :
+\begin{itemize}
+    \item check-lustre roazhon-io[01-04] : seuil 32 Go/s
+\end{itemize}
+
+Pour les critères 3, 4 et 5 (disponibilité des partitions AC, AXL, AG), on utilise \texttt{check-node} avec les seuils correspondants :
+\begin{itemize}
+    \item check-node roazhon-ac[001-250] : seuil 90\%, soit 225 noeuds
+    \item check-node roazhon-axl[01-24] : seuil 80\%, soit 20 noeuds
+    \item check-node roazhon-ag[01-24] : seuil 60\%, soit 15 noeuds
+\end{itemize}
+
+Ensuite, on implémente une sonde \texttt{check-slurm-partition} qui interroge Slurm et vérifie que le pourcentage de noeuds disponibles est au-dessus du seuil :
+\begin{verbatim}
+#!/bin/bash
+PARTITION=$1
+SEUIL=$2
+TOTAL=$(sinfo -p $PARTITION -h -o "%D")
+DISPO=$(sinfo -p $PARTITION -h -t idle,mix -o "%D")
+PCT=$((DISPO * 100 / TOTAL))
+if [ $PCT -lt $SEUIL ]; then
+    echo "CRITICAL: $PCT% noeuds disponibles (seuil: $SEUIL%)"
+    exit 2
+fi
+echo "OK: $PCT% noeuds disponibles"
+exit 0
+\end{verbatim}
+
+Pour garantir un service interactif confortable pour les utilisateurs, nous conseillons de surveiller :
+\begin{itemize}
+    \item Charge CPU et mémoire disponible : un noeud de login saturé dégrade
+    l'expérience de tous les utilisateurs connectés
+    \item Espace disque sur \texttt{/tmp} : un \texttt{/tmp} plein bloque les
+    compilations et les outils de post-traitement
+    \item Accessibilité du montage NFS HOME : si \texttt{thabor} est injoignable,
+    les utilisateurs ne peuvent plus accéder à leurs fichiers
+\end{itemize}
+
+Les services critiques à surveiller en priorité sont ceux dont dépend le fonctionnement du cluster : les serveurs d'authentification LDAP (condate[1-2]), les serveurs de résolution de noms DNS (roazhon[1-2]), les serveurs de temps NTP (mordelaise[1-2]), les serveurs d'installation PXE (arthur[1-2]) et enfin le serveur NFS global (thabor) qui héberge les répertoires HOME des utilisateurs.
+
+Pour une analyse plus fine des performances, il faut mettre en place un outil de collecte de métriques comme "Prometheus" couplé à "Grafana" pour la visualisation. Cela permet de suivre l'évolution des performances dans le temps et de détecter des dégradations progressives que Shinken ne voit pas.
+
+\newpage
+\section{14 Configuration Puppet}
+
+On utilise trois noeuds (un maître et deux de services) pour gérer les demandes en un temps acceptable. On prend le noeud maître roazhon-mst02 (car il est en backup pour SLURM donc il est moins utilisé que l'autre en théorie) et on prend les noeuds de services roazhon-as[09,10]. Il n'y a pas de SPOF car tous les noeuds de services et les noeuds maîtres sont sur des switchs différents. De par l'architecture du serveur de calcul choisi section 4, on choisit d'utiliser un noeud maître parce que ces noeuds sont plus prioritaires et que Puppet est un service important (qui doit pouvoir être actif tout le temps). De plus, les noeuds maîtres doivent avoir le contrôle sur ce service, donc il est naturel d'utiliser un noeud maître.\\
+
+Il faut installer puppet-agent sur tous les noeuds du cluster et puppetmaster sur les trois noeuds qui administrent les serveurs Puppet. De plus, chacun des noeuds devrait signer un certificat auprès des serveurs Puppet pour avoir une connexion sécurisée entre les agents (les noeuds du cluster) et les serveurs (les noeuds qui gèrent Puppet). \\
+\\
+
+Les différents services qui tournent sur les serveurs sont InfiniBand, Rsyslog, NTP, LDAP, DNS, SLURM, Shinken, Puppet et NFS. De plus, avec le serveur PXE de l'université, on suppose qu'on a aussi du DHCP et du TFTP. On peut se connecter aux noeuds en SSH et on utilise MariaDB et munge avec SLURM. Certains fonctionnent seulement avec un démon pour les serveurs ; d'autres ont aussi besoin d'un démon pour les clients.
+\\ \\
+Pour les différents groupes/rôles, on fait le choix de ne pas reprendre les groupes AC, AS, AL... parce que certains noeuds de services, par exemple, font tourner des services qui ne tournent pas sur les autres. On définit des rôles plus précis qui sont visibles dans le tableau suivant :
+
+
+\begin{longtable}{|>{\RaggedRight}p{0.2375\textwidth}|>{\RaggedRight}p{0.2375\textwidth}|>{\RaggedRight}p{0.2375\textwidth}|>{\RaggedRight}p{0.2375\textwidth}|}
+\caption{Groupes de rôles Puppet, profils et nodesets associés}\\
+\hline
+\textbf{Groupe/Rôle} & \textbf{Profiles} & \textbf{Nodeset} & \textbf{Commentaire} \\
+\hline
+\endfirsthead
+\multicolumn{4}{c}{{\tablename\ \thetable{} -- suite}} \\
+\hline
+\textbf{Groupe/Rôle} & \textbf{Profiles} & \textbf{Nodeset} & \textbf{Commentaire} \\
+\hline
+\endhead
+
+Tous les noeuds & InfiniBand - client rsylog - client ntp - client ldap - client dns - agent puppet - client nfs  & roazhon-ac[001-250], roazhon-axl[01-24], roazhon-ag[01-24], roazhon-log[01-08], roazhon-as[01-10], roazhon-io[01-04], roazhon-mst[01-02], roazhon-nfs01 & Commun à tout le cluster\\
+\hline
+
+noeuds rsyslog & serveur rsyslog & roazhon-as[01-02] & tourner des jobs rapidement pour debugger mais moins de job et plus court \\
+\hline
+
+noeuds ntp & serveur NTP & roazhon-as[01,05,08] & tourner des jobs rapidement pour debugger mais moins de job et plus court \\
+\hline
+
+noeuds ldap\_admin & serveur LDAP & roazhon-as[03-04] & \\
+\hline
+
+noeuds dns\_service & serveur DNS & roazhon-as[05-06] & \\
+\hline
+
+noeuds slurm\_admin & serveur SLURM (slurmctld) - slurmdb - mariaDB & roazhon-mst[01-02] & \\
+\hline
+
+noeuds slurm\_client & slurmd & roazhon-ac[001-250], roazhon-axl[01-24], roazhon-ag[01-24] & \\
+\hline
+
+noeuds munge & munge & roazhon-mst[01-02], roazhon-log[01,08], roazhon-ac[001-250], roazhon-axl[01-24], roazhon-ag[01-24] & \\
+\hline
+
+noeuds shinken\_admin & shinken & roazhon-as[07-08] & \\
+\hline
+
+noeuds puppet & serveur puppet & roazhon-mst02, roazhon-as[09,10] & \\
+\hline
+
+noeuds pxe & serveur dhcp - serveur tftp & roazhon-mst[01-02] roazhon-as[01-10] & \\
+\hline
+
+noeuds ssh & serveur ssh & roazhon-mst[01-02], roazhon-log[01,08] & \\
+\hline
+
+\end{longtable}
+
+Les modules communautaires sont disponibles sur la plateforme \href{https://forge.puppet.com/}{PuppetForge}. Ce sont des modules développés par la communauté des utilisateurs de Puppet et partagés librement. On y trouve entre autres :
+
+\begin{itemize}
+    \item \href{forge.puppet.com/modules/treydock/infiniband/readme}{InfiniBand} PDK (Modules that are compatible with Puppet Development Kit (PDK) validation and testing tools.)
+    \item \href{https://forge.puppet.com/modules/puppet/rsyslog/readme}{Rsyslog} APPROVED (Modules that meet Puppet's standards for being well written, reliable, and actively maintained.)
+    \item \href{https://forge.puppet.com/modules/puppetlabs/ntp}{NTP} PDK
+    \item \href{https://forge.puppet.com/modules/enterprisemodules/ldap_principal/readme}{LDAP} Partner (Modules which a partner rigorously tests with Puppet Enterprise and provides support plans for. Note that partner licensing may be required.)
+    \item \href{https://forge.puppet.com/modules/theforeman/dns/readme}{DNS} Besoin de le développer car pas noté en PDK ni APPROVED
+    \item \href{https://forge.puppet.com/modules/ULHPC/slurm}{SLURM} PDK
+    \item Shinken : pas de résultat. Trop spécifique, besoin de le développer
+    \item \href{https://forge.puppet.com/modules/puppetlabs/puppetdb/readme}{puppetdb} PDK
+    \item \href{forge.puppet.com/modules/hbenalitn/nfs/readme}{NFS} PDK
+    \item \href{https://forge.puppet.com/modules/treydock/munge/readme}{munge} PDK
+    \item \href{https://forge.puppet.com/modules/theforeman/dhcp/readme}{dhcp} pas noté PDK ou autre donc peut être besoin de le modifier
+\end{itemize}
+
+L'ensemble des configurations puppet (modules, manifests, hiera, etc.) sont regroupés dans un environnement : \path{/etc/puppetlabs/code/environments/}
+\\
+On choisit plusieurs environnements (production, testing, development) pour être en mesure de faire des changements à l'avenir. Pour l'instant, on travaille dans l'environnement production donc dans : \path{/etc/puppetlabs/code/environments/production}\\
+Les modules sont installés dans \path{/etc/puppetlabs/code/environments/production/modules}. Chaque module correspond à un service, par exemple ntp. Les modules à appliquer aux différents groupes (présentés dans le tableau ci-dessus) sont renseignés dans les manifests (sous forme de .pp) qui se trouvent ici : \path{/etc/puppetlabs/code/environments/production/manifests/} \\
+\\
+Pour ne pas avoir à tout écrire, on utilise Hiera qui permet de simplifier les groupes et de stocker les données dans un système séparé avec une organisation hiérarchique. On trouve le fichier hiera.yaml qui nous intéresse ici : \path{/etc/puppetlabs/code/environments/production/hiera.yaml}. Dans ce fichier, on met
+\begin{minted}{bash}
+version: 5
+defaults:  # Used for any hierarchy level that omits these keys.
+  datadir: data         # This path is relative to hiera.yaml's directory.
+  data_hash: yaml_data  # Use the built-in YAML backend.
+
+hierarchy:
+  - name: "Per-node data"
+    path: "nodes/%{trusted.certname}.yaml"
+  - name: "Global business group data"
+    path: "groups/%{facts.group}.yaml"
+  - name: "Common data"
+    path: "common.yaml"
+\end{minted}
+
+De plus, chacun des groupes (définis dans le tableau, par exemple noeuds ntp) aura un fichier de configuration YAML dans data/groups : \path{/etc/puppetlabs/code/environments/production/data/groups/noeuds_ntp.yaml} et, si besoin, plus de précision pour cibler un noeud, on peut aussi mettre des informations dans : \path{/etc/puppetlabs/code/environments/production/data/nodes/roazhon-*.yaml}. Enfin, dans Common.yaml, on retrouve le groups qui s'applique à tous les noeuds du cluster.
+
+Notre fichier hiera.yaml définit une structure de résolution des variables à trois niveaux, de la priorité la plus haute à la plus basse :
+
+\begin{itemize}
+    \item Niveau Noeud (nodes/\%\{trusted.certname\}.yaml) : C'est le niveau le plus prioritaire qui permet d'appliquer des données spécifiques à un noeud précis.
+    \item Niveau Groupe (groups/\%\{facts.group\}.yaml) : Il permet d'appliquer des variables communes à un groupe de noeuds partageant le même rôle.
+    \item Niveau Global (\texttt{common.yaml}) : C'est le niveau par défaut.
+\end{itemize}
+
+Lors de la compilation du catalogue, Hiera parcourt cette hiérarchie strictement de haut en bas et s'arrête dès qu'il trouve une correspondance. Cette structure nous permet de définir des configurations globales par défaut pour tout le cluster, tout en gardant la flexibilité de les override pour un groupe spécifique ou un noeud particulier.
+
+\\ \\
+Dans les différents fichiers yaml on trouvera par exemple pour le serveur ntp :
+
+\begin{minted}{bash}
+ntp::is_ntp_serveur: true
+ntp::other_parameter: ...
+\end{minted}
+
+\newpage
+\section{15 Environnement Utilisateur}
+
+Nous utiliseront EasyBuild pour installer et gérer les logiciels scientifiques dans le domaine HPC. En discutant avec les différents développeurs et utilisateurs on se rend compte qu'il nous faut :
+
+\begin{itemize}
+    \item un environnement de développement Intel complet
+    \item un environnement de développement GNU de base
+    \item un environnement de développement pour des codes accélérés par GPU/NVIDIA
+    \item Une version récente de CheMPS2 et OpenBLAS
+\end{itemize}
+
+Notre travail ici consiste à télécharger et mettre à jour tout l'environnement complet de telle sorte qu'un utilisateur n'ait pas à installer de paquet (ou alors dans des cas très précis).
+
+\subsection{Intel}
+
+On peut se référer au \href{https://docs.easybuild.io/version-specific/supported-software/i/intel/}{Intel} pour se renseigner sur les outils nécessaires et on regarde la toolchain qui comprend notamment :
+
+\begin{itemize}
+    \item des compilateurs Intel (C/C++/Fortran)
+    \item binutils et GCC
+    \item Intel MPI (pour gérer la programmation parallèle, librairie propriétaire d'Intel qui comprend mpicc et mpifort)
+    \item Intel MKL (une library de math dans le kernel qui permet d'optimiser les calculs mathématiques)
+\end{itemize}
+
+La version la plus récente est la Intel2026.1 qui date du 26 mars. On configure aussi d'autres environnements avec des versions plus anciennes pour permettre à certains développeurs qui utilisent des versions anciennes de leur compilateur de pouvoir faire tourner leur programme. Il faut aussi ajouter Intel-compilers pour avoir les compilateurs C/C++/Fortran (on peut prendre la toolchain Intel-compilers2022.1.0 par exemple) \\
+On peut aussi (ce qui est conseillé par Intel : \href{https://www.intel.com/content/www/us/en/developer/tools/oneapi/oneapi-toolkit-download.html}{ici}) rajouter à cela \href{https://www.intel.com/content/www/us/en/developer/tools/oneapi/onedal-download.html}{inteloneDAL2026.0.0}
+\\ \\
+ Cependant comme notre cluster utilise principalement des noeuds avec AMD et pas Intel, on peut se demander pourquoi les utilisateurs n'ont pas demandé un environnement AMD. On se permet d'en fournir un aussi avec la toolchain \href{https://docs.easybuild.io/version-specific/supported-software/a/amdsmi/}{amdsmi25.4.2}
+
+\subsection{GNU}
+
+On utilise la toolchain foss qui comprend le compilateur GCC ainsi qu'OpenMPI et OpenBLAS, largement utilisés dans les codes scientifiques. De plus, elle comprend aussi ScaLAPACK, très utilisé aussi. Sa dernière version est 2022.05 mais on peut aussi prendre deux autres versions au cas où des développeurs auraient besoin d'anciennes versions des modules. 
+
+\subsection{GPU/NVIDIA}
+
+Pour cet environnement, il nous faut une toolchain avec CUDA pour que les développeurs aient accès aux instructions de développement GPU. On peut prendre la toolchain cuda dans sa dernière version : \href{https://docs.easybuild.io/version-specific/supported-software/c/CUDA/}{cuda11.3.1}. De plus, on peut utiliser aussi la toolchain cuda-python12.1.0 pour avoir du binding Python avec CUDA (pour permettre aux développeurs de coder en Python et d'avoir des codes qui tournent sur des GPU)
+
+\subsection{CheMPS2 et OpenBLAS}
+
+On installe la toolchain OpenBLAS dans sa dernière version \href{https://docs.easybuild.io/version-specific/supported-software/o/OpenBLAS/}{0.3.20} disponible avec la toolchain GCC/11.3.0, donc on prend cette toolchain.
+Pour CheMPS2, on peut prendre la toolchain cheMPS2 disponible dans sa dernière version \href{https://docs.easybuild.io/version-specific/supported-software/c/CheMPS2/}{1.8.12} sous foss/2022a.
+Avec foss2022a, on a aussi Paraview et TotalView pour observer les résultats scientifiques. De même, on pourra ajouter d'autres langages de programmation.
+
+\subsection{Système de fichier}
+
+On a trois systèmes de fichiers sur le cluster :
+
+\begin{itemize}
+    \item Lustre : très bonne performance pour les systèmes de fichiers parallèles, accessible uniformément depuis tout le cluster et gère très bien les accès en même temps aux modules et bibliothèques. Par contre, Lustre est plus compliqué à configurer qu'un système de fichiers classique.
+    \item NFS interne qui est utilisé pour les logs. Il n'est pas assez performant pour gérer le partage des logiciels surtout si on veut faire plusieurs installations en même temps. 
+    \item NFS externe (celui de l'université) qui sert pour stocker les répertoires des utilisateurs. Il permet de stocker des fichiers personnels mais comme il est distant, la connexion avec ce NFS est peu pratique et moins rapide, donc ce n'est pas adapté.
+\end{itemize}
+
+Le système de fichiers qui convient le mieux est Lustre (qui est adapté pour EasyBuild). En effet, c'est un système de fichiers parallèle, rapide et scalable (capable de supporter tous les noeuds du cluster). Par conséquent, pour EasyBuild, on va utiliser Lustre, qui est le seul vraiment adapté. 
+
+\newpage
+\section{16 Déploiement}
+
+\subsection{Version logiciel}
+
+On a choisi d'utiliser la version MOFED-2310213 LTS. L'acronyme LTS signifie Long-Term Support, ce qui veut dire support à long terme. Une version LTS d'un logiciel signifie que le support va être assuré plus longtemps (au minimum 2 ans). Cela permet d'avoir notamment les mises à jour de sécurité, ce qui est nécessaire pour avoir un environnement de production stable. \\ \\
+
+La version choisie est ainsi la MOFED 23.10-2.1.3.1 LTS de NVIDIA. D'après la \href{https://docs.nvidia.com/networking/display/mlnxofedv23102131lts/general+support}{doc}, RHEL 9.7 n'est pas compatible. En effet, les versions supportées s'arrêtent à la version RHEL/Rocky 9.3, donc la RHEL 9.3 et pas la RHEL 9.7. Cela pose un problème : la dernière version de MOFED est \href{https://docs.nvidia.com/networking/display/nvidia-mlnx-ofed-documentation-v24-10-4-1-4-0-lts-2024-lts-u4.0%20LTS%20(2024%20LTS%20U4).pdf}{MOFED v24.10-4.1.4.0 LTS}, qui supporte la version RHEL/Rocky 9.6, donc la 9.6 et pas la 9.7. Il est un peu étrange que la version donnée ne soit pas compatible avec RHEL 9.7 ; on se propose d'étudier les deux versions. \\ 
+Les deux versions de MOFED sont compatibles avec la liste ConnectX suivante : ConnectX-7 ; ConnectX-6 Lx ; ConnectX-6 Dx ; ConnectX-6 ; ConnectX-5 ; ConnectX-5 Ex ; ConnectX-4 ; ConnectX-4 Lx. \\
+Pour les versions de Lustre, on a les versions 2.15.2 et 2.15.9 qui sont compatibles avec la MOFED 23.10-2.1.3.1. Aucune version compatible n'a été trouvée, donc on considère qu'il faut utiliser la MOFED fournie par le sujet et ne pas prendre RHEL 9.7. De plus, la version RHEL 9.7 ne fonctionne pas avec la MOFED fournie, donc il est convenu d'abandonner cette version. Cependant, le client peut toujours choisir cette version mais, dans ce cas-là, il faudra qu'il s'assure lui-même de la compatibilité des versions. \\\\
+
+La version pour la ConnectX-6 qui est compatible est la version du firmware : 20.39.3004. \\
+
+D'après la \href{https://wiki.whamcloud.com/display/PUB/Lustre+Support+Matrix}{doc Lustre}, la seule version de Lustre compatible avec RHEL 9.7 et qui soit LTS est la version 2.15.8. Si on s'intéresse à RHEL 9.3, qui est la dernière version de RHEL compatible avec la MOFED fournie, Lustre est compatible avec RHEL 9.3 seulement avec la version 2.15.4. Donc il n'y a pas de version de Lustre qui soit compatible avec RHEL 9.3 et la MOFED fournie en même temps. On peut regarder le tableau suivant qui a été rempli en considérant la version RHEL 9.3 :
+
+\begin{longtable}{|p{0.2375\textwidth}|p{0.2375\textwidth}|p{0.2375\textwidth}|p{0.2375\textwidth}|}
+
+\caption{Matrice de compatibilité Red Hat, Lustre, MOFED et firmware ConnectX-6}\\
+\hline
+\textbf{RedHat} & \textbf{Lustre} & \textbf{MOFED} & \textbf{Firmware ConnectX-6} \\
+\hline
+\endfirsthead
+\multicolumn{3}{c}{{\tablename\ \thetable{} -- suite}} \\
+\hline
+\textbf{RedHat} & \textbf{Lustre} & \textbf{MOFED} & \textbf{Firmware ConnectX-6} \\
+\hline
+\endhead
+
+Rhel9.7 & 2.15.8 & null & \\
+\hline
+Rhel9.6 & 2.15.7 & null & \\
+\hline
+Rhel9.6 & null & MOFED v24.10-4.1.4.0 & \\
+\hline
+Rhel9.3 & null & MOFED 23.10-2.1.3.1 & 20.39.3004 \\
+\hline
+null & 2.15.2 ou 2.15.9 & MOFED 23.10-2.1.3.1 & 20.39.3004 \\
+\hline
+Rhel9.3 & 2.15.8 & null &  \\
+\hline
+Rhel8.7 & 2.15.8 & MOFED 23.10-2.1.3.1 & 20.39.3004 \\
+\hline
+\end{longtable}
+
+D'après le tableau précédent, on se rend compte qu'on doit revenir à une version de RHEL 8.7 pour avoir la compatibilité totale. On choisit cette option bien qu'on laisse la possibilité à l'université de choisir autre chose et de fixer elle-même les compatibilités.
+
+\subsection{Méthode d'installation sur le cluster}
+
+Le centre possède deux serveurs PXE (arthur[1-2].univ-rennes.fr) qui permettent d'installer les stations d'étude. On peut s'en servir pour configurer les noeuds maîtres (qui ensuite configureront le reste). Comme les noeuds maîtres gèrent leur alimentation par IPMI eux-mêmes (ils sont reliés ensemble et l'un peut allumer l'autre mais si les deux sont éteints ils ne peuvent pas s'allumer), il faut allumer manuellement un des deux, par exemple roazhon-mst01. 
+Ensuite roazhon-mst01 boote grâce aux serveurs PXE de l'université et il récupère les fichiers de configuration et d'installation par le NFS de l'université. Puis il installe RHEL 8.7, Puppet et les autres services importants comme SLURM. Puis il allume roazhon-mst02, qui suit la même procédure d'installation. Ensuite, les deux noeuds maîtres agissent comme les PXE et récupèrent tous les fichiers de configuration nécessaires via le NFS de l'université. Ils allument en priorité le serveur NFS interne pour que les autres noeuds récupèrent les fichiers de configuration spécifiques ainsi que les images de démarrage. Ensuite, les noeuds sont allumés et démarreront via PXE (géré par les noeuds maîtres) et ils récupèrent leurs fichiers de configuration et les images de démarrage avec le NFS interne. Une fois les noeuds démarrés, ils seront gérés à distance avec les PuppetMaster qui installera les bons services sur chacun des différents noeuds. \\ \\
+
+Précisément pour les noeuds AC, AXL, AG, il faut attendre que les noeuds maîtres soient opérationnels, que le serveur NFS soit opérationnel et possède les images de démarrage ainsi que les fichiers de configuration spécifiques de chaque noeud (avec les bons services, logiciels). Si tout est bon alors les serveurs maîtres lanceront l'initialisation de ces noeuds.
+
+\newpage
+\section{17 Planification de l'installation du cluster}
+
+Pour démarrer l'installation au plus tôt, il faut en priorité \texttt{rackW} (switches réseau) et \texttt{rackAS1} (noeuds maîtres). Sans réseau et sans noeuds maîtres, aucune installation logicielle ni déploiement PXE des autres noeuds n'est possible. On impose à AzurWS de livrer \texttt{rackW} et \texttt{rackAS1} en semaine 18, avant les racks de calcul. Ce sont des racks hors quota "calcul", donc cela ne contredit pas la contrainte de 2 racks de calcul par semaine.
+
+\\
+
+Contraintes : 
+
+\begin{itemize}
+    \item Livraisons uniquement le mercredi matin à 8h00
+    \item Installation physique d'un rack : une demi-journée
+    \item Intégration réseau/électrique d'un rack : une demi-journée
+    \item Pas de travail le week-end ni les jours fériés
+    \item Jours fériés concernés : 1er mai (S18), 8 mai (S19), 14 mai (Ascension, S20), 25 mai (Pentecôte, S22)
+\end{itemize}
+
+\\
+
+Planning :
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\textwidth}{!}{
+\begin{ganttchart}[
+    hgrid,
+    vgrid={dotted},
+    x unit=2.5cm,
+    y unit title=0.7cm,
+    y unit chart=0.7cm,
+    title label font=\bfseries\sffamily,
+    bar label font=\sffamily\small,
+    bar/.style={fill=cyan!70, rounded corners=2pt, draw=cyan!90!black, line width=1pt},
+    group label font=\bfseries\sffamily\small,
+    group/.style={draw=black, fill=black},
+    milestone label font=\sffamily\small\itshape,
+    milestone/.style={fill=red, draw=red!80!black},
+    link/.style={->, line width=1pt, cyan!90!black}
+]{1}{6}
+    \gantttitle{Planning de déploiement (Semaines)}{6} \\
+    \gantttitlelist{18, 19, 20, 21, 22, 23}{1} \\
+
+    \ganttgroup{Phase 1 : Coeur réseau \& Maîtres}{1}{2} \\
+    \ganttbar[name=liv1]{Livraison rackW \& rackAS1}{1}{1} \\
+    \ganttbar[name=conf1]{Install OS maîtres \& Config réseau}{1}{2} \\
+    
+    \ganttgroup{Phase 2 : Noeuds de calcul \& GPU}{2}{5} \\
+    \ganttbar[name=liv2]{Livraison rackAS2 \& rackAC1}{2}{2} \\
+    \ganttbar[name=liv3]{Livraison rackAC2 \& rackAC3}{3}{3} \\
+    \ganttbar[name=liv4]{Livraison rackAC4 \& rackAXL}{4}{4} \\
+    \ganttbar[name=liv5]{Livraison rackAG}{5}{5} \\
+    \ganttbar[name=depOS]{Déploiement OS \& SLURM}{2}{5} \\
+    
+    \ganttgroup{Phase 3 : Validation}{6}{6} \\
+    \ganttbar[name=tests]{Tests de performance (Lustre, IB)}{6}{6} \\
+    \ganttmilestone[name=m1]{Ouverture aux utilisateurs}{6}
+
+    \ganttlink{liv1}{conf1}
+    \ganttlink{liv5}{depOS}
+    \ganttlink{depOS}{tests}
+    \ganttlink{tests}{m1}
+
+\end{ganttchart}
+}
+\caption{Diagramme de Gantt du déploiement du cluster (Mai-Juin 2026)}
+\end{figure}
+
+\end{document}

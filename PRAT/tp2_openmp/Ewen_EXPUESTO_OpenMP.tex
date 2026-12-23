@@ -1,0 +1,332 @@
+\documentclass[12pt,a4paper]{report}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[french]{babel}
+\usepackage{geometry}
+\usepackage{listings}
+\usepackage{listingsutf8}
+\usepackage{graphicx}
+\usepackage{xcolor}
+
+\geometry{margin=2.5cm}
+
+\renewcommand{\thesection}{\arabic{section}}
+
+\definecolor{codebg}{HTML}{F8F9FB}
+\definecolor{codekw}{HTML}{1F4E79}
+\definecolor{codecm}{HTML}{6A737D}
+\definecolor{codestr}{HTML}{A31515}
+\definecolor{codenb}{HTML}{6F42C1}
+
+\lstset{
+    language=C,
+    inputencoding=utf8,
+    extendedchars=true,
+    literate={°}{{\textdegree}}1,
+    basicstyle=\ttfamily\small,
+    keywordstyle=\color{codekw}\bfseries,
+    commentstyle=\color{codecm}\itshape,
+    stringstyle=\color{codestr},
+    numberstyle=\tiny\color{codenb},
+    backgroundcolor=\color{codebg},
+    columns=fullflexible,
+    keepspaces=true,
+    frame=single,
+    numbers=left,
+    numbersep=8pt,
+    breaklines=true,
+    showstringspaces=false
+}
+
+\title{Rapport TP 2 PABT}
+\author{Ewen Expuesto}
+
+\begin{document}
+
+\maketitle
+
+\section{Question 1}
+
+Chaque thread calcule la somme $\frac{N(N-1)}{2}$, et la variable \texttt{sum} contient donc la valeur $T \times \frac{N(N-1)}{2}$ avec $T$ le nombre de threads.
+
+\section{Question 2}
+
+Le programme crée $N$ threads \texttt{pthread}. Chaque thread exécute \texttt{sum\_local}, calcule la somme locale de $0$ à $N-1$, l'affiche, puis renvoie cette somme. Le \texttt{main} attend tous les threads, récupère leurs résultats avec \texttt{pthread\_join}, additionne ces valeurs dans \texttt{total\_sum} et affiche la somme totale.
+
+\begin{lstlisting}
+#include <stdio.h>
+#include <stdlib.h>
+#include <pthread.h>
+
+void * sum_local(void * N){
+    long sum_loc = 0;
+
+    int * n = (int *) N;
+
+    for(int i = 0 ; i < *n ; i++)
+	{
+	    sum_loc += i;
+	}
+
+    printf("%d\n", sum_loc);
+
+    return (void *) sum_loc;
+}
+
+int main(int argc, char **argv)
+{
+	int N = atoi(argv[1]);
+    long total_sum = 0;
+
+    pthread_t threads[N];
+
+    for (int i = 0; i < N; i++)
+    {
+        pthread_create(&threads[i], NULL, sum_local, (void*) &N);
+    }
+
+    long sum;
+    for (int i = 0; i < N; i++)
+    {
+        pthread_join(threads[i], (void**) &sum);
+        total_sum += sum;
+    }
+
+    printf("%d", total_sum);
+
+    return 0;
+}
+\end{lstlisting}
+
+\section{Question 3}
+
+La boucle \texttt{for} n'est pas correctement parallélisée car la deuxième clause \texttt{\#pragma omp parallel} a été doublée. Comme le parallélisme imbriqué est par défaut désactivé, la boucle for est exécutée de manière séquentielle par un seul thread, bien que plusieurs threads aient été créés précédemment. Ces threads supplémentaires restent inactifs pendant l'exécution de la boucle for.
+
+Voici le code corrigé, on enlève le deuxième \texttt{\#pragma omp parallel} :
+
+\begin{lstlisting}
+#include <stdio.h>
+#include <stdlib.h>
+
+int main(int argc, char **argv)
+{
+    int N = atoi(argv[1]);
+    int sum = 0;
+
+#pragma omp parallel shared(sum,N)
+    {
+	int i, sum_loc = 0;
+
+#pragma omp master
+	{
+	    printf("Je suis le maitre !\n");
+	}
+
+
+#pragma omp for
+	for(i = 0 ; i < N ; i++)
+	{
+	    sum_loc += i;
+	}
+
+#pragma omp critical
+	{
+	    sum += sum_loc;
+	}
+    }
+
+    printf("sum = %d\n", sum);
+
+    return 0;
+}
+\end{lstlisting}
+
+La valeur attendue de \texttt{sum} à la fin de l'exécution est $T\times\frac{N(N-1)}{2}$.
+
+\section{Question 4}
+
+La directive \texttt{\#pragma omp critical} garantit que la section de code qu'elle précède est exécutée par un seul thread à la fois. Cela empêche les conditions de course lors de la mise à jour de la variable partagée \texttt{sum\_loc}. Sans cette directive, plusieurs threads pourraient tenter de modifier \texttt{sum} simultanément, ce qui pourrait entraîner des résultats incorrects, comme vu dans le TP pthread.
+
+Ce n'est pas la plus appropriée des solutions pour accumuler les sommes locales dans une variable partagée, car elle peut entraîner un goulot d'étranglement lorsque de nombreux threads tentent d'accéder à la section critique en même temps. Une meilleure approche serait d'utiliser la clause \texttt{reduction} d'OpenMP, qui permet de spécifier une opération de réduction (comme la somme) sur une variable partagée, évitant ainsi les problèmes de concurrence et améliorant les performances.
+
+Une autre possibilité serait d'utiliser des opérations atomic pour mettre à jour la variable partagée \texttt{sum} de manière sûre sans avoir besoin d'une section critique, bien que cela puisse être moins efficace que l'utilisation de la clause \texttt{reduction}.
+
+\section{Question 5}
+
+La clause \texttt{reduction(+:sum)} indique à OpenMP de créer une copie privée de la variable \texttt{sum} pour chaque thread. Chaque thread calcule sa propre somme locale dans cette copie privée. À la fin de la région parallèle, OpenMP combine toutes les copies privées en une seule valeur finale en utilisant l'opération spécifiée (ici, l'addition).
+
+Ainsi, on peut retirer toutes les mentions de \texttt{sum\_loc} et la section critique, car OpenMP gère automatiquement l'accumulation des résultats. À la place, on utilise simplement \texttt{sum} dans la boucle \texttt{for}. Et la clause \texttt{shared(sum,N)} devient inutile, car \texttt{sum} est maintenant une variable de réduction, que l'on ajoute directement dans la clause \texttt{reduction}.
+
+\begin{lstlisting}
+#include <stdio.h>
+#include <stdlib.h>
+
+int main(int argc, char **argv)
+{
+    int N = atoi(argv[1]);
+    int sum = 0;
+
+#pragma omp parallel shared(N) reduction(+:sum)
+    {
+	int i;
+
+#pragma omp master
+	{
+	    printf("Je suis le maitre !\n");
+	}
+
+#pragma omp for
+	for(i = 0 ; i < N ; i++)
+	{
+	    sum += i;
+	}
+    }
+
+    printf("sum = %d\n", sum);
+
+    return 0;
+}
+\end{lstlisting}
+
+\section{Question 6}
+
+Pour remplacer les questions 7 et 8 du TP 1, il suffit de remplacer tout le code de calcul du max local par une simple utilisation de les clauses \texttt{reduction} et \texttt{for} d'OpenMP avec l'opérateur \texttt{max}. Finalement, j'ai remplacé tout le code qui était demandé d'ajouter au code initial.
+
+\begin{lstlisting}
+#include <stdio.h>
+#include <stdlib.h>
+
+#define MAX_VAL 1000
+
+typedef struct {
+    int * tab;
+    int start;
+    int end;
+    int * local_max;
+} arg_struct;
+
+int max_seq(int *tab, int nelt)
+{
+    int i, maxv;
+
+    maxv = 0;
+    for( i = 0 ; i < nelt ; i++ )
+    {
+	if (tab[i] > maxv)
+	{
+	    maxv = tab[i];
+	}
+    }
+
+    return maxv;
+}
+
+int main(int argc, char **argv)
+{
+    int nthreads, nelt, i, t, maxv_seq, maxv_mt;
+    int *tab;
+
+    nelt     = atoi(argv[1]); /* Taille du tableau */
+    nthreads = atoi(argv[2]); /* Nombre de threads a creer */
+
+    /* Creation du tableau et remplissage aleatoire */
+    tab = (int*)malloc(nelt*sizeof(int));
+
+    srand(nelt);
+    for( i = 0 ; i < nelt ; i++)
+    {
+	tab[i] = 1 + (rand() % MAX_VAL);
+    }
+
+    /* Recherche du max de tab en contexte multithread => maxv_mt*/
+    maxv_mt = 0;
+#pragma omp parallel for num_threads(nthreads) reduction(max:maxv_mt)
+    for (i = 0; i < nelt; i++)
+    {
+        if (tab[i] > maxv_mt)
+        {
+            maxv_mt = tab[i];
+        }
+    }
+
+    /* Recherche du max en sequentiel pour verification => maxv_seq */
+    maxv_seq = max_seq(tab, nelt);
+
+    if (maxv_seq == maxv_mt)
+    {
+	printf("PASSED\n");
+    }
+    else
+    {
+	printf("FAILED\n");
+	printf("Valeur correcte : %d\n", maxv_seq);
+	printf("Votre valeur    : %d\n", maxv_mt);
+    }
+
+    free(tab);
+
+    return 0;
+}
+\end{lstlisting}
+
+\section{Question 7}
+
+Afin d'implémenter le produit matriciel en utilisant OpenMP, nous pouvons réutiliser le code non parallélisé et ajouter la directive \texttt{\#pragma omp parallel for}. Pour éviter les conditions de course, le mot-clé \texttt{private} est utilisé pour les variables locales \texttt{j}, \texttt{k} et \texttt{accu}, garantissant que chaque thread dispose de sa propre copie de ces variables.
+
+\begin{lstlisting}
+void prod_mat_vec_par(sparse_matrix_t *A, vector_t *X, vector_t *Y)
+{
+    assert(A->N == X->N);
+    assert(Y->N == X->N);
+
+    int i, j, k;
+    double accu;
+
+#pragma omp parallel for private(j, k, accu)
+    for(i = 0 ; i < A->N ; i++)
+    {
+	accu = 0.;
+
+	for(k = 0 ; k < A->ncol[i] ; k++)
+	{
+	    j = A->col[i][k];
+	    accu += A->elt[i][k] * X->elt[j];
+	}
+
+	Y->elt[i] = accu;
+    }
+}
+\end{lstlisting}
+
+\section{Question 8}
+
+Pour paralléliser la fonction \texttt{is\_equal}, nous pouvons utiliser la directive \texttt{\#pragma omp parallel for} avec une clause de réduction pour compter le nombre de différences entre les deux vecteurs \texttt{nb\_diff}. La variable \texttt{nb\_diff} est initialisée à zéro et chaque thread en possède une copie et incrémente cette variable lorsqu'il trouve une différence entre les éléments égaux, similairement à la question 5.
+
+\begin{lstlisting}
+int is_equal(vector_t *vec1, vector_t *vec2)
+{
+    int i, nb_diff;
+
+    assert(vec1->N == vec2->N);
+
+    nb_diff = 0;
+#pragma omp parallel for reduction(+:nb_diff)
+    for(i = 0 ; i < vec1->N ; i++)
+    {
+	if (vec1->elt[i] != vec2->elt[i])
+	{
+	    nb_diff++;
+	}
+    }
+    return nb_diff == 0;
+}
+\end{lstlisting}
+
+\section{Question 9}
+
+On observe qu'une augmentation du nombre de threads améliore les performances mais qu'une multiplicaton par 2 du nombre de threads n'entraîne pas une division par 2 du temps d'exécution. Cela est possiblement dû aux "frais généraux" liés à la gestion des threads et à la synchronisation entre eux qui sont incompressibles.
+
+\includegraphics[width=\textwidth]{question9.png}
+
+\end{document}

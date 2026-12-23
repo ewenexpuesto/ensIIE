@@ -1,0 +1,3 @@
+https://maven.apache.org/guides/getting-started/
+https://www.sonatype.com/resources/guides/maven-by-example/simple-web-application
+https://www.sonatype.com/resources/guides/maven-by-example/multi-module-project

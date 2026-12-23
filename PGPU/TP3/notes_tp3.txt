@@ -1,0 +1,32 @@
+Partie 1
+1)
+On obtient un tas de fichiers dans TMP et le fichier .ptx correspond au code kernel compilé ? Le fichier binaire correspondant est tp1_check.fatbin
+
+2)
+
+Le fichier ptx regroupe seulement les 4 premières lignes. Tout est sur CPU saut ces 4 lignes qui finissent dans le .ptx
+
+3)
+sm_75 correspond aux cuda capabilities, à l'architecture du gpu
+
+nvcc sépare la chaîne de compilation en deux hôtes vs kernel, à chaque erreur de nvcc il faut se demander d'où vient l'erreur (hôte vs kernel)
+
+Partie 2
+6)
+
+Pour réaliser cet algorithme, il faut 2M*N*K + 3*M*N
+Pour M,N,K=1000, j'obtiens t=3,19s
+Pour un nombre d'opérations de 2*1000*1000*1000+3*1000*1000~2G opérations
+Soit 1GFlops 
+
+C'est pas beaucoup mais c'est normal car on est en séquentiel
+
+Partie 3 & 4
+
+On fait du 2D, bien qu'on ait 3 dimensions car il y a 2 vraies boucles
+
+Il n'y a pas beaucoup de différence entre unified et pas unified memory.
+
+La valeur de C est lue avant d'être écrite donc il faut la transférer
+
+Il faut utiliser le cudaEventElapsedTime etc plutôt que le gettimeofday

@@ -1,0 +1,43 @@
+#!/bin/bash
+
+CLIENT=enterprise.hello_stateless_client.HelloStatelessJavaClient
+
+CLASSPATH=./ejb-11-hello-stateless-ejb-client/target/dependency/*:./ejb-11-hello-stateless-ejb-client/target/classes
+
+#if netstat -nlp 2> /dev/null | grep -q "[[:space:]]8080"; then
+#echo "stop glassfish container"
+#    docker stop glassfish
+#    docker rm glassfish
+#fi
+#if netstat -nlp 2> /dev/null | grep -q "[[:space:]]4848"; then
+
+#echo "stop glassfish container"
+#    docker stop glassfish
+#    docker rm glassfish
+#fi
+#if netstat -nlp 2> /dev/null | grep -q "[[:space:]]8181"; then
+
+#echo "stop glassfish container"
+#    docker stop glassfish
+#    docker rm glassfish
+#fi
+#sleep 1
+#docker run -itd --name glassfish -p 3700:3700 -p 8080:8080 -p 4848:4848 -p 8181:8181 -v $PWD/ejb-11-hello-stateless-ejb-bean:/root/ejb-11-hello-stateless-ejb-bean glassfish-ensiie
+sleep 1
+#docker exec glassfish 
+asadmin start-domain domain1
+sleep 1
+#docker exec glassfish 
+asadmin deploy ejb-11-hello-stateless-ejb-bean/target/stateless-bean.jar
+sleep 1
+java --add-opens=java.base/java.lang=ALL-UNNAMED -cp ${CLASSPATH} ${CLIENT}
+sleep 2
+echo END OF TEST
+echo FORCE CLOSE OF SERVER
+sleep 2
+#docker exec glassfish 
+asadmin undeploy stateless-bean
+#docker exec glassfish 
+asadmin stop-domain domain1
+#docker stop glassfish
+#docker rm glassfish

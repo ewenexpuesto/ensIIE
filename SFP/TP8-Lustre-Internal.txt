@@ -1,0 +1,71 @@
+				Lustre TP8
+				Lustre Internal
+
+0) Please create a file named TP8-res-YOURNAME.txt
+At the end, send this file by email to jacques-charles.lafoucriere@cea.fr
+
+For all command give the command and the output
+
+1) Lustre xattr analysis
+Create a file
+touch ensiie
+Get all informations on file
+lfs getstripe -v ensiie
+getfattr --dump --match=- -e hex ensiie
+
+Analyse extented attributes seen
+split in multiple fields and identify them
+
+trusted.lma is:
+ 2 x 32 b field
+ file file
+
+trusted.link is:
+ header: 6 x 32b + 16b
+  MAGIC: 32b
+  cnt:   32b
+  len:   64b
+  ot:    32b
+  padd:  32b
+  size:  16b
+ vector of: file FID, file name
+
+lustre.lov is:
+ MAGIC: 32b
+ pattern: 32b
+ FID:
+ stripe sz: 32b
+ stripe count: 16b
+ gen: 16b
+ obj vector: ost-id, ost-gen, ost-idx 
+
+
+2) Create a file from layout xattr
+Create a file file2 with stripe 2
+Get trusted.lov attribute and change it to have a stripe of 1
+Create a file without any layout
+ mcreate file3
+Use setfattr to set layout on file3 based on file2 modified layout
+Check with lfs getstripe
+
+Same with file4 but change stripe size to 2 MB
+
+3) Create a file through mdt backend
+Mount mdt as ldiskfs
+mkdir /mnt/mdt0-ldiskfs ; mount -t ldiskfs /dev/loop0 /mnt/mdt0-ldiskfs
+cd /mnt/mdt0-ldiskfs/ROOT
+Check you see the root directory of your FS
+Create a file through Lustre
+ lfs setstripe -c 2 /mnt/clnt/FILE1
+Check the file is in curent dir
+ ls -l FILE1
+Get trusted.lov on FILE1
+Create FILE2 without a layout
+ mcreate /mnt/clnt/FILE2
+Check there is no trusted.lov attr
+ getfattr -n trusted.lov --dump -e hex FILE2
+Set it from FILE1 value
+Now you have 2 files with the same FID and layout, your FS is corrupted!
+ lfs getstripe -v /mnt/clnt/FILE1 /mnt/clnt/FILE2
+
+

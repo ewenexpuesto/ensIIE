@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<skier>
+    <name>Bjoern Daehlie</name>
+    <age>41</age>
+    <gender>Male</gender>
+    <nationalTeam>Norway</nationalTeam>
+    <achievements>
+        <achievement>12 Olympic Medals</achievement>
+        <achievement>9 World Championships</achievement>
+        <achievement>Winningest Winter Olympian</achievement>
+        <achievement>Greatest Nordic Skier</achievement>
+    </achievements>
+</skier>

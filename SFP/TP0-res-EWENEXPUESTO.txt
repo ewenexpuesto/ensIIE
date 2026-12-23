@@ -1,0 +1,171 @@
+Les commandes sont données compactes afin de pouvoir les réutiliser facilement
+
+1)
+
+2)
+
+Création des répertoires :
+sudo mkdir -p /mnt/dev /mnt/mdt0 /mnt/ost0 /mnt/ost1 /mnt/ost2 /mnt/clnt
+
+Commandes pour créer les device files :
+
+dd if=/dev/zero of=/mnt/dev/mdt0 bs=1M count=510
+dd if=/dev/zero of=/mnt/dev/ost0 bs=1M count=510
+dd if=/dev/zero of=/mnt/dev/ost1 bs=1M count=510
+dd if=/dev/zero of=/mnt/dev/ost2 bs=1M count=510
+
+Puis :
+
+losetup /dev/loop0 /mnt/dev/mdt0
+losetup /dev/loop1 /mnt/dev/ost0
+losetup /dev/loop2 /mnt/dev/ost1
+losetup /dev/loop3 /mnt/dev/ost2
+
+Formatage du MDT : 
+
+mkfs.lustre --fsname=lustre --mgs --mdt --device-size=522240 /dev/loop0
+
+Montage du MDT : 
+
+mount -t lustre /dev/loop0 /mnt/mdt0
+
+Vérification : 
+
+lctl list_nids
+
+[Q2.1]
+
+Commandes et sorties de la création des OST : 
+
+[root@localhost ~]# mkfs.lustre --fsname=lustre --mgsnode=$(lctl list_nids) --ost --index=0 /dev/loop1
+
+   Permanent disk data:
+Target:     lustre:OST0000
+Index:      0
+Lustre FS:  lustre
+Mount type: ldiskfs
+Flags:      0x62
+              (OST first_time update )
+Persistent mount opts: ,errors=remount-ro
+Parameters: mgsnode=10.0.2.15@tcp
+
+checking for existing Lustre data: not found
+device size = 510MB
+formatting backing filesystem ldiskfs on /dev/loop1
+        target name   lustre:OST0000
+        kilobytes     522240
+        options        -I 512 -q -O extents,uninit_bg,dir_nlink,quota,project,huge_file,^fast_commit,flex_bg -G 256 -E resize="4290772992",lazy_journal_init="0",lazy_itable_init="0" -F
+mkfs_cmd = mke2fs -j -b 4096 -L lustre:OST0000  -I 512 -q -O extents,uninit_bg,dir_nlink,quota,project,huge_file,^fast_commit,flex_bg -G 256 -E resize="4290772992",lazy_journal_init="0",lazy_itable_init="0" -F /dev/loop1 522240k
+Writing CONFIGS/mountdata
+[root@localhost ~]# mkfs.lustre --fsname=lustre --mgsnode=$(lctl list_nids) --ost --index=1 /dev/loop2
+
+   Permanent disk data:
+Target:     lustre:OST0001
+Index:      1
+Lustre FS:  lustre
+Mount type: ldiskfs
+Flags:      0x62
+              (OST first_time update )
+Persistent mount opts: ,errors=remount-ro
+Parameters: mgsnode=10.0.2.15@tcp
+
+checking for existing Lustre data: not found
+device size = 510MB
+formatting backing filesystem ldiskfs on /dev/loop2
+        target name   lustre:OST0001
+        kilobytes     522240
+        options        -I 512 -q -O extents,uninit_bg,dir_nlink,quota,project,huge_file,^fast_commit,flex_bg -G 256 -E resize="4290772992",lazy_journal_init="0",lazy_itable_init="0" -F
+mkfs_cmd = mke2fs -j -b 4096 -L lustre:OST0001  -I 512 -q -O extents,uninit_bg,dir_nlink,quota,project,huge_file,^fast_commit,flex_bg -G 256 -E resize="4290772992",lazy_journal_init="0",lazy_itable_init="0" -F /dev/loop2 522240k
+Writing CONFIGS/mountdata
+[root@localhost ~]# mkfs.lustre --fsname=lustre --mgsnode=$(lctl list_nids) --ost --index=2 /dev/loop3
+
+   Permanent disk data:
+Target:     lustre:OST0002
+Index:      2
+Lustre FS:  lustre
+Mount type: ldiskfs
+Flags:      0x62
+              (OST first_time update )
+Persistent mount opts: ,errors=remount-ro
+Parameters: mgsnode=10.0.2.15@tcp
+
+checking for existing Lustre data: not found
+device size = 510MB
+formatting backing filesystem ldiskfs on /dev/loop3
+        target name   lustre:OST0002
+        kilobytes     522240
+        options        -I 512 -q -O extents,uninit_bg,dir_nlink,quota,project,huge_file,^fast_commit,flex_bg -G 256 -E resize="4290772992",lazy_journal_init="0",lazy_itable_init="0" -F
+mkfs_cmd = mke2fs -j -b 4096 -L lustre:OST0002  -I 512 -q -O extents,uninit_bg,dir_nlink,quota,project,huge_file,^fast_commit,flex_bg -G 256 -E resize="4290772992",lazy_journal_init="0",lazy_itable_init="0" -F /dev/loop3 522240k
+Writing CONFIGS/mountdata
+
+Montage des OST : 
+
+[root@localhost ~]# mount -t lustre /dev/loop1 /mnt/ost0
+[root@localhost ~]# mount -t lustre /dev/loop2 /mnt/ost1
+[root@localhost ~]# mount -t lustre /dev/loop3 /mnt/ost2
+
+Montage des clients :
+
+[root@localhost ~]# mount -t lustre $(lctl list_nids):/lustre /mnt/clnt
+
+Check :
+
+[root@localhost ~]# lfs df -h
+UUID                       bytes        Used   Available Use% Mounted on
+lustre-MDT0000_UUID       281.1M        1.6M      255.5M   1% /mnt/clnt[MDT:0]
+lustre-OST0000_UUID       410.2M        1.2M      373.3M   1% /mnt/clnt[OST:0]
+lustre-OST0001_UUID       410.2M        1.2M      373.3M   1% /mnt/clnt[OST:1]
+lustre-OST0002_UUID       410.2M        1.2M      373.3M   1% /mnt/clnt[OST:2]
+
+filesystem_summary:         1.2G        3.7M        1.1G   1% /mnt/clnt
+
+[Q2.2]
+
+# clients : 1 (monté sur /mnt/clnt)
+# OSTs : 3 (OST0, OST1, OST2 sur /dev/loop1-3)
+# MDT : 1 (Metadata Target sur /dev/loop0)
+# MGT : 1 (Management Target, combiné sur le même disque que le MDT)
+
+[Q2.3]
+
+Le nom du système de fichiers est lustre. Il a été défini dans le paramètre --fsname=lustre
+
+[Q2.4]
+
+Le répertoire lustre est /mnt/clnt/
+
+[Q2.5]
+
+D'après le résultat de la commande :
+
+[root@localhost ~]# lfs df -h
+UUID                       bytes        Used   Available Use% Mounted on
+lustre-MDT0000_UUID       281.1M        1.6M      255.5M   1% /mnt/clnt[MDT:0]
+lustre-OST0000_UUID       410.2M        1.2M      373.3M   1% /mnt/clnt[OST:0]
+lustre-OST0001_UUID       410.2M        1.2M      373.3M   1% /mnt/clnt[OST:1]
+lustre-OST0002_UUID       410.2M        1.2M      373.3M   1% /mnt/clnt[OST:2]
+
+filesystem_summary:         1.2G        3.7M        1.1G   1% /mnt/clnt
+
+La taille du système de fichiers est de 1.2 Go
+
+[Q2.6]
+
+La taille totale ne correspond donc pas à 510 Mo * 3 = 1530 Mo mais bien à une taille après formatage qui est donc inférieure.
+
+[Q2.7]
+
+En effet, la taille des MDT et OST n'est pas la même
+
+[root@localhost ~]# tune2fs -l /dev/loop0 | grep -E "Inode count|Inode size|Block count"
+Inode count:              208880
+Block count:              130560
+Inode size:               1024
+[root@localhost ~]# tune2fs -l /dev/loop1 | grep -E "Inode count|Inode size|Block count"
+Inode count:              130560
+Block count:              130560
+Inode size:               512
+
+
+La différence de taille s'explique par le fait que le MDT réserve une part importante de son espace pour une table d'indexation massive et des inodes plus larges (512 octets) afin de stocker les métadonnées et les plans de répartition des fichiers, tandis que l'OST maximise l'espace disponible pour le stockage des données brutes.
+

@@ -1,0 +1,622 @@
+Generating example 'quantum_tunneling' using 'FTCS' scheme.
+python3 src/00-generate_example-bis.py quantum_tunneling FTCS quantum_tunneling-FTCS 2>/dev/null 1>/dev/null
+Preprocessing...
+python3 src/01-preprocessor-bis.py quantum_tunneling-FTCS.json 2>/dev/null 1>/dev/null
+Solving...
+python3 src/02-solver-bis.py quantum_tunneling-FTCS
+00 / 30
+01 / 30
+02 / 30
+03 / 30
+04 / 30
+05 / 30
+06 / 30
+07 / 30
+08 / 30
+09 / 30
+10 / 30
+11 / 30
+12 / 30
+13 / 30
+14 / 30
+15 / 30
+16 / 30
+17 / 30
+18 / 30
+19 / 30
+20 / 30
+21 / 30
+22 / 30
+23 / 30
+24 / 30
+25 / 30
+26 / 30
+27 / 30
+28 / 30
+29 / 30
+python3 src/03-postprocessor-bis.py quantum_tunneling-FTCS
+./out/produce/quantum_tunneling-FTCS-0000.vtr generated
+./out/produce/quantum_tunneling-FTCS-0001.vtr generated
+./out/produce/quantum_tunneling-FTCS-0002.vtr generated
+./out/produce/quantum_tunneling-FTCS-0003.vtr generated
+./out/produce/quantum_tunneling-FTCS-0004.vtr generated
+./out/produce/quantum_tunneling-FTCS-0005.vtr generated
+./out/produce/quantum_tunneling-FTCS-0006.vtr generated
+./out/produce/quantum_tunneling-FTCS-0007.vtr generated
+./out/produce/quantum_tunneling-FTCS-0008.vtr generated
+./out/produce/quantum_tunneling-FTCS-0009.vtr generated
+./out/produce/quantum_tunneling-FTCS-0010.vtr generated
+./out/produce/quantum_tunneling-FTCS-0011.vtr generated
+./out/produce/quantum_tunneling-FTCS-0012.vtr generated
+./out/produce/quantum_tunneling-FTCS-0013.vtr generated
+./out/produce/quantum_tunneling-FTCS-0014.vtr generated
+./out/produce/quantum_tunneling-FTCS-0015.vtr generated
+./out/produce/quantum_tunneling-FTCS-0016.vtr generated
+./out/produce/quantum_tunneling-FTCS-0017.vtr generated
+./out/produce/quantum_tunneling-FTCS-0018.vtr generated
+./out/produce/quantum_tunneling-FTCS-0019.vtr generated
+./out/produce/quantum_tunneling-FTCS-0020.vtr generated
+./out/produce/quantum_tunneling-FTCS-0021.vtr generated
+./out/produce/quantum_tunneling-FTCS-0022.vtr generated
+./out/produce/quantum_tunneling-FTCS-0023.vtr generated
+./out/produce/quantum_tunneling-FTCS-0024.vtr generated
+./out/produce/quantum_tunneling-FTCS-0025.vtr generated
+./out/produce/quantum_tunneling-FTCS-0026.vtr generated
+./out/produce/quantum_tunneling-FTCS-0027.vtr generated
+./out/produce/quantum_tunneling-FTCS-0028.vtr generated
+./out/produce/quantum_tunneling-FTCS-0029.vtr generated
+./out/produce/quantum_tunneling-FTCS-0029.csv generated
+Generating example 'young' using 'FTCS' scheme.
+python3 src/00-generate_example-bis.py young FTCS young-FTCS 2>/dev/null 1>/dev/null
+Preprocessing...
+python3 src/01-preprocessor-bis.py young-FTCS.json 2>/dev/null 1>/dev/null
+Solving...
+python3 src/02-solver-bis.py young-FTCS
+00 / 30
+01 / 30
+02 / 30
+03 / 30
+04 / 30
+05 / 30
+06 / 30
+07 / 30
+08 / 30
+09 / 30
+10 / 30
+11 / 30
+12 / 30
+13 / 30
+14 / 30
+15 / 30
+16 / 30
+17 / 30
+18 / 30
+19 / 30
+20 / 30
+21 / 30
+22 / 30
+23 / 30
+24 / 30
+25 / 30
+26 / 30
+27 / 30
+28 / 30
+29 / 30
+python3 src/03-postprocessor-bis.py young-FTCS
+./out/produce/young-FTCS-0000.vtr generated
+./out/produce/young-FTCS-0001.vtr generated
+./out/produce/young-FTCS-0002.vtr generated
+./out/produce/young-FTCS-0003.vtr generated
+./out/produce/young-FTCS-0004.vtr generated
+./out/produce/young-FTCS-0005.vtr generated
+./out/produce/young-FTCS-0006.vtr generated
+./out/produce/young-FTCS-0007.vtr generated
+./out/produce/young-FTCS-0008.vtr generated
+./out/produce/young-FTCS-0009.vtr generated
+./out/produce/young-FTCS-0010.vtr generated
+./out/produce/young-FTCS-0011.vtr generated
+./out/produce/young-FTCS-0012.vtr generated
+./out/produce/young-FTCS-0013.vtr generated
+./out/produce/young-FTCS-0014.vtr generated
+./out/produce/young-FTCS-0015.vtr generated
+./out/produce/young-FTCS-0016.vtr generated
+./out/produce/young-FTCS-0017.vtr generated
+./out/produce/young-FTCS-0018.vtr generated
+./out/produce/young-FTCS-0019.vtr generated
+./out/produce/young-FTCS-0020.vtr generated
+./out/produce/young-FTCS-0021.vtr generated
+./out/produce/young-FTCS-0022.vtr generated
+./out/produce/young-FTCS-0023.vtr generated
+./out/produce/young-FTCS-0024.vtr generated
+./out/produce/young-FTCS-0025.vtr generated
+./out/produce/young-FTCS-0026.vtr generated
+./out/produce/young-FTCS-0027.vtr generated
+./out/produce/young-FTCS-0028.vtr generated
+./out/produce/young-FTCS-0029.vtr generated
+./out/produce/young-FTCS-0029.csv generated
+Generating example '2dho' using 'FTCS' scheme.
+python3 src/00-generate_example-bis.py 2dho FTCS 2dho-FTCS 2>/dev/null 1>/dev/null
+Preprocessing...
+python3 src/01-preprocessor-bis.py 2dho-FTCS.json 2>/dev/null 1>/dev/null
+Solving...
+python3 src/02-solver-bis.py 2dho-FTCS
+00 / 30
+01 / 30
+02 / 30
+03 / 30
+04 / 30
+05 / 30
+06 / 30
+07 / 30
+08 / 30
+09 / 30
+10 / 30
+11 / 30
+12 / 30
+13 / 30
+14 / 30
+15 / 30
+16 / 30
+17 / 30
+18 / 30
+19 / 30
+20 / 30
+21 / 30
+22 / 30
+23 / 30
+24 / 30
+25 / 30
+26 / 30
+27 / 30
+28 / 30
+29 / 30
+python3 src/03-postprocessor-bis.py 2dho-FTCS
+./out/produce/2dho-FTCS-0000.vtr generated
+./out/produce/2dho-FTCS-0001.vtr generated
+./out/produce/2dho-FTCS-0002.vtr generated
+./out/produce/2dho-FTCS-0003.vtr generated
+./out/produce/2dho-FTCS-0004.vtr generated
+./out/produce/2dho-FTCS-0005.vtr generated
+./out/produce/2dho-FTCS-0006.vtr generated
+./out/produce/2dho-FTCS-0007.vtr generated
+./out/produce/2dho-FTCS-0008.vtr generated
+./out/produce/2dho-FTCS-0009.vtr generated
+./out/produce/2dho-FTCS-0010.vtr generated
+./out/produce/2dho-FTCS-0011.vtr generated
+./out/produce/2dho-FTCS-0012.vtr generated
+./out/produce/2dho-FTCS-0013.vtr generated
+./out/produce/2dho-FTCS-0014.vtr generated
+./out/produce/2dho-FTCS-0015.vtr generated
+./out/produce/2dho-FTCS-0016.vtr generated
+./out/produce/2dho-FTCS-0017.vtr generated
+./out/produce/2dho-FTCS-0018.vtr generated
+./out/produce/2dho-FTCS-0019.vtr generated
+./out/produce/2dho-FTCS-0020.vtr generated
+./out/produce/2dho-FTCS-0021.vtr generated
+./out/produce/2dho-FTCS-0022.vtr generated
+./out/produce/2dho-FTCS-0023.vtr generated
+./out/produce/2dho-FTCS-0024.vtr generated
+./out/produce/2dho-FTCS-0025.vtr generated
+./out/produce/2dho-FTCS-0026.vtr generated
+./out/produce/2dho-FTCS-0027.vtr generated
+./out/produce/2dho-FTCS-0028.vtr generated
+./out/produce/2dho-FTCS-0029.vtr generated
+./out/produce/2dho-FTCS-0029.csv generated
+Generating example 'quantum_tunneling' using 'CTCS' scheme.
+python3 src/00-generate_example-bis.py quantum_tunneling CTCS quantum_tunneling-CTCS 2>/dev/null 1>/dev/null
+Preprocessing...
+python3 src/01-preprocessor-bis.py quantum_tunneling-CTCS.json 2>/dev/null 1>/dev/null
+Solving...
+python3 src/02-solver-bis.py quantum_tunneling-CTCS
+00 / 30
+01 / 30
+02 / 30
+03 / 30
+04 / 30
+05 / 30
+06 / 30
+07 / 30
+08 / 30
+09 / 30
+10 / 30
+11 / 30
+12 / 30
+13 / 30
+14 / 30
+15 / 30
+16 / 30
+17 / 30
+18 / 30
+19 / 30
+20 / 30
+21 / 30
+22 / 30
+23 / 30
+24 / 30
+25 / 30
+26 / 30
+27 / 30
+28 / 30
+29 / 30
+python3 src/03-postprocessor-bis.py quantum_tunneling-CTCS
+./out/produce/quantum_tunneling-CTCS-0000.vtr generated
+./out/produce/quantum_tunneling-CTCS-0001.vtr generated
+./out/produce/quantum_tunneling-CTCS-0002.vtr generated
+./out/produce/quantum_tunneling-CTCS-0003.vtr generated
+./out/produce/quantum_tunneling-CTCS-0004.vtr generated
+./out/produce/quantum_tunneling-CTCS-0005.vtr generated
+./out/produce/quantum_tunneling-CTCS-0006.vtr generated
+./out/produce/quantum_tunneling-CTCS-0007.vtr generated
+./out/produce/quantum_tunneling-CTCS-0008.vtr generated
+./out/produce/quantum_tunneling-CTCS-0009.vtr generated
+./out/produce/quantum_tunneling-CTCS-0010.vtr generated
+./out/produce/quantum_tunneling-CTCS-0011.vtr generated
+./out/produce/quantum_tunneling-CTCS-0012.vtr generated
+./out/produce/quantum_tunneling-CTCS-0013.vtr generated
+./out/produce/quantum_tunneling-CTCS-0014.vtr generated
+./out/produce/quantum_tunneling-CTCS-0015.vtr generated
+./out/produce/quantum_tunneling-CTCS-0016.vtr generated
+./out/produce/quantum_tunneling-CTCS-0017.vtr generated
+./out/produce/quantum_tunneling-CTCS-0018.vtr generated
+./out/produce/quantum_tunneling-CTCS-0019.vtr generated
+./out/produce/quantum_tunneling-CTCS-0020.vtr generated
+./out/produce/quantum_tunneling-CTCS-0021.vtr generated
+./out/produce/quantum_tunneling-CTCS-0022.vtr generated
+./out/produce/quantum_tunneling-CTCS-0023.vtr generated
+./out/produce/quantum_tunneling-CTCS-0024.vtr generated
+./out/produce/quantum_tunneling-CTCS-0025.vtr generated
+./out/produce/quantum_tunneling-CTCS-0026.vtr generated
+./out/produce/quantum_tunneling-CTCS-0027.vtr generated
+./out/produce/quantum_tunneling-CTCS-0028.vtr generated
+./out/produce/quantum_tunneling-CTCS-0029.vtr generated
+./out/produce/quantum_tunneling-CTCS-0029.csv generated
+Generating example 'young' using 'CTCS' scheme.
+python3 src/00-generate_example-bis.py young CTCS young-CTCS 2>/dev/null 1>/dev/null
+Preprocessing...
+python3 src/01-preprocessor-bis.py young-CTCS.json 2>/dev/null 1>/dev/null
+Solving...
+python3 src/02-solver-bis.py young-CTCS
+00 / 30
+01 / 30
+02 / 30
+03 / 30
+04 / 30
+05 / 30
+06 / 30
+07 / 30
+08 / 30
+09 / 30
+10 / 30
+11 / 30
+12 / 30
+13 / 30
+14 / 30
+15 / 30
+16 / 30
+17 / 30
+18 / 30
+19 / 30
+20 / 30
+21 / 30
+22 / 30
+23 / 30
+24 / 30
+25 / 30
+26 / 30
+27 / 30
+28 / 30
+29 / 30
+python3 src/03-postprocessor-bis.py young-CTCS
+./out/produce/young-CTCS-0000.vtr generated
+./out/produce/young-CTCS-0001.vtr generated
+./out/produce/young-CTCS-0002.vtr generated
+./out/produce/young-CTCS-0003.vtr generated
+./out/produce/young-CTCS-0004.vtr generated
+./out/produce/young-CTCS-0005.vtr generated
+./out/produce/young-CTCS-0006.vtr generated
+./out/produce/young-CTCS-0007.vtr generated
+./out/produce/young-CTCS-0008.vtr generated
+./out/produce/young-CTCS-0009.vtr generated
+./out/produce/young-CTCS-0010.vtr generated
+./out/produce/young-CTCS-0011.vtr generated
+./out/produce/young-CTCS-0012.vtr generated
+./out/produce/young-CTCS-0013.vtr generated
+./out/produce/young-CTCS-0014.vtr generated
+./out/produce/young-CTCS-0015.vtr generated
+./out/produce/young-CTCS-0016.vtr generated
+./out/produce/young-CTCS-0017.vtr generated
+./out/produce/young-CTCS-0018.vtr generated
+./out/produce/young-CTCS-0019.vtr generated
+./out/produce/young-CTCS-0020.vtr generated
+./out/produce/young-CTCS-0021.vtr generated
+./out/produce/young-CTCS-0022.vtr generated
+./out/produce/young-CTCS-0023.vtr generated
+./out/produce/young-CTCS-0024.vtr generated
+./out/produce/young-CTCS-0025.vtr generated
+./out/produce/young-CTCS-0026.vtr generated
+./out/produce/young-CTCS-0027.vtr generated
+./out/produce/young-CTCS-0028.vtr generated
+./out/produce/young-CTCS-0029.vtr generated
+./out/produce/young-CTCS-0029.csv generated
+Generating example '2dho' using 'CTCS' scheme.
+python3 src/00-generate_example-bis.py 2dho CTCS 2dho-CTCS 2>/dev/null 1>/dev/null
+Preprocessing...
+python3 src/01-preprocessor-bis.py 2dho-CTCS.json 2>/dev/null 1>/dev/null
+Solving...
+python3 src/02-solver-bis.py 2dho-CTCS
+00 / 30
+01 / 30
+02 / 30
+03 / 30
+04 / 30
+05 / 30
+06 / 30
+07 / 30
+08 / 30
+09 / 30
+10 / 30
+11 / 30
+12 / 30
+13 / 30
+14 / 30
+15 / 30
+16 / 30
+17 / 30
+18 / 30
+19 / 30
+20 / 30
+21 / 30
+22 / 30
+23 / 30
+24 / 30
+25 / 30
+26 / 30
+27 / 30
+28 / 30
+29 / 30
+python3 src/03-postprocessor-bis.py 2dho-CTCS
+./out/produce/2dho-CTCS-0000.vtr generated
+./out/produce/2dho-CTCS-0001.vtr generated
+./out/produce/2dho-CTCS-0002.vtr generated
+./out/produce/2dho-CTCS-0003.vtr generated
+./out/produce/2dho-CTCS-0004.vtr generated
+./out/produce/2dho-CTCS-0005.vtr generated
+./out/produce/2dho-CTCS-0006.vtr generated
+./out/produce/2dho-CTCS-0007.vtr generated
+./out/produce/2dho-CTCS-0008.vtr generated
+./out/produce/2dho-CTCS-0009.vtr generated
+./out/produce/2dho-CTCS-0010.vtr generated
+./out/produce/2dho-CTCS-0011.vtr generated
+./out/produce/2dho-CTCS-0012.vtr generated
+./out/produce/2dho-CTCS-0013.vtr generated
+./out/produce/2dho-CTCS-0014.vtr generated
+./out/produce/2dho-CTCS-0015.vtr generated
+./out/produce/2dho-CTCS-0016.vtr generated
+./out/produce/2dho-CTCS-0017.vtr generated
+./out/produce/2dho-CTCS-0018.vtr generated
+./out/produce/2dho-CTCS-0019.vtr generated
+./out/produce/2dho-CTCS-0020.vtr generated
+./out/produce/2dho-CTCS-0021.vtr generated
+./out/produce/2dho-CTCS-0022.vtr generated
+./out/produce/2dho-CTCS-0023.vtr generated
+./out/produce/2dho-CTCS-0024.vtr generated
+./out/produce/2dho-CTCS-0025.vtr generated
+./out/produce/2dho-CTCS-0026.vtr generated
+./out/produce/2dho-CTCS-0027.vtr generated
+./out/produce/2dho-CTCS-0028.vtr generated
+./out/produce/2dho-CTCS-0029.vtr generated
+./out/produce/2dho-CTCS-0029.csv generated
+Generating example 'quantum_tunneling' using 'BTCS' scheme.
+python3 src/00-generate_example-bis.py quantum_tunneling BTCS quantum_tunneling-BTCS 2>/dev/null 1>/dev/null
+Preprocessing...
+python3 src/01-preprocessor-bis.py quantum_tunneling-BTCS.json 2>/dev/null 1>/dev/null
+Solving...
+python3 src/02-solver-bis.py quantum_tunneling-BTCS
+00 / 30
+01 / 30
+02 / 30
+03 / 30
+04 / 30
+05 / 30
+06 / 30
+07 / 30
+08 / 30
+09 / 30
+10 / 30
+11 / 30
+12 / 30
+13 / 30
+14 / 30
+15 / 30
+16 / 30
+17 / 30
+18 / 30
+19 / 30
+20 / 30
+21 / 30
+22 / 30
+23 / 30
+24 / 30
+25 / 30
+26 / 30
+27 / 30
+28 / 30
+29 / 30
+python3 src/03-postprocessor-bis.py quantum_tunneling-BTCS
+./out/produce/quantum_tunneling-BTCS-0000.vtr generated
+./out/produce/quantum_tunneling-BTCS-0001.vtr generated
+./out/produce/quantum_tunneling-BTCS-0002.vtr generated
+./out/produce/quantum_tunneling-BTCS-0003.vtr generated
+./out/produce/quantum_tunneling-BTCS-0004.vtr generated
+./out/produce/quantum_tunneling-BTCS-0005.vtr generated
+./out/produce/quantum_tunneling-BTCS-0006.vtr generated
+./out/produce/quantum_tunneling-BTCS-0007.vtr generated
+./out/produce/quantum_tunneling-BTCS-0008.vtr generated
+./out/produce/quantum_tunneling-BTCS-0009.vtr generated
+./out/produce/quantum_tunneling-BTCS-0010.vtr generated
+./out/produce/quantum_tunneling-BTCS-0011.vtr generated
+./out/produce/quantum_tunneling-BTCS-0012.vtr generated
+./out/produce/quantum_tunneling-BTCS-0013.vtr generated
+./out/produce/quantum_tunneling-BTCS-0014.vtr generated
+./out/produce/quantum_tunneling-BTCS-0015.vtr generated
+./out/produce/quantum_tunneling-BTCS-0016.vtr generated
+./out/produce/quantum_tunneling-BTCS-0017.vtr generated
+./out/produce/quantum_tunneling-BTCS-0018.vtr generated
+./out/produce/quantum_tunneling-BTCS-0019.vtr generated
+./out/produce/quantum_tunneling-BTCS-0020.vtr generated
+./out/produce/quantum_tunneling-BTCS-0021.vtr generated
+./out/produce/quantum_tunneling-BTCS-0022.vtr generated
+./out/produce/quantum_tunneling-BTCS-0023.vtr generated
+./out/produce/quantum_tunneling-BTCS-0024.vtr generated
+./out/produce/quantum_tunneling-BTCS-0025.vtr generated
+./out/produce/quantum_tunneling-BTCS-0026.vtr generated
+./out/produce/quantum_tunneling-BTCS-0027.vtr generated
+./out/produce/quantum_tunneling-BTCS-0028.vtr generated
+./out/produce/quantum_tunneling-BTCS-0029.vtr generated
+./out/produce/quantum_tunneling-BTCS-0029.csv generated
+Generating example 'young' using 'BTCS' scheme.
+python3 src/00-generate_example-bis.py young BTCS young-BTCS 2>/dev/null 1>/dev/null
+Preprocessing...
+python3 src/01-preprocessor-bis.py young-BTCS.json 2>/dev/null 1>/dev/null
+Solving...
+python3 src/02-solver-bis.py young-BTCS
+00 / 30
+01 / 30
+02 / 30
+03 / 30
+04 / 30
+05 / 30
+06 / 30
+07 / 30
+08 / 30
+09 / 30
+10 / 30
+11 / 30
+12 / 30
+13 / 30
+14 / 30
+15 / 30
+16 / 30
+17 / 30
+18 / 30
+19 / 30
+20 / 30
+21 / 30
+22 / 30
+23 / 30
+24 / 30
+25 / 30
+26 / 30
+27 / 30
+28 / 30
+29 / 30
+python3 src/03-postprocessor-bis.py young-BTCS
+./out/produce/young-BTCS-0000.vtr generated
+./out/produce/young-BTCS-0001.vtr generated
+./out/produce/young-BTCS-0002.vtr generated
+./out/produce/young-BTCS-0003.vtr generated
+./out/produce/young-BTCS-0004.vtr generated
+./out/produce/young-BTCS-0005.vtr generated
+./out/produce/young-BTCS-0006.vtr generated
+./out/produce/young-BTCS-0007.vtr generated
+./out/produce/young-BTCS-0008.vtr generated
+./out/produce/young-BTCS-0009.vtr generated
+./out/produce/young-BTCS-0010.vtr generated
+./out/produce/young-BTCS-0011.vtr generated
+./out/produce/young-BTCS-0012.vtr generated
+./out/produce/young-BTCS-0013.vtr generated
+./out/produce/young-BTCS-0014.vtr generated
+./out/produce/young-BTCS-0015.vtr generated
+./out/produce/young-BTCS-0016.vtr generated
+./out/produce/young-BTCS-0017.vtr generated
+./out/produce/young-BTCS-0018.vtr generated
+./out/produce/young-BTCS-0019.vtr generated
+./out/produce/young-BTCS-0020.vtr generated
+./out/produce/young-BTCS-0021.vtr generated
+./out/produce/young-BTCS-0022.vtr generated
+./out/produce/young-BTCS-0023.vtr generated
+./out/produce/young-BTCS-0024.vtr generated
+./out/produce/young-BTCS-0025.vtr generated
+./out/produce/young-BTCS-0026.vtr generated
+./out/produce/young-BTCS-0027.vtr generated
+./out/produce/young-BTCS-0028.vtr generated
+./out/produce/young-BTCS-0029.vtr generated
+./out/produce/young-BTCS-0029.csv generated
+Generating example '2dho' using 'BTCS' scheme.
+python3 src/00-generate_example-bis.py 2dho BTCS 2dho-BTCS 2>/dev/null 1>/dev/null
+Preprocessing...
+python3 src/01-preprocessor-bis.py 2dho-BTCS.json 2>/dev/null 1>/dev/null
+Solving...
+python3 src/02-solver-bis.py 2dho-BTCS
+00 / 30
+01 / 30
+02 / 30
+03 / 30
+04 / 30
+05 / 30
+06 / 30
+07 / 30
+08 / 30
+09 / 30
+10 / 30
+11 / 30
+12 / 30
+13 / 30
+14 / 30
+15 / 30
+16 / 30
+17 / 30
+18 / 30
+19 / 30
+20 / 30
+21 / 30
+22 / 30
+23 / 30
+24 / 30
+25 / 30
+26 / 30
+27 / 30
+28 / 30
+29 / 30
+python3 src/03-postprocessor-bis.py 2dho-BTCS
+./out/produce/2dho-BTCS-0000.vtr generated
+./out/produce/2dho-BTCS-0001.vtr generated
+./out/produce/2dho-BTCS-0002.vtr generated
+./out/produce/2dho-BTCS-0003.vtr generated
+./out/produce/2dho-BTCS-0004.vtr generated
+./out/produce/2dho-BTCS-0005.vtr generated
+./out/produce/2dho-BTCS-0006.vtr generated
+./out/produce/2dho-BTCS-0007.vtr generated
+./out/produce/2dho-BTCS-0008.vtr generated
+./out/produce/2dho-BTCS-0009.vtr generated
+./out/produce/2dho-BTCS-0010.vtr generated
+./out/produce/2dho-BTCS-0011.vtr generated
+./out/produce/2dho-BTCS-0012.vtr generated
+./out/produce/2dho-BTCS-0013.vtr generated
+./out/produce/2dho-BTCS-0014.vtr generated
+./out/produce/2dho-BTCS-0015.vtr generated
+./out/produce/2dho-BTCS-0016.vtr generated
+./out/produce/2dho-BTCS-0017.vtr generated
+./out/produce/2dho-BTCS-0018.vtr generated
+./out/produce/2dho-BTCS-0019.vtr generated
+./out/produce/2dho-BTCS-0020.vtr generated
+./out/produce/2dho-BTCS-0021.vtr generated
+./out/produce/2dho-BTCS-0022.vtr generated
+./out/produce/2dho-BTCS-0023.vtr generated
+./out/produce/2dho-BTCS-0024.vtr generated
+./out/produce/2dho-BTCS-0025.vtr generated
+./out/produce/2dho-BTCS-0026.vtr generated
+./out/produce/2dho-BTCS-0027.vtr generated
+./out/produce/2dho-BTCS-0028.vtr generated
+./out/produce/2dho-BTCS-0029.vtr generated
+./out/produce/2dho-BTCS-0029.csv generated
+
+FTCS: 37s
+FTCS: 40s
+FTCS: 41s
+CTCS: 163s
+CTCS: 147s
+CTCS: 153s
+BTCS: 3s
+BTCS: 5s
+BTCS: 3s

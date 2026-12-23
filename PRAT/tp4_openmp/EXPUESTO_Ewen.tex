@@ -1,0 +1,1070 @@
+\documentclass[12pt,a4paper]{report}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[french]{babel}
+\usepackage{geometry}
+\usepackage{listings}
+\usepackage{listingsutf8}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{titlesec}
+
+\geometry{margin=2.5cm}
+
+\addto\captionsfrench{\renewcommand{\chaptername}{}}
+\renewcommand{\thechapter}{}
+\renewcommand{\thetable}{\arabic{table}}
+\titleformat{\chapter}[hang]{\normalfont\huge\bfseries}{}{0pt}{}
+\setcounter{secnumdepth}{0}
+
+\definecolor{codebg}{HTML}{F8F9FB}
+\definecolor{codekw}{HTML}{1F4E79}
+\definecolor{codecm}{HTML}{6A737D}
+\definecolor{codestr}{HTML}{A31515}
+\definecolor{codenb}{HTML}{6F42C1}
+
+\lstset{
+    language=C,
+    inputencoding=utf8,
+    extendedchars=true,
+    literate={°}{{\textdegree}}1
+             {é}{{\'e}}1 {è}{{\`e}}1 {ê}{{\^e}}1 {ë}{{\"e}}1
+             {É}{{\'E}}1 {È}{{\`E}}1 {Ê}{{\^E}}1 {Ë}{{\"E}}1
+             {à}{{\`a}}1 {â}{{\^a}}1 {ä}{{\"a}}1
+             {À}{{\`A}}1 {Â}{{\^A}}1 {Ä}{{\"A}}1
+             {î}{{\^i}}1 {ï}{{\"i}}1 {Î}{{\^I}}1 {Ï}{{\"I}}1
+             {ô}{{\^o}}1 {ö}{{\"o}}1 {Ô}{{\^O}}1 {Ö}{{\"O}}1
+             {ù}{{\`u}}1 {û}{{\^u}}1 {ü}{{\"u}}1
+             {Ù}{{\`U}}1 {Û}{{\^U}}1 {Ü}{{\"U}}1
+             {ç}{{\c{c}}}1 {Ç}{{\c{C}}}1
+             {œ}{{\oe}}1 {Œ}{{\OE}}1,
+    basicstyle=\ttfamily\small,
+    keywordstyle=\color{codekw}\bfseries,
+    commentstyle=\color{codecm}\itshape,
+    stringstyle=\color{codestr},
+    numberstyle=\tiny\color{codenb},
+    backgroundcolor=\color{codebg},
+    columns=fullflexible,
+    keepspaces=true,
+    frame=single,
+    numbers=left,
+    numbersep=8pt,
+    breaklines=true,
+    showstringspaces=false
+}
+
+\title{Rapport TP 2 PABT}
+\author{Ewen Expuesto}
+
+\begin{document}
+
+\maketitle
+
+Le fichier \texttt{.tex} est inclus pour l'accès aux différentes versions du code facilement. J'ai copié collé tous les codes modifiés au fur et à mesure dans ce rapport.
+
+\chapter{Dynamique moléculaire}
+
+\section{Question 1}
+
+Le programme génère un réseau fcc de \texttt{npart} atomes dans une boite et leur donne une vitesse de Maxwell. Dans une boucle for du \texttt{main}, on fait avancer les particules, on calcule leur nouvelle force et énergie potentielle et virielle. On calcule aussi la vitesse de chaque particule.
+
+Avec le plus petit nombre de particules, le programme renvoie la même valeur de retour pour chaque exécution, c'est-à-dire les mêmes valeurs d'énergie, de température et de pression. Avec le nombre moyen ou maximum de particules, les valeurs de même restent pareil quand on exécute plusieurs fois la même configuration. De plus, le programme prend d'avantage de temps à s'exécuter quand il y a plus de particules.
+Mais les valeurs ne sont pas les mêmes entre chaque configuration.
+
+Les exécutions en mode \texttt{MINI} donnent ce qui suit. Le temps d'exécution peut varier légèrement entre chaque exécution de quelques pourcents.
+\begin{lstlisting}
+$ ./md
+ Molecular Dynamics Simulation example program
+ ---------------------------------------------
+ number of particles is ............   1372
+ side length of the box is .........     11.817484
+ cut off is ........................      1.750000
+ reduced temperature is ............      0.722000
+ basic timestep is .................      0.064000
+ temperature scale interval ........     10
+ stop scaling at move ..............     20
+ print interval ....................      5
+ total no. of steps ................     20
+
+    i       ke         pe            e         temp      pres      vel      rp
+  -----  ----------  ----------  ----------  --------  --------  --------  ----
+      5   1273.0249  -7838.6500  -6565.6250    0.6190   -3.4754    0.1819  39.9
+     10   1484.7930  -7168.6623  -5683.8693    0.7220   -0.9322    0.1337  13.0
+     15   1142.9401  -6801.2750  -5658.3349    0.5558    0.4083    0.1711  32.5
+     20   1072.1641  -6732.9109  -5660.7468    0.5214    0.6807    0.1651  29.9
+Time =  0.168677
+\end{lstlisting}
+
+Les exécutions en mode \texttt{MEDIUM} donnent :
+
+\begin{lstlisting}
+$ ./md
+ Molecular Dynamics Simulation example program
+ ---------------------------------------------
+ number of particles is ............   4000
+ side length of the box is .........     16.882120
+ cut off is ........................      2.500000
+ reduced temperature is ............      0.722000
+ basic timestep is .................      0.064000
+ temperature scale interval ........     10
+ stop scaling at move ..............     20
+ print interval ....................      5
+ total no. of steps ................     20
+
+    i       ke         pe            e         temp      pres      vel      rp
+  -----  ----------  ----------  ----------  --------  --------  --------  ----
+      5   3720.7282 -26021.1040 -22300.3758    0.6203   -4.7716    0.1817  38.4
+     10   4330.9170 -24258.8546 -19927.9376    0.7220   -2.2830    0.1320  13.4
+     15   3358.9909 -23301.4250 -19942.4341    0.5600   -0.9594    0.1706  32.6
+     20   3186.5657 -23139.9969 -19953.4312    0.5312   -0.6851    0.1668  31.1
+Time =  1.434772
+\end{lstlisting}
+
+Les exécutions en mode \texttt{MAXI} donnent :
+
+\begin{lstlisting}
+$ ./md
+ Molecular Dynamics Simulation example program
+ ---------------------------------------------
+ number of particles is ............  13500
+ side length of the box is .........     25.323179
+ cut off is ........................      3.750000
+ reduced temperature is ............      0.722000
+ basic timestep is .................      0.064000
+ temperature scale interval ........     10
+ stop scaling at move ..............     20
+ print interval ....................      5
+ total no. of steps ................     20
+
+    i       ke         pe            e         temp      pres      vel      rp
+  -----  ----------  ----------  ----------  --------  --------  --------  ----
+      5  12619.1898 -91985.4707 -79366.2809    0.6232   -5.2874    0.1821  39.7
+     10  14619.4170 -86198.9064 -71579.4894    0.7220   -2.8280    0.1339  14.4
+     15  11335.9135 -82913.7738 -71577.8603    0.5598   -1.4860    0.1711  33.6
+     20  10796.2210 -82374.2671 -71578.0461    0.5332   -1.2110    0.1676  32.1
+Time =  13.960932
+\end{lstlisting}
+
+Tableau récapitulatif : 
+
+\begin{table}[h!]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|l|c|}
+\hline
+\textbf{Mode} & \textbf{Temps (s)} \\
+\hline
+\texttt{MINI} & 0.169 \\
+\texttt{MEDIUM} & 1.435 \\
+\texttt{MAXI} & 13.961 \\
+\hline
+\end{tabular}
+\caption{Résumé des mesures de dynamique moléculaire selon la taille du système.}
+\end{table}
+
+
+\section{Question 2}
+
+Résultat de la foncton \texttt{perf} emprunté car la commande \texttt{perf} ne fonctionne pas  mon WSL Ubuntu :
+
+\vspace{0.5cm}
+\includegraphics[width=\textwidth]{question2perf.png}
+\vspace{0.5cm}
+
+Il faut donc paralléliser la fonction \texttt{forces}. Ajout de \texttt{default(none)} dans le code afin d'étudier précisément le statut de chaque variable. \texttt{npart}, \texttt{x}, \texttt{side}, \texttt{rcoff} sont partagées car elles ne sont que lues et jamais modifiées, c'est sans risque dans tous les cas, tandis que \texttt{i} et \texttt{j} sont privées car si deux threads partageaient le même \texttt{i} ou \texttt{j}, leurs incréments se concurrenceraient. \texttt{epot}, \texttt{vir} et \texttt{f} sont partagées car elles sont utilisées pour calculer des grandeurs globales, mais il faut faire attention à la concurrence lors de leur mise à jour. Les variables \texttt{fxi}, \texttt{fyi} et \texttt{fzi} sont déjà protégées, car elles sont déclarées au vol dans la boucle for. Ainsi une première version avec des mutex est : 
+
+\begin{lstlisting}
+
+/*
+ *  Compute forces and accumulate the virial and the potential
+ */
+  extern double epot, vir;
+
+  void
+  forces(int npart, double x[], double f[], double side, double rcoff){
+
+    int   i, j;
+    vir    = 0.0;
+    epot   = 0.0;
+
+    #pragma omp parallel for default(none) shared(npart, x, side, rcoff, epot, vir, f) private(i,j)
+    for (i=0; i<npart*3; i+=3) {
+
+
+      // zero force components on particle i 
+
+      double fxi = 0.0;
+      double fyi = 0.0;
+      double fzi = 0.0;
+
+      // loop over all particles with index > i 
+ 
+      for (j=i+3; j<npart*3; j+=3) {
+
+	// compute distance between particles i and j allowing for wraparound 
+
+        double xx = x[i]-x[j];
+        double yy = x[i+1]-x[j+1];
+        double zz = x[i+2]-x[j+2];
+
+        if (xx< (-0.5*side) ) xx += side;
+        if (xx> (0.5*side) )  xx -= side;
+        if (yy< (-0.5*side) ) yy += side;
+        if (yy> (0.5*side) )  yy -= side;
+        if (zz< (-0.5*side) ) zz += side;
+        if (zz> (0.5*side) )  zz -= side;
+
+        double rd = xx*xx+yy*yy+zz*zz;
+
+	// if distance is inside cutoff radius compute forces
+	// and contributions to pot. energy and virial 
+
+        if (rd<=rcoff*rcoff) {
+
+          double rrd      = 1.0/rd;
+          double rrd3     = rrd*rrd*rrd;
+          double rrd4     = rrd3*rrd;
+          double r148     = rrd4*(rrd3 - 0.5);
+
+
+          #pragma omp critical
+          {
+          epot    += rrd3*(rrd3-1.0); 
+          vir     -= rd*r148;
+          }
+
+          fxi     += xx*r148;
+          fyi     += yy*r148;
+          fzi     += zz*r148;
+
+          #pragma omp critical
+          {
+          f[j]    -= xx*r148;
+          f[j+1]  -= yy*r148;
+          f[j+2]  -= zz*r148;
+          }
+
+        }
+
+      }
+
+      // update forces on particle i 
+	f[i]     += fxi;
+	f[i+1]   += fyi;
+	f[i+2]   += fzi;
+    }
+  }
+\end{lstlisting}
+
+Mais on peut encore améliorer cela en transformant les variables \texttt{epot} et \texttt{vir} en variables de réduction, ce qui permet d'éviter les sections critiques et d'améliorer les performances. Et on peut découper les \texttt{critical} en \texttt{atomic}. La version améliorée est :
+
+\begin{lstlisting}
+
+/*
+ *  Compute forces and accumulate the virial and the potential
+ */
+  extern double epot, vir;
+
+  void
+  forces(int npart, double x[], double f[], double side, double rcoff){
+
+    int   i, j;
+    vir    = 0.0;
+    epot   = 0.0;
+
+    #pragma omp parallel for default(none) shared(npart, x, side, rcoff, f) reduction(+:epot, vir) private(i,j)
+    for (i=0; i<npart*3; i+=3) {
+
+
+      // zero force components on particle i 
+
+      double fxi = 0.0;
+      double fyi = 0.0;
+      double fzi = 0.0;
+
+      // loop over all particles with index > i 
+ 
+      for (j=i+3; j<npart*3; j+=3) {
+
+	// compute distance between particles i and j allowing for wraparound 
+
+        double xx = x[i]-x[j];
+        double yy = x[i+1]-x[j+1];
+        double zz = x[i+2]-x[j+2];
+
+        if (xx< (-0.5*side) ) xx += side;
+        if (xx> (0.5*side) )  xx -= side;
+        if (yy< (-0.5*side) ) yy += side;
+        if (yy> (0.5*side) )  yy -= side;
+        if (zz< (-0.5*side) ) zz += side;
+        if (zz> (0.5*side) )  zz -= side;
+
+        double rd = xx*xx+yy*yy+zz*zz;
+
+	// if distance is inside cutoff radius compute forces
+	// and contributions to pot. energy and virial 
+
+        if (rd<=rcoff*rcoff) {
+
+          double rrd      = 1.0/rd;
+          double rrd3     = rrd*rrd*rrd;
+          double rrd4     = rrd3*rrd;
+          double r148     = rrd4*(rrd3 - 0.5);
+
+
+          epot += rrd3*(rrd3-1.0);
+          vir  -= rd*r148;
+
+          fxi     += xx*r148;
+          fyi     += yy*r148;
+          fzi     += zz*r148;
+
+          #pragma omp atomic
+          f[j]   -= xx*r148;
+          #pragma omp atomic
+          f[j+1] -= yy*r148;
+          #pragma omp atomic
+          f[j+2] -= zz*r148;
+
+        }
+
+      }
+
+      // update forces on particle i 
+	f[i]     += fxi;
+	f[i+1]   += fyi;
+	f[i+2]   += fzi;
+    }
+  }
+\end{lstlisting}
+
+Avec la configuration \texttt{MINI}, avec différents nombres de threads, les résultats sont stockés dans le fichier \texttt{question2logs.txt} et les temps d'exécution sont les suivants en résumé.
+
+\begin{table}[ht]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|l|c|c|c|}
+\hline
+\textbf{Threads} & \textbf{MINI (s)} & \textbf{MEDIUM (s)} & \textbf{MAXI (s)} \\ \hline
+1  & 0.182052 & 1.383219 & 26.983677 \\ \hline
+2  & 0.107987 & 0.836405 & 16.112167 \\ \hline
+4  & 0.068653 & 0.582638 & 12.091645 \\ \hline
+8  & 0.042472 & 0.500852 & 9.995427  \\ \hline
+16 & 0.238216 & 0.695495 & 8.084987  \\ \hline
+\end{tabular}
+\caption{Comparaison des temps d'exécution (en secondes) pour les configurations MINI, MEDIUM et MAXI}
+\label{tab:resultats_md}
+\end{table}
+
+On observe que les performances sont au départ pires avec 1 thread qu'en séquentiel car on rajoute le coût de création des threads sans bénéficier de la parallélisation. Ensuite, les performances s'améliorent beaucoup pour chaque version sans avoir toutefois une amélioration linéaires. Cependant, à 16 coeurs, les performances varient beaucoup. C'est étrange car la machine sur laquelle j'ai lancé ce programme possède 16 coeurs.
+
+\section{Question 3}
+
+Pour utiliser le \texttt{schedule(runtime)}, il faut modifier dans le programme la ligne suivante avant la boucle for :
+
+\begin{lstlisting}
+#pragma omp parallel for default(none) shared(npart, x, side, rcoff, f) reduction(+:epot, vir) private(i,j) schedule(runtime)
+\end{lstlisting}
+
+Ensuite, on peut exécuter le programme en définissant la variable d'environnement \texttt{OMP\_SCHEDULE} pour choisir la stratégie de répartition des tâches entre les threads :
+
+Les tests suivants sont pour la configuration \texttt{MEDIUM} dans le fichier \texttt{question3logs.txt}.
+
+Voici un résumé des temps mesurés sur MEDIUM pour les différentes politiques d'ordonnancement (la boucle parallèle est compilée avec \texttt{schedule(runtime)} et la politique est choisie via \texttt{OMP\_SCHEDULE}):
+
+\begin{table}[h!]
+\centering
+\renewcommand{\arraystretch}{1.2} % Espacement pour la lisibilité
+\begin{tabular}{|l|c|c|}
+\hline
+\textbf{Politique (chunk)} & \textbf{Nombre de threads} & \textbf{Temps (s)} \\
+\hline
+\texttt{static,1}   & 1  & 1.52 \\
+\texttt{static,1}   & 2  & 0.865 \\
+\texttt{static,1}   & 4  & 1.05 \\
+\texttt{static,1}   & 8  & 0.611 \\
+\texttt{static,1}   & 16 & 0.533 \\
+\hline
+\texttt{dynamic,10} & 1  & 3.08 \\
+\texttt{dynamic,10} & 2  & 1.09 \\
+\texttt{dynamic,10} & 4  & 0.9256 \\
+\texttt{dynamic,10} & 8  & 0.351 \\
+\texttt{dynamic,10} & 16 & 0.719 \\
+\hline
+\texttt{guided,4}   & 1  & 2.19 \\
+\texttt{guided,4}   & 2  & 1.11 \\
+\texttt{guided,4}   & 4  & 0.820 \\
+\texttt{guided,4}   & 8  & 0.657 \\
+\texttt{guided,4}   & 16 & 0.983 \\
+\hline
+\end{tabular}
+\caption{Durées observées selon la politique d'ordonnancement et le nombre de threads (Configuration MEDIUM)}
+\label{tab:ordonnancement_medium}
+\end{table}
+
+Sur la configuration \texttt{MEDIUM}, la meilleure performance observée est obtenue avec \texttt{dynamic,10} et 8 threads (0.351 s). La politique \texttt{static,1} reste correcte et plus stable quand le nombre de threads augmente, tandis que \texttt{guided,4} est globalement moins performante ici. On observe aussi qu'au-delà de 8 threads les gains ne sont plus monotones (dégradation à 16 threads pour \texttt{dynamic} et \texttt{guided}), ce qui suggère un coût d'ordonnancement/synchronisation plus important que le bénéfice du parallélisme supplémentaire.
+
+
+
+\section{Question 4}
+
+On doit impérativement garder \texttt{domove}, \texttt{forces}, etc. sous la responsabilité d'un seul thread pour ne pas casser la dépendance temporelle (chaque itération dépend des positions et vitesses calculées au pas précédent). C'est ce que fait un bloc \texttt{\#pragma omp single} : il permet d'ouvrir la région parallèle mais d'exécuter les appels séquentiellement sur un unique thread pendant qu'on garde la possibilité d'utiliser d'autres threads.
+
+Cela donne le code suivant de \texttt{main} :
+\begin{lstlisting}
+#include <stdio.h>
+#include <math.h>
+#include <time.h>
+#include <omp.h> 
+
+#ifdef MAXI
+#define mm 15
+#elif MEDIUM
+#define mm 10
+#elif MINI
+#define mm 7
+#else
+#error ""
+#error "####################################################"
+#error "# NPART n est pas correctement definie.            #"
+#error "# Pour compiler, make NPART=MINI , MEDIUM ou MAXI  #"
+#error "####################################################"
+#error ""
+#endif
+
+#define npart 4*mm*mm*mm
+/*
+ *  Function declarations
+ */
+
+  void
+  dfill(int,double,double[],int);
+
+  void
+  domove(int,double[],double[],double[],double);
+
+  void
+  dscal(int,double,double[],int);
+
+  void
+  fcc(double[],int,int,double);
+
+  void
+  forces(int,double[],double[],double,double);
+
+  double
+  mkekin(int,double[],double[],double,double);
+
+  void
+  mxwell(double[],int,double,double);
+
+  void
+  prnout(int,double,double,double,double,double,double,int,double);
+
+  double
+  velavg(int,double[],double,double);
+
+  double 
+  secnds(void);
+
+/*
+ *  Variable declarations
+ */
+
+  double epot;
+  double vir;
+  double count;
+
+/*
+ *  Main program : Molecular Dynamics simulation.
+ */
+int main(){
+    int move;
+    double x[npart*3], vh[npart*3], f[npart*3];
+    double ekin;
+    double vel;
+    double sc;
+    double start, time;
+
+
+  /*
+   *  Parameter definitions
+   */
+
+    double den    = 0.83134;
+    double side   = pow((double)npart/den,0.3333333);
+    double tref   = 0.722;
+    double rcoff  = (double)mm/4.0;
+    double h      = 0.064;
+    int    irep   = 10;
+    int    istop  = 20;
+    int    iprint = 5;
+    int    movemx = 20;
+
+    double a      = side/(double)mm;
+    double hsq    = h*h;
+    double hsq2   = hsq*0.5;
+    double tscale = 16.0/((double)npart-1.0);
+    double vaver  = 1.13*sqrt(tref/24.0);
+
+  /*
+   *  Initial output
+   */
+
+    printf(" Molecular Dynamics Simulation example program\n");
+    printf(" ---------------------------------------------\n");
+    printf(" number of particles is ............ %6d\n",npart);
+    printf(" side length of the box is ......... %13.6f\n",side);
+    printf(" cut off is ........................ %13.6f\n",rcoff);
+    printf(" reduced temperature is ............ %13.6f\n",tref);
+    printf(" basic timestep is ................. %13.6f\n",h);
+    printf(" temperature scale interval ........ %6d\n",irep);
+    printf(" stop scaling at move .............. %6d\n",istop);
+    printf(" print interval .................... %6d\n",iprint);
+    printf(" total no. of steps ................ %6d\n",movemx);
+
+  /*
+   *  Generate fcc lattice for atoms inside box
+   */
+    fcc(x, npart, mm, a);
+  /*
+   *  Initialise velocities and forces (which are zero in fcc positions)
+   */
+    mxwell(vh, 3*npart, h, tref);
+    dfill(3*npart, 0.0, f, 1);
+  /*
+   *  Start of md
+   */
+    printf("\n    i       ke         pe            e         temp   "
+           "   pres      vel      rp\n  -----  ----------  ----------"
+           "  ----------  --------  --------  --------  ----\n");
+
+     start = secnds(); 
+
+
+    #pragma omp parallel
+    {
+    for (move=1; move<=movemx; move++) {
+
+    /*
+     *  Move the particles and partially update velocities
+     */
+      #pragma omp single
+      {
+      domove(3*npart, x, vh, f, side);
+      }
+
+    /*
+     *  Compute forces in the new positions and accumulate the virial
+     *  and potential energy.
+     */
+      #pragma omp single
+      {
+      forces(npart, x, f, side, rcoff);
+      }
+
+    /*
+     *  Scale forces, complete update of velocities and compute k.e.
+     */
+      #pragma omp single
+      {
+      ekin=mkekin(npart, f, vh, hsq2, hsq);
+      }
+
+    /*
+     *  Average the velocity and temperature scale if desired
+     */
+      #pragma omp single
+      {
+      vel=velavg(npart, vh, vaver, h);
+      }
+      #pragma omp single
+      {
+      if (move<istop && fmod(move, irep)==0) {
+        sc=sqrt(tref/(tscale*ekin));
+        dscal(3*npart, sc, vh, 1);
+        ekin=tref/tscale;
+      }
+      }
+
+    /*
+     *  Sum to get full potential energy and virial
+     */
+      #pragma omp single
+      {
+      if (fmod(move, iprint)==0)
+        prnout(move, ekin, epot, tscale, vir, vel, count, npart, den);
+      }
+      
+    }
+    }
+
+    time = secnds() - start;  
+
+    printf("Time =  %f\n",(float) time);  
+
+  }
+
+time_t starttime = 0; 
+
+double secnds()
+{
+
+  return omp_get_wtime(); 
+
+}
+\end{lstlisting}
+
+Après tests, on observe que les performances sont légèrement moins bonnes qu'avant la modification, car on n'a encore rien parallélisé.
+
+\section{Question 5}
+Il faut paralléliser toutes les fonctions qui sont dans le \texttt{main}, tous les threads doivent rentrer dans chaque itération de la boucle \texttt{for} du \texttt{main} et coopérer pour exécuter les fonctions. Il ne faut pas faire de \texttt{parallel for} à l'extérieur dans le \texttt{main} encore. Mais plutôt paralléliser chacune des fonctions individuellement en s'assurant que les variables partagées et modifiées entre les différentes fonctions soient protégées par des \texttt{atomic} ou des \texttt{critical} : \texttt{x}, \texttt{vh}, \texttt{f}.
+
+Pour la parallélisation de la fonction \texttt{domove}, il faut s'assurer que \texttt{i} n'est pas \texttt{shared}, pour les mêmes justificatons que pour \texttt{forces}. Le reste peut être \texttt{private}. Enfin, on ne peut pas faire de \texttt{reduction} sur \texttt{vh}, \texttt{x} ou \texttt{f} car ce sont des tableaux ; il faut faire en sorte que chaque thread puisse accéder à sa propre partie du tableau.
+
+\begin{lstlisting}
+/*
+ *  Move particles
+ */
+  void
+  domove(int n3, double x[], double vh[], double f[], double side){
+    int i;
+
+    #pragma omp parallel for default(none) shared(n3, side, x, vh, f) private(i)
+    for (i=0; i<n3; i++) {
+      #pragma omp atomic
+      x[i] += vh[i]+f[i];
+  /*
+   *  Periodic boundary conditions
+   */
+      if (x[i] < 0.0)  x[i] += side;
+      if (x[i] > side) x[i] -= side;
+  /*
+   *  Partial velocity updates
+   */
+      #pragma omp atomic
+      vh[i] += f[i];
+  /*
+   *  Initialise forces for the next iteration
+   */
+      f[i] = 0.0;
+    }
+  }
+
+\end{lstlisting}
+
+Pour la fonction \texttt{mkekin} : 
+
+\begin{lstlisting}
+#include <stdio.h>
+/*
+ *  Scale forces, update velocities and compute K.E.
+ */
+  double
+  mkekin(int npart, double f[], double vh[], double hsq2, double hsq){
+    int i;
+    double sum=0.0, ekin;
+
+    #pragma omp parallel for default(none) shared(npart, f, vh, hsq2, hsq) private(i) reduction(+:sum)
+    for (i=0; i<3*npart; i++) {
+      #pragma omp atomic
+      f[i]*=hsq2;
+      #pragma omp atomic
+      vh[i]+=f[i];
+
+      sum+=vh[i]*vh[i];
+    }
+    ekin=sum/hsq;
+
+    return(ekin);
+  }
+\end{lstlisting}
+
+Pour la fonction \texttt{velavg}, cela donne :
+
+\begin{lstlisting}
+#include <math.h>
+
+/*
+ *  Compute average velocity
+ */
+  double
+  velavg(int npart, double vh[], double vaver, double h){
+    int i;
+    double vaverh=vaver*h;
+    double vel=0.0;
+    double sq;
+    extern double count;
+
+    count=0.0;
+    #pragma omp parallel for default(none) shared(npart, vh, vaverh, h) private(i, sq) reduction(+:vel, count)
+    for (i=0; i<npart*3; i+=3){
+      sq=sqrt(vh[i]*vh[i]+vh[i+1]*vh[i+1]+vh[i+2]*vh[i+2]);
+      if (sq>vaverh) count++;
+      vel+=sq;
+    }
+    vel/=h;
+
+    return(vel);
+  }
+\end{lstlisting}
+
+Pour la fonction \texttt{dscal} :
+
+\begin{lstlisting}
+/*
+ *  Scales an array
+ */
+  void
+  dscal(int n,double sa,double sx[], int incx){
+    int i,j;
+
+    if (incx == 1) {
+      #pragma omp parallel for default(none) shared(n, sa, sx) private(i)
+      for (i=0; i<n; i++)
+        #pragma omp atomic
+        sx[i] *= sa;
+    } else {
+      j = 0;
+      #pragma omp parallel for default(none) shared(n, sa, sx, incx) private(j)
+      for (i=0; i<n; i++) {
+        #pragma omp atomic
+        sx[j] *= sa;
+        j += incx;
+      }
+    }
+  }
+\end{lstlisting}
+
+Enfin, on enlève au \texttt{main} la directive \texttt{\#pragma omp single} qui n'est plus nécessaire. Cela donne : 
+
+\begin{lstlisting}
+#include <stdio.h>
+#include <math.h>
+#include <time.h>
+#include <omp.h> 
+
+#ifdef MAXI
+#define mm 15
+#elif MEDIUM
+#define mm 10
+#elif MINI
+#define mm 7
+#else
+#error ""
+#error "####################################################"
+#error "# NPART n est pas correctement definie.            #"
+#error "# Pour compiler, make NPART=MINI , MEDIUM ou MAXI  #"
+#error "####################################################"
+#error ""
+#endif
+
+#define npart 4*mm*mm*mm
+/*
+ *  Function declarations
+ */
+
+  void
+  dfill(int,double,double[],int);
+
+  void
+  domove(int,double[],double[],double[],double);
+
+  void
+  dscal(int,double,double[],int);
+
+  void
+  fcc(double[],int,int,double);
+
+  void
+  forces(int,double[],double[],double,double);
+
+  double
+  mkekin(int,double[],double[],double,double);
+
+  void
+  mxwell(double[],int,double,double);
+
+  void
+  prnout(int,double,double,double,double,double,double,int,double);
+
+  double
+  velavg(int,double[],double,double);
+
+  double 
+  secnds(void);
+
+/*
+ *  Variable declarations
+ */
+
+  double epot;
+  double vir;
+  double count;
+
+/*
+ *  Main program : Molecular Dynamics simulation.
+ */
+int main(){
+    int move;
+    double x[npart*3], vh[npart*3], f[npart*3];
+    double ekin;
+    double vel;
+    double sc;
+    double start, time;
+
+
+  /*
+   *  Parameter definitions
+   */
+
+    double den    = 0.83134;
+    double side   = pow((double)npart/den,0.3333333);
+    double tref   = 0.722;
+    double rcoff  = (double)mm/4.0;
+    double h      = 0.064;
+    int    irep   = 10;
+    int    istop  = 20;
+    int    iprint = 5;
+    int    movemx = 20;
+
+    double a      = side/(double)mm;
+    double hsq    = h*h;
+    double hsq2   = hsq*0.5;
+    double tscale = 16.0/((double)npart-1.0);
+    double vaver  = 1.13*sqrt(tref/24.0);
+
+  /*
+   *  Initial output
+   */
+
+    printf(" Molecular Dynamics Simulation example program\n");
+    printf(" ---------------------------------------------\n");
+    printf(" number of particles is ............ %6d\n",npart);
+    printf(" side length of the box is ......... %13.6f\n",side);
+    printf(" cut off is ........................ %13.6f\n",rcoff);
+    printf(" reduced temperature is ............ %13.6f\n",tref);
+    printf(" basic timestep is ................. %13.6f\n",h);
+    printf(" temperature scale interval ........ %6d\n",irep);
+    printf(" stop scaling at move .............. %6d\n",istop);
+    printf(" print interval .................... %6d\n",iprint);
+    printf(" total no. of steps ................ %6d\n",movemx);
+
+  /*
+   *  Generate fcc lattice for atoms inside box
+   */
+    fcc(x, npart, mm, a);
+  /*
+   *  Initialise velocities and forces (which are zero in fcc positions)
+   */
+    mxwell(vh, 3*npart, h, tref);
+    dfill(3*npart, 0.0, f, 1);
+  /*
+   *  Start of md
+   */
+    printf("\n    i       ke         pe            e         temp   "
+           "   pres      vel      rp\n  -----  ----------  ----------"
+           "  ----------  --------  --------  --------  ----\n");
+
+     start = secnds(); 
+
+
+    for (move=1; move<=movemx; move++) {
+
+      /*
+      *  Move the particles and partially update velocities
+      */
+        {
+        domove(3*npart, x, vh, f, side);
+        }
+
+      /*
+      *  Compute forces in the new positions and accumulate the virial
+      *  and potential  energy.
+      */
+        {
+        forces(npart, x, f, side, rcoff);
+        }
+
+      /*
+      *  Scale forces, complete update of velocities and compute k.e.
+      */
+        {
+        ekin=mkekin(npart, f, vh, hsq2, hsq);
+        }
+
+      /*
+      *  Average the velocity and temperature scale if desired
+      */
+        {
+        vel=velavg(npart, vh, vaver, h);
+        }
+        {
+        if (move<istop && fmod(move, irep)==0) {
+          sc=sqrt(tref/(tscale*ekin));
+          dscal(3*npart, sc, vh, 1);
+          ekin=tref/tscale;
+        }
+        }
+
+      /*
+      *  Sum to get full potential energy and virial
+      */
+        {
+        if (fmod(move, iprint)==0)
+          prnout(move, ekin, epot, tscale, vir, vel, count, npart, den);
+        }
+        
+    }
+
+    time = secnds() - start;  
+
+    printf("Time =  %f\n",(float) time);  
+
+  }
+
+time_t starttime = 0; 
+
+double secnds()
+{
+
+  return omp_get_wtime(); 
+
+}
+\end{lstlisting}
+
+En parallélisant un ainsi, on observe ces temps d'exécution (voir les résultats dans le fichier \texttt{question5logs.txt}) :
+
+\begin{table}[h!]\centering\renewcommand{\arraystretch}{1.2}\begin{tabular}{|l|c|c|c|}\hline\textbf{Threads} & \textbf{MINI (s)} & \textbf{MEDIUM (s)} & \textbf{MAXI (s)} \\\hline1 & 0.206274 & 1.696753 & 18.371063 \\2 & 0.116660 & 1.013173 & 10.997041 \\4 & 0.084217 & 0.706828 & 7.299448 \\8 & 0.055311 & 0.446917 & 5.123399 \\16 & 0.171198 & 0.505576 & 5.420150 \\\hline\end{tabular}\caption{Temps d'exécution obtenus après parallélisation des fonctions }\label{tab:question5_parallel}\end{table}
+
+On obtient les meilleures performances jusqu'ici avec 8 threads, et une dégradation à 16 threads, ce qui suggère que le coût de synchronisation/ordonnancement devient plus important que le gain du parallélisme supplémentaire au-delà de 8 threads. On peut essayer de réduire le nombre de \texttt{atomic} pour voir si on peut améliorer les performances à 16 threads.
+
+\section{Question 6}
+
+On peut créer un tableau global d'accumulation mais en faisant en sorte que la valeur ne soit initialisée qu'une seule fois car sinon un thread pourrait passer après qu'un autre ait déjà commencé à accumuler et réinitialiser la valeur encore. Une case serait réservée pour chaque thread, et on ferait une somme à la fin. On va se concentrer sur la fonction \texttt{forces}, qui est la fonction la plus coûteuse comme on l'a vu Question 1.
+
+Pour cela, on commence par déclarer un tableau assez grand pour tout le monde. Dans la première boucle for, on peut récupérer la position de la donnée pour le thread courant. Et enfin une réduction sur le tableau global pour faire la somme à la fin. Cela donne :
+
+\begin{lstlisting}
+ #include <stdio.h>
+ #include <stdlib.h>
+ #include <omp.h>
+
+ /*
+  *  Compute forces and accumulate//  the virial and the potential
+  */
+   extern double epot, vir;
+
+   void
+   forces(int npart, double x[], double f[], double side, double rcoff){
+
+     int   i, j;
+
+     // n3 is the total number of coordinates (3 per particle)
+     int   n3 = npart*3;
+     int   nthreads = omp_get_max_threads();
+     double *f_private = (double *)calloc((size_t)nthreads * (size_t)n3, sizeof(double));
+
+     vir    = 0.0;
+     epot   = 0.0;
+
+     #pragma omp parallel for default(none) shared(npart, x, side, rcoff, f, f_private, n3) reduction(+:epot, vir) private(i,j) schedule(runtime)
+     for (i=0; i<npart*3; i+=3) {
+
+       int tid = omp_get_thread_num();
+       // pointer arithmetic to get the private force array for this thread
+       double *ft = f_private + (size_t)tid * (size_t)n3;
+
+
+       // zero force components on particle i 
+
+       double fxi = 0.0;
+       double fyi = 0.0;
+       double fzi = 0.0;
+
+       // loop over all particles with index > i 
+  
+       for (j=i+3; j<npart*3; j+=3) {
+
+ 	// compute distance between particles i and j allowing for wraparound 
+
+         double xx = x[i]-x[j];
+         double yy = x[i+1]-x[j+1];
+         double zz = x[i+2]-x[j+2];
+
+         if (xx< (-0.5*side) ) xx += side;
+         if (xx> (0.5*side) )  xx -= side;
+         if (yy< (-0.5*side) ) yy += side;
+         if (yy> (0.5*side) )  yy -= side;
+         if (zz< (-0.5*side) ) zz += side;
+         if (zz> (0.5*side) )  zz -= side;
+
+         double rd = xx*xx+yy*yy+zz*zz;
+
+ 	// if distance is inside cutoff radius compute forces
+ 	// and contributions to pot. energy and virial 
+         if (rd<=rcoff*rcoff) {
+
+           double rrd      = 1.0/rd;
+           double rrd3     = rrd*rrd*rrd;
+           double rrd4     = rrd3*rrd;
+           double r148     = rrd4*(rrd3 - 0.5);
+
+
+           epot += rrd3*(rrd3-1.0);
+           vir  -= rd*r148;
+
+           fxi     += xx*r148;
+           fyi     += yy*r148;
+           fzi     += zz*r148;
+
+           ft[j]   -= xx*r148;
+           ft[j+1] -= yy*r148;
+           ft[j+2] -= zz*r148;
+
+         }
+
+       }
+
+       // update forces on particle i 
+       ft[i]     += fxi;
+       ft[i+1]   += fyi;
+       ft[i+2]   += fzi;
+     }
+
+     {
+       int t;
+       #pragma omp parallel for default(none) shared(f_private, n3, nthreads) reduction(+:f[:n3]) private(i,t) schedule(runtime)
+       for (t=0; t<nthreads; t++) {
+         for (i=0; i<n3; i++) {
+           f[i] += f_private[(size_t)t * (size_t)n3 + (size_t)i];
+         }
+       }
+     }
+
+     free(f_private);
+   }
+\end{lstlisting}
+
+En reprenant les résultats du fichier \texttt{question6logs.txt}, on obtient le tableau récapitulatif suivant :
+
+\begin{table}[h!]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|l|c|c|c|}
+\hline
+\textbf{Threads} & \textbf{MINI (s)} & \textbf{MEDIUM (s)} & \textbf{MAXI (s)} \\\hline
+1  & 0.233902 & 1.934790 & 21.430796 \\\hline
+2  & 0.159327 & 1.262114 & 13.227917 \\\hline
+4  & 0.085792 & 1.125692 & 9.231360  \\\hline
+8  & 0.052830 & 1.001194 & 6.002736  \\\hline
+16 & 0.136715 & 0.714531 & 6.330473  \\\hline
+\end{tabular}
+\caption{Temps d'exécution obtenus pour la version sans \texttt{atomic} de \texttt{forces}}
+\end{table}
+
+On observe que les performances sont globalement moins bonnes qu'avec les \texttt{atomic}, mais restent souvent meilleures avec plus de threads, ce qui suggère que les coûts induits par la création d'une matrice sont plus importants que le gain du parallélisme supplémentaire au-delà de 8 threads.
+
+
+\end{document}

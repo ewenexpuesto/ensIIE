@@ -1,0 +1,470 @@
+\documentclass[12pt,a4paper]{report}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[french]{babel}
+\usepackage{geometry}
+\usepackage{listings}
+\usepackage{listingsutf8}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{float}
+
+\geometry{margin=2.5cm}
+
+\addto\captionsfrench{\renewcommand{\chaptername}{}}
+\renewcommand{\thechapter}{}
+\titleformat{\chapter}[hang]{\normalfont\huge\bfseries}{}{0pt}{}
+\setcounter{secnumdepth}{0}
+
+\definecolor{codebg}{HTML}{F8F9FB}   % fond très clair
+\definecolor{codekw}{HTML}{005CC5}   % mots-clés bleu soutenu
+\definecolor{codecm}{HTML}{22863A}   % commentaires vert soutenu
+\definecolor{codestr}{HTML}{D73A49}  % chaînes rouge doux
+\definecolor{codenb}{HTML}{6F42C1}   % numéros de ligne violets
+\definecolor{codeid}{HTML}{24292E}   % identifiants noir/gris foncé
+\definecolor{codety}{HTML}{B37FEB}   % types (int, double, etc.)
+\definecolor{codepp}{HTML}{6A737D}   % directives préprocesseur gris
+
+\lstset{
+  language=C,
+  inputencoding=utf8,
+  extendedchars=true,
+  literate={°}{{\textdegree}}1
+       {é}{{\'e}}1 {è}{{\`e}}1 {ê}{{\^e}}1 {ë}{{\"e}}1
+       {É}{{\'E}}1 {È}{{\`E}}1 {Ê}{{\^E}}1 {Ë}{{\"E}}1
+       {à}{{\`a}}1 {â}{{\^a}}1 {ä}{{\"a}}1
+       {À}{{\`A}}1 {Â}{{\^A}}1 {Ä}{{\"A}}1
+       {î}{{\^i}}1 {ï}{{\"i}}1 {Î}{{\^I}}1 {Ï}{{\"I}}1
+       {ô}{{\^o}}1 {ö}{{\"o}}1 {Ô}{{\^O}}1 {Ö}{{\"O}}1
+       {ù}{{\`u}}1 {û}{{\^u}}1 {ü}{{\"u}}1
+       {Ù}{{\`U}}1 {Û}{{\^U}}1 {Ü}{{\"U}}1
+       {ç}{{\c{c}}}1 {Ç}{{\c{C}}}1
+       {œ}{{\oe}}1 {Œ}{{\OE}}1,
+  basicstyle=\ttfamily\small\color{codeid},
+  keywordstyle=\color{codekw}\bfseries,
+  commentstyle=\color{codecm}\itshape,
+  stringstyle=\color{codestr},
+  numberstyle=\tiny\color{codenb},
+  backgroundcolor=\color{codebg},
+  columns=fullflexible,
+  keepspaces=true,
+  frame=single,
+  frameround=tttt,
+  rulecolor=\color{codenb},
+  numbers=left,
+  numbersep=8pt,
+  breaklines=true,
+  breakatwhitespace=true,
+  showstringspaces=false,
+  tabsize=2,
+  % plus de couleurs "façon VSCode"
+  morekeywords={uint64_t,size_t,OMP_NUM_THREADS},
+  emph={int,double,float,char,void,long,short,unsigned,signed,const},
+  emphstyle=\color{codety}\bfseries,
+  % colorer les directives de préprocesseur comme des commentaires spéciaux
+  morecomment=[l][\color{codepp}\bfseries]{\#}
+}
+
+\title{Rapport TD PABT}
+\author{Ewen Expuesto}
+
+\begin{document}
+
+\maketitle
+
+\chapter{Calcul de $\pi$ par Monte Carlo}
+
+\section{Question 1}
+
+\subsection{Test sur la version séquentielle}
+
+Dans le fichier \texttt{output\_q1\_1.txt} on peut trouver un résultat d'exécutions de la versions séquentielle présente en \texttt{CODE/Pi\_MT/pi\_sequentiel.c} pour \texttt{n\_test = 10E7}. Voici un tableau regroupant les temps d'exécution pour différentes valeurs de \texttt{n\_test} :
+
+\begin{table}[ht]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|c|c|c|c|}
+\hline
+\textbf{Throws in circle} & \textbf{$\pi$ estimé} & \textbf{Temps réel (s)} \\ \hline
+ 78552306 & 3.142092 & 4.789 \\ \hline
+\end{tabular}
+\caption{Résultat d'exécution de la version séquentielle pour \texttt{n\_test = 10E7}}
+\end{table}
+
+
+\subsection{Première implémentation en parallèle}
+
+Les tasks servent à exécuter une quantité de tâches par n'importe quel thread. L'objectif est que le thread 0 crée une liste de tâches qu'après n'importe quel thread peut exécuter pour avoir un thread producteur et un thread consommateur. Comme un \texttt{pthread\_create}, les tâches sont créées par un thread et données en argument et exécutées par n'importe quel thread.
+
+Remarque : \texttt{srand} n'est pas parallélisable, mais \texttt{rand\_r} l'est.
+
+Voici une première implémentation (voir le fichier \texttt{CODE/Pi\_MT/pi\_parallel\_1.c}) avec les tasks mais qui n'utilise pas le principe d'avoir un thread master qui donne des tâches à faire à d'autres threads. En effet, chaque thread crée des tâches mais les exécute lui même. Ici on crée donc autant de tâches que le nombre de tests que l'on veut réalisée divisé par le nombre de threads, sinon on n'obtient pas la bonne valeur de $\pi$. On utilise \texttt{rand\_r} pour éviter les conflits d'accès à la fonction \texttt{rand} et ainsi paralléliser efficacement. Enfin un \texttt{atomic} est utilisé pour éviter les conflits d'accès à la variable \texttt{local\_count}. Il a fallu aussi faire en sorte que \texttt{i} et \texttt{j} soient des variables locales pour éviter les conflits d'accès à ces variables, donc en les déclarant dans la boucle for.
+
+\begin{lstlisting}[language=C]
+#include <stdio.h>
+#include <stdlib.h>
+#include <math.h>
+#include <inttypes.h>
+#include <omp.h>
+
+int main(int argc, char** argv)
+{
+
+  int n_threads = atoi(argv[1]);
+
+  omp_set_num_threads(n_threads);
+
+  uint64_t n_test = 10E7;
+  uint64_t count = 0;
+  double pi = 0.;
+  uint64_t N_TASKS_PER_THREAD = 100;
+  uint64_t N_TRIALS_PER_TASK = n_test / ((uint64_t)n_threads * N_TASKS_PER_THREAD); // Chaque thread crée N_TASKS_PER_THREAD tasks : on divise donc par n_threads pour garder environ n_test tirages au total (sinon le total est multiplié par n_threads).
+
+  srand(2020);
+  #pragma omp parallel
+  {
+    for (uint64_t i = 0; i < N_TASKS_PER_THREAD; ++i)
+    {
+        #pragma omp task shared(count, N_TRIALS_PER_TASK)
+        {
+        uint64_t local_count = 0;
+        unsigned int seed = 2020;
+        double x = 0., y = 0.; // Ici les variables sont locales contrairement au code séquentiel
+
+        for (uint64_t j = 0; j < N_TRIALS_PER_TASK; ++j)
+        {
+          x = rand_r(&seed) / (double)RAND_MAX;
+          y = rand_r(&seed) / (double)RAND_MAX;
+
+            local_count += (((x * x) + (y * y)) <= 1);
+        }
+
+        #pragma omp atomic
+        count += local_count;
+        }
+    }
+  }
+
+  fprintf(stdout, "%ld of %ld throws are in the circle !\n", count, n_test);
+  pi = (count * 4) / (double)n_test;
+  fprintf(stdout, "Pi ~= %lf\n", pi);
+
+  return 0;
+}
+\end{lstlisting}
+
+L'implémentation ci-dessus permet d'améliorer la vitesse d'exécution par rapport à une implémentation séquentielle. Les outputs des exécutions peuvent être retrouvés dans le fichier \texttt{output\_q1\_2.text}. Voici un tableau regroupant les temps d'exécution pour différentes valeurs de \texttt{n\_threads} avec aussi \texttt{n\_test = 10E7} :
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|c|c|c|c|}
+\hline
+\textbf{Threads} & \textbf{Throws in circle} & \textbf{$\pi$ estimé} & \textbf{Temps réel (s)} \\ \hline
+1  & 78511000 & 3.140440 & 1.288 \\ \hline
+2  & 78530800 & 3.141232 & 0.568 \\ \hline
+4  & 78530800 & 3.141232 & 0.308 \\ \hline
+8  & 78557600 & 3.142304 & 0.204 \\ \hline
+16 & 78545600 & 3.141824 & 0.214 \\ \hline
+\end{tabular}
+\caption{Résultats d'exécution selon le nombre de threads pour la première implémentation avec \texttt{n\_test = 10E7} et \texttt{N\_TASKS\_PER\_THREAD = 100}}
+\end{table}
+
+On voit qu'à partir de 16 coeurs (le nombre dans ma machine), le temps d'exécution augmente. En effet, il y a un coût de synchronisation entre les threads qui devient plus important que le gain de parallélisation à partir d'un certain nombre de threads. De plus, il y a aussi un coût de création des tâches qui peut devenir important si on crée trop de tâches. Lorsqu'on augmente \texttt{n\_test = 10E8} et \texttt{N\_TASKS\_PER\_THREAD = 1000}, on observe des temps d'exécutions qui confirment cela (voir ci-dessous). En effet, on voit que le temps d'exécution pour 16 threads est plus court que pour 8 threads en augmentant la quantité de travail, comme voulu. Le résultat est dans le fichier \texttt{output\_q1\_2bis.txt}.
+
+Le code de cette implémentation est dans le fichier \texttt{CODE/Pi\_MT/pi\_parallel\_1.c}. Il devient :
+
+\begin{lstlisting}[language=C]
+#include <stdio.h>
+#include <stdlib.h>
+#include <math.h>
+#include <inttypes.h>
+#include <omp.h>
+
+int main(int argc, char** argv)
+{
+
+  int n_threads = atoi(argv[1]);
+
+  omp_set_num_threads(n_threads);
+
+  uint64_t n_test = 10E8;
+  uint64_t count = 0;
+  double pi = 0.;
+  uint64_t N_TASKS_PER_THREAD = 1000;
+  uint64_t N_TRIALS_PER_TASK = n_test / ((uint64_t)n_threads * N_TASKS_PER_THREAD); // Chaque thread crée N_TASKS_PER_THREAD tasks : on divise donc par n_threads pour garder environ n_test tirages au total (sinon le total est multiplié par n_threads).
+
+  srand(2020);
+  #pragma omp parallel
+  {
+    for (uint64_t i = 0; i < N_TASKS_PER_THREAD; ++i)
+    {
+        #pragma omp task shared(count, N_TRIALS_PER_TASK)
+        {
+        uint64_t local_count = 0;
+        unsigned int seed = 2020;
+        double x = 0., y = 0.; // Ici les variables sont locales contrairement au code séquentiel
+
+        for (uint64_t j = 0; j < N_TRIALS_PER_TASK; ++j)
+        {
+          x = rand_r(&seed) / (double)RAND_MAX;
+          y = rand_r(&seed) / (double)RAND_MAX;
+
+            local_count += (((x * x) + (y * y)) <= 1);
+        }
+
+        #pragma omp atomic
+        count += local_count;
+        }
+    }
+  }
+
+  fprintf(stdout, "%ld of %ld throws are in the circle !\n", count, n_test);
+  pi = (count * 4) / (double)n_test;
+  fprintf(stdout, "Pi ~= %lf\n", pi);
+
+  return 0;
+}
+\end{lstlisting}
+
+Les résultats détaillés pour ces paramètres sont résumés dans le tableau suivant :
+
+\begin{table}[ht]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|c|c|c|c|}
+\hline
+\textbf{Threads} & \textbf{Throws in circle} & \textbf{$\pi$ estimé} & \textbf{Temps réel (s)} \\ \hline
+1  & 785110000 & 3.140440 & 12.000 \\ \hline
+2  & 785308000 & 3.141232 & 5.430 \\ \hline
+4  & 785308000 & 3.141232 & 2.801 \\ \hline
+8  & 785576000 & 3.142304 & 1.670 \\ \hline
+16 & 785456000 & 3.141824 & 1.167 \\ \hline
+\end{tabular}
+\caption{Résultats d'exécution selon le nombre de threads pour \texttt{n\_test = 10E8} et \texttt{N\_TASKS\_PER\_THREAD = 1000}}
+\end{table}
+
+On remarque que la vitesse en 16 coeurs est ici effectivement meilleure qu'en 8 coeurs. On utilisera ces paramètres à partir de maintenant.
+
+En séquentiel, le tableau devient (voir les résultats dans le fichier \texttt{output\_q1\_1bis.txt}) : 
+
+\begin{table}[ht]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|c|c|c|c|}
+\hline
+\textbf{Throws in circle} & \textbf{$\pi$ estimé} & \textbf{Temps réel (s)} & \textbf{Utilisateur / Système (s)} \\ \hline
+785417976 & 3.141672 & 45.417 & 45.413 / 0.001 \\ \hline
+\end{tabular}
+\caption{Résultat d'exécution séquentielle pour \texttt{n\_test = 10E8} et \texttt{N\_TASKS\_PER\_THREAD = 1000}}
+\end{table}
+
+\subsection{Deuxième implémentation : taskgroup}
+
+On peut faire mieux en créant un thread master qui crée des tâches et les autres threads qui les exécutent. On peut aussi faire mieux en utilisant \texttt{rand\_r} pour éviter les conflits d'accès à la fonction \texttt{rand}. Voici ce-dessous l'implémentation d'une telle fonction ((voir le fichier \texttt{CODE/Pi\_MT/pi\_parallel\_2.c})). On ajoute simplement une directive \texttt{single} pour que seul le thread master crée les tâches, et on adapte le calcul du nombre de tâches et du nombres de trials par tâche.
+
+\begin{lstlisting}[language=C]
+#include <stdio.h>
+#include <stdlib.h>
+#include <math.h>
+#include <inttypes.h>
+#include <omp.h>
+
+int main(int argc, char** argv)
+{
+
+  int n_threads = atoi(argv[1]);
+
+  omp_set_num_threads(n_threads);
+
+  uint64_t n_test = 10E8;
+  uint64_t count = 0;
+  double pi = 0.;
+  uint64_t N_TASKS_PER_THREAD = 1000;
+  uint64_t N_TOTAL_TASKS = (uint64_t)n_threads * N_TASKS_PER_THREAD;
+  uint64_t N_TRIALS_PER_TASK = n_test / N_TOTAL_TASKS; // Le master crée N_TOTAL_TASKS tasks, ensuite elles sont exécutées par tous les threads de l'équipe.
+
+  srand(2020);
+  #pragma omp parallel
+  {
+    #pragma omp single
+    for (uint64_t i = 0; i < N_TOTAL_TASKS; ++i)
+    {
+        #pragma omp task shared(count, N_TRIALS_PER_TASK)
+        {
+        uint64_t local_count = 0;
+        unsigned int seed = 2020;
+        double x = 0., y = 0.; // Ici les variables sont locales contrairement au code séquentiel
+
+        for (uint64_t j = 0; j < N_TRIALS_PER_TASK; ++j)
+        {
+          x = rand_r(&seed) / (double)RAND_MAX;
+          y = rand_r(&seed) / (double)RAND_MAX;
+
+            local_count += (((x * x) + (y * y)) <= 1);
+        }
+
+        #pragma omp atomic
+        count += local_count;
+        }
+    }
+  }
+
+  fprintf(stdout, "%ld of %ld throws are in the circle !\n", count, n_test);
+  pi = (count * 4) / (double)n_test;
+  fprintf(stdout, "Pi ~= %lf\n", pi);
+
+  return 0;
+}
+\end{lstlisting}
+
+Les outputs de cette implémentation sont dans le fichier \texttt{output\_q1\_3.txt}. Voici un tableau regroupant les temps d'exécution pour différentes valeurs de \texttt{n\_threads} toujours avec \texttt{n\_test = 10E8} et \texttt{N\_TASKS\_PER\_THREAD = 1000} :
+
+\begin{table}[ht]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|c|c|c|c|}
+\hline
+\textbf{Threads} & \textbf{Throws in circle} & \textbf{$\pi$ estimé} & \textbf{Temps réel (s)} \\ \hline
+1  & 785110000 & 3.140440 & 12.182 \\ \hline
+2  & 785308000 & 3.141232 & 5.523 \\ \hline
+4  & 785308000 & 3.141232 & 2.793 \\ \hline
+8  & 785576000 & 3.142304 & 1.567 \\ \hline
+16 & 785456000 & 3.141824 & 0.952 \\ \hline
+\end{tabular}
+\caption{Résultats d'exécution selon le nombre de threads pour la deuxième implémentation avec \texttt{n\_test = 10E8} et \texttt{N\_TASKS\_PER\_THREAD = 1000}}
+\label{tab:resultats_q3}
+\end{table}
+
+On n'observe pas de gain de temps d'exécution.
+
+\chapter{Sparse Matrix Vector kernel (SpMV)}
+
+\section{Question 2}
+
+Voici l'implémentation séquentielle et naïve de la multiplication matricielle. Pour l'exécuter, il faut se placer dans le répertoire \texttt{CODE/SpMV} et \texttt{make} puis exécuter le \texttt{spmv.exe}.
+
+\begin{lstlisting}[language=C]
+void mult_CSR(CSRMatrix_t* A, double const* x, double* y)
+{
+  int nrows = A->m_nrows;
+  double* values = A->m_values;
+  uint64_t* cols = A->m_ja;
+  uint64_t* kcol = A->m_ia;
+
+  for (int i = 0; i < nrows; ++i)
+  {
+    double sum = 0.0;
+    uint64_t start = kcol[i];
+    uint64_t end = kcol[i + 1];
+
+    for (uint64_t k = start; k < end; ++k)
+    {
+      sum += values[k] * x[cols[k]];
+    }
+    y[i] = sum;
+  }
+}
+\end{lstlisting}
+
+Les résultats sont dans le fichier \texttt{output\_q2.txt}. J'ai pris une taille de matrice qui prenne un temps assez grand pour être significatif et pour le comparer au temps en parallèle, mais qui ne crash pas ma machine avec un segfault. Voici le temps d'exécution moyen sur 5 itérations.
+
+\begin{table}[ht]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|c|c|c|}
+\hline
+\textbf{Temps réel moyen (s)} & \textbf{MFlops moyen} & \textbf{AvgTime moyen (s)} \\ \hline
+4.487 & 1783.74 & 0.0897 \\ \hline
+\end{tabular}
+\caption{Résultats moyens séquentiels pour \texttt{NX = 4000}, \texttt{NY = 4000}, \texttt{NTest = 50} (moyenne sur 5 exécutions)}
+\end{table}
+
+\section{Question 3}
+
+Pour accélérer cette opération, on peut utiliser le parallélisme. Voir le fichier \texttt{CSRMatrix\_parallel.c} à copier-coller dans le répertoire \texttt{CODE/SpMV} pour l'exécuter. Ensuite, il faut faire \texttt{make} puis exécuter le \texttt{spmv.exe}.
+
+Dans cette version parallèle, on reprend le principe utilisé pour le calcul de $\pi$ : on fixe un nombre de tâches à créer par thread (\texttt{N\_TASKS\_PER\_THREAD}) et on en déduit un nombre total de tâches \texttt{N\_TOTAL\_TASKS}. On découpe ensuite l'ensemble des lignes de la matrice en blocs contigus de taille \texttt{rows\_per\_task = nrows / N\_TOTAL\_TASKS}, chaque bloc étant traité par une tâche. Le bloc $t$ traite les lignes d'indice \texttt{[i0, i1)} avec \texttt{i0 = t * rows\_per\_task}. La dernière tâche est ajustée pour aller jusqu'à la dernière ligne si besoin.
+
+A l'intérieur de chaque tâche, on retrouve exactement le même calcul que dans la version séquentielle : pour chaque ligne, on parcourt les éléments non nuls (structure CSR via \texttt{rowptr}, \texttt{cols} et \texttt{values}) et on accumule le produit scalaire \texttt{values[k] * x[cols[k]]} dans \texttt{sum} avant de l'écrire dans \texttt{y[i]}.
+
+\begin{lstlisting}[language=C]
+void mult_CSR_tasks(CSRMatrix_t* A, const double* x, double* y)
+{
+  int nrows = A->m_nrows;
+  double* values = A->m_values;
+  uint64_t* cols = A->m_ja;
+  uint64_t* rowptr = A->m_ia;
+  int n_threads = omp_get_max_threads();
+  int N_TASKS_PER_THREAD = 1000;
+  int N_TOTAL_TASKS = n_threads * N_TASKS_PER_THREAD;
+  int rows_per_task = nrows / N_TOTAL_TASKS;
+
+  #pragma omp parallel default(none) shared(A, x, y, nrows, values, cols, rowptr, n_threads, N_TASKS_PER_THREAD, N_TOTAL_TASKS, rows_per_task)
+  {
+    #pragma omp single
+    {
+      #pragma omp taskgroup
+      {
+        for (int t = 0; t < N_TOTAL_TASKS; ++t)
+        {
+          int i0 = t * rows_per_task;
+          if (i0 >= nrows)
+          {
+            break;  // plus de lignes à traiter
+          }
+
+          int i1 = i0 + rows_per_task;
+          if (t == N_TOTAL_TASKS - 1 || i1 > nrows)
+          {
+            i1 = nrows;  // la dernière tâche va jusqu'à la dernière ligne
+          }
+
+          #pragma omp task firstprivate(i0,i1) shared(values, cols, rowptr, x, y)
+          {
+            for (int i = i0; i < i1; ++i)
+            {
+              double sum = 0.0;
+
+              for (uint64_t k = rowptr[i]; k < rowptr[i+1]; ++k)
+              {
+                sum += values[k] * x[cols[k]];
+              }
+
+              y[i] = sum;
+            }
+          }
+        }
+      }
+    }
+  }
+}
+\end{lstlisting}
+
+Les résultats de cette version parallèle pour \texttt{NX = 4000}, \texttt{NY = 4000} et \texttt{NTest = 50} en faisant varier le nombre de threads sont résumés dans le tableau suivant :
+
+\begin{table}[ht]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|c|c|c|c|}
+\hline
+\textbf{Threads} & \textbf{Temps réel (s)} & \textbf{MFlops} & \textbf{AvgTime (s)} \\ \hline
+1  & 4.111047 & 1945.59 & 0.082221 \\ \hline
+2  & 2.936012 & 2724.24 & 0.058720 \\ \hline
+4  & 2.575963 & 3105.01 & 0.051519 \\ \hline
+8  & 1.780711 & 4491.69 & 0.035614 \\ \hline
+16 & 2.017829 & 3963.86 & 0.040357 \\ \hline
+\end{tabular}
+\caption{Résultats d'exécution de la version parallèle SpMV selon le nombre de threads pour \texttt{NX = 4000}, \texttt{NY = 4000}, \texttt{NTest = 50}}
+\end{table}
+
+On observe une même vitesse pour 1 thread que la version séquentielle, et une vitesse d'exécution qui s'améliore jusqu'à 8 threads. En revanche, à partir de 16 threads, le temps d'exécution augmente. En effet, il y a un coût de synchronisation entre les threads qui devient plus important que le gain de parallélisation à partir d'un certain nombre de threads. Mais comme je ne peux pas augmenter la quantité de travail sans faire crasher ma machine, je ne peux pas observer une amélioration du temps d'exécution à partir de 16 threads en augmentant la quantité de travail.
+
+\section{Question 4}
+
+Cela équilibre le travail entre les threads, car le nombre d'éléments non nuls par ligne peut varier, et donc cela évite que des threads attendent que d'autres threads surchagés finissent, si l'on avait implémenté cela en bêtement divisant le travail équitablement.
+
+
+\end{document}

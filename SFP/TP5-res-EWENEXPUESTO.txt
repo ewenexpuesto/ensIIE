@@ -1,0 +1,270 @@
+1)
+
+2)
+
+J'ai déjà le ACL activé, peut-être que j'ai l'ai activé lors d'un TP précédent.
+
+3)
+
+[Q3.1]
+
+[root@localhost clnt]# mkdir dir5
+[root@localhost clnt]# chmod 777 dir5
+[root@localhost clnt]# ls -ld dir5
+drwxrwxrwx. 2 root root 4096 Apr  6 17:34 dir5
+
+Création d'autres utilisateurs : 
+
+[root@localhost clnt]# adduser user1
+[root@localhost clnt]# adduser user2
+[root@localhost clnt]# users
+root root root root
+
+Je deviens user1 dans un autre terminal :
+
+[root@localhost clnt]# su - user1
+[user1@localhost ~]$ whoami
+user1
+
+[Q3.2]
+
+Dans un autre terminal encore :
+
+[root@localhost ~]# su - user2
+[user2@localhost ~]$ whoami
+user2
+
+[Q3.3]
+
+[user1@localhost ~]$ whoami
+user1
+[user1@localhost ~]$ cd /mnt/clnt/
+[user1@localhost clnt]$ ls
+1     dir5     file_2  file_5  file_8      fom0
+2     DoM      file2   file5   file8       Mirror
+dir1  file0    file_3  file_6  file_9      pfl1
+dir2  file_1   file3   file6   file9       WD1
+dir3  file1    file_4  file_7  file_pool1  WD2
+dir4  file_10  file4   file7   file_pool2
+[user1@localhost clnt]$ cd dir5
+[user1@localhost dir5]$ umask
+0002
+[user1@localhost dir5]$ touch file1
+[user1@localhost dir5]$ ls
+file1
+[user1@localhost dir5]$ ls -l file1
+-rw-rw-r--. 1 user1 user1 0 Apr  6 17:42 file1
+
+[Q3.4]
+
+[root@localhost clnt]# umask 077
+[root@localhost clnt]# cd dir5
+[root@localhost dir5]# touch file2
+[root@localhost dir5]# ls -l file2
+-rw-------. 1 root root 0 Apr  6 17:46 file2
+
+[Q3.5]
+
+[root@localhost clnt]# mkdir dir6
+[root@localhost clnt]# ls -ld dir6
+drwx------. 2 root root 4096 Apr  6 17:47 dir6
+
+[Q3.6]
+
+Non, user2 ne peut pas chercher dans dir6 :
+
+[user2@localhost clnt]$ find dir6
+find: ‘dir6’: Permission denied
+
+[Q4.1]
+
+[root@localhost ~]# sudo mkdir -p /mnt/dev /mnt/mdt0 /mnt/ost0 /mnt/ost1 /mnt/ost2 /mnt/clnt
+[root@localhost ~]# dd if=/dev/zero of=/mnt/dev/mdt0 bs=1M count=510
+o of=/mnt/dev/ost1 bs=1M count=510
+dd if=/dev/zero of=/mnt/dev/ost2 bs=1M count=510
+510+0 records in
+510+0 records out
+534773760 bytes (535 MB, 510 MiB) copied, 5.82544 s, 91.8 MB/s
+[root@localhost ~]# dd if=/dev/zero of=/mnt/dev/ost0 bs=1M count=510
+510+0 records in
+510+0 records out
+534773760 bytes (535 MB, 510 MiB) copied, 7.54085 s, 70.9 MB/s
+[root@localhost ~]# dd if=/dev/zero of=/mnt/dev/ost1 bs=1M count=510
+510+0 records in
+510+0 records out
+534773760 bytes (535 MB, 510 MiB) copied, 6.03649 s, 88.6 MB/s
+[root@localhost ~]# dd if=/dev/zero of=/mnt/dev/ost2 bs=1M count=510
+510+0 records in
+510+0 records out
+534773760 bytes (535 MB, 510 MiB) copied, 1.31512 s, 407 MB/s
+[root@localhost ~]# losetup /dev/loop0 /mnt/dev/mdt0
+t1
+losetup /dev/loop3 /mnt/dev/ost2[root@localhost ~]# losetup /dev/loop1 /mnt/dev/ost0
+[root@localhost ~]# losetup /dev/loop2 /mnt/dev/ost1
+[root@localhost ~]# losetup /dev/loop3 /mnt/dev/ost2
+[root@localhost ~]# mkfs.lustre --fsname=lustre --mgs --mdt --mountfsoption="user_xattr,acl" /dev/loop0
+warning: /dev/loop0: for Lustre 2.4 and later, the target index must be specified with --index
+
+   Permanent disk data:
+Target:     lustre:MDT0000
+Index:      0
+Lustre FS:  lustre
+Mount type: ldiskfs
+Flags:      0x65
+              (MDT MGS first_time update )
+Persistent mount opts: user_xattr,acl,errors=remount-ro
+Parameters:
+
+checking for existing Lustre data: not found
+device size = 510MB
+formatting backing filesystem ldiskfs on /dev/loop0
+        target name   lustre:MDT0000
+        kilobytes     522240
+        options        -I 1024 -i 2560 -q -O dirdata,uninit_bg,^extents,dir_nlink,quota,project,huge_file,ea_inode,large_dir,^fast_commit,flex_bg -E lazy_journal_init="0",lazy_itable_init="0" -F
+mkfs_cmd = mke2fs -j -b 4096 -L lustre:MDT0000  -I 1024 -i 2560 -q -O dirdata,uninit_bg,^extents,dir_nlink,quota,project,huge_file,ea_inode,large_dir,^fast_commit,flex_bg -E lazy_journal_init="0",lazy_itable_init="0" -F /dev/loop0 522240k
+Writing CONFIGS/mountdata
+[root@localhost ~]# mount -t lustre /dev/loop0 /mnt/mdt0
+
+Et le reste est la même chose
+
+Maintenant vérifiions que ACL est activé :
+
+[root@localhost clnt]# ls -l file
+-rw-r--r--. 1 root root 0 Apr 20 19:35 file
+[root@localhost clnt]# setfacl -m u:bin:rw file
+[root@localhost clnt]# ls -l file
+-rw-rw-r--+ 1 root root 0 Apr 20 19:35 file
+
+[Q4.2] & [Q4.3]
+
+[root@localhost clnt]# mkdir dir2
+[root@localhost clnt]# setfacl -m u:bin:rwx dir2
+[root@localhost clnt]# ls -ld dir2
+drwxrwxr-x+ 2 root root 6 Apr 21 06:34 dir2
+
+
+[Q4.4]
+
+On donne accès à user2 :
+
+[root@localhost clnt]# setfacl -m u:user2:r dir2
+[root@localhost clnt]# getfacl dir2
+# file: dir2
+# owner: root
+# group: root
+user::rwx
+user:bin:rwx
+user:user2:r--
+group::r-x
+mask::rwx
+other::r-x
+
+[root@localhost clnt]# getfacl -c dir2
+user::rwx
+user:bin:rwx
+user:user2:r--
+group::r-x
+mask::rwx
+other::r-x
+
+[Q4.5]
+
+[user2@localhost clnt]$ touch dir2/file
+touch: cannot touch 'dir2/file': Permission denied
+[user2@localhost clnt]$ ls -l dir2
+ls: cannot access 'dir2/file': Permission denied
+total 0
+
+Cela ne fonctionne pas car user2 a juste les droits de lecture.
+
+[Q4.6] & [Q4.7]
+
+[user2@localhost clnt]$ setfacl -m u:user2:rwx dir2
+[user2@localhost clnt]$ getfacl dir2
+# file: dir2
+# owner: root
+# group: root
+user::rwx
+user:bin:rwx
+user:user2:rwx
+group::r-x
+mask::rwx
+other::r-x
+
+[Q4.8]
+
+[root@localhost clnt]# mkdir -p dir3/dir4-user1 dir3/dir5-user2 dir3/di
+r6-all
+[root@localhost clnt]# setfacl -m u::rwx,u:user1:rx,u:user2:rx,g::---,o::--- dir3
+[root@localhost clnt]# chown user1 dir3/dir4-user1
+[root@localhost clnt]# setfacl -m u::rwx,u:user2:rx,g::---,o::--- dir3/dir4-user1
+[root@localhost clnt]# chown user2 dir3/dir5-user2
+[root@localhost clnt]# setfacl -m u::rwx,u:bin:x,g::---,o::--- dir3/dir5-user2
+[root@localhost clnt]# chown bin dir3/dir6-all
+[root@localhost clnt]# setfacl -m u::rwx,g::rwx,o::--x,u:user1:---,u:user2:--- dir3/dir6-all
+[root@localhost clnt]# id ; ls -ld dir3/*
+uid=0(root) gid=0(root) groups=0(root) context=unconfined_u:unconfined_r:unconfined_t:s0-s0:c0.c1023
+drwxr-x---+ 2 user1 root 6 Apr 21 06:53 dir3/dir4-user1
+drwx--x---+ 2 user2 root 6 Apr 21 06:53 dir3/dir5-user2
+drwxrwx--x+ 2 bin   root 6 Apr 21 06:53 dir3/dir6-all
+[root@localhost clnt]# getfacl dir3 dir3/*
+# file: dir3
+# owner: root
+# group: root
+user::rwx
+user:user1:r-x
+user:user2:r-x
+group::---
+mask::r-x
+other::---
+
+# file: dir3/dir4-user1
+# owner: user1
+# group: root
+user::rwx
+user:user2:r-x
+group::---
+mask::r-x
+other::---
+
+# file: dir3/dir5-user2
+# owner: user2
+# group: root
+user::rwx
+user:bin:--x
+group::---
+mask::--x
+other::---
+
+# file: dir3/dir6-all
+# owner: bin
+# group: root
+user::rwx
+user:user1:---
+user:user2:---
+group::rwx
+mask::rwx
+other::--x
+
+[Q4.9]
+
+Par exemple :
+
+[root@localhost clnt]# setfacl -m u::rwx,u:user1:rw,u:user2:rwx,g::---,o::--- dir4
+[root@localhost clnt]# setfacl -d -m u::rwx,u:user1:rw,u:user2:rwx,g::---,o::--- dir4
+[root@localhost clnt]# getfacl dir4
+# file: dir4
+# owner: root
+# group: root
+user::rwx
+user:user1:rw-
+user:user2:rwx
+group::---
+mask::rwx
+other::---
+default:user::rwx
+default:user:user1:rw-
+default:user:user2:rwx
+default:group::---
+default:mask::rwx
+default:other::---

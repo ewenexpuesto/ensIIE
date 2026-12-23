@@ -1,0 +1,30 @@
+http://localhost:9999/MyServer/hello GET TEXT_PLAIN
+hello output as plain text : 
+
+---------------------------------------------------
+http://localhost:9999/MyServer/hello GET TEXT_HTML
+hello output as html       : <html><body></body></html>
+---------------------------------------------------
+http://localhost:9999/MyServer/hello/USERNAME GET TEXT_PLAIN
+hello/chantal output       : : taconet
+
+---------------------------------------------------
+http://localhost:9999/MyServer/hello/replace?newmsg=bonjour GET TEXT_PLAIN
+hello/replace output       : bonjour
+
+---------------------------------------------------
+http://localhost:9999/MyServer/hello GET TEXT_PLAIN
+hello output as plain text : bonjour
+
+---------------------------------------------------
+http://localhost:9999/MyServer/hello/replace PUT coucou TEXT_PLAIN
+---------------------------------------------------
+http://localhost:9999/MyServer/hello GET TEXT_PLAIN
+hello output as plain text : coucou
+
+---------------------------------------------------
+http://localhost:9999/MyServer/hello DELETE TEXT_PLAIN
+---------------------------------------------------
+http://localhost:9999/MyServer/hello GET TEXT_PLAIN
+hello output as plain text : 
+

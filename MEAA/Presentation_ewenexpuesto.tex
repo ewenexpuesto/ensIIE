@@ -1,0 +1,129 @@
+\documentclass[10pt]{beamer}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[french]{babel}
+\usepackage{amsmath, amssymb}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+
+\usetheme{Madrid}
+\usecolortheme{default}
+
+\title{Le problème de l'alignement}
+\author{Ewen Expuesto}
+
+\begin{document}
+
+\begin{frame}
+	\titlepage
+\end{frame}
+
+%=====================================================
+\section{Origine de l'article et contexte}
+%=====================================================
+
+\begin{frame}{Contexte}
+	\begin{itemize}
+		\item Anthropic, 2025 : un agent prêt à faire du chantage pour rester activé.
+		\item Modèles de langage (ChatGPT...) pouvant être détournés pour réaliser des cyberattaques.
+		\item Aide potentielle à la fabrication d'armes ou à des campagnes de phishing et de désinformation.
+	\end{itemize}
+\end{frame}
+
+\begin{frame}{Solution : apprentissage par renforcement à partir de préférences humaines}
+	\begin{itemize}
+		\item L'apprentissage par renforcement champion du jeu de Go.
+		\item Mais : dans le réel, la récompense est rarement explicite et difficile à coder.
+		\item Risque de comportements non désirés si l'agent optimise une fonction mal spécifiée.
+		\item Idée centrale de l'article : apprendre la récompense à partir de préférences humaines sur des clips vidéo.
+	\end{itemize}
+\end{frame}
+
+\begin{frame}{Apprentissage par renforcement}
+	\begin{itemize}
+		\item L'apprentissage par renforcement modélise un processus de décision markovien : $(S,A,P(s'\vert s,a),R(s, a))$ avec $P(s_{t+1}\vert s_t,a_t,s_{t-1},a_{t-1},...)=P(s_{t+1}\vert s_t,a_t)$.
+		\item But : établir une politique $\pi(a\mid s)$ qui est le "cerveau" de l'agent en maximisant l'espérance de la récompense cumulée $\sum_{k=0}^\infty R(s_{t+k}, a_{t+k})$.
+		\item Dilemme exploration / exploitation :
+			\begin{itemize}
+				\item exploiter : rejouer les actions connues comme bonnes.
+				\item explorer : essayer des actions nouvelles,.
+			\end{itemize}
+	\end{itemize}
+\end{frame}
+
+%=====================================================
+\section{Objectif et méthodologie}
+%=====================================================
+
+\begin{frame}{Objectif de l'article}
+	\begin{itemize}
+		\item Entrainer des agents avec l'apprentissage profond à partir de préférences humaines dans des environnements complexes donc sans fonction de récompense explicite.
+		\item Contraintes fortes :
+			\begin{itemize}
+				\item peu d'interactions humaines (temps d'annotation limité) ;
+				\item annotateurs non experts ;
+				\item environnements riches (Atari, robots MuJoCo).
+			\end{itemize}
+	\end{itemize}
+\end{frame}
+
+\begin{frame}{Comment ça marche ?}
+	\begin{enumerate}
+		\item L'agent génère des trajectoires $\tau = (s_0,a_0,r_0, s_1, a_1,r_1,\dots)$ dans l'environnement.
+		\item Des annotateurs comparent de courts couples de clips $(\sigma^1,\sigma^2)$ et choisissent le meilleur.
+		\item Modèle de récompense : un réseau de neurones apprend à prédire une somme de récompenses $R$ tel que $R_\psi(\sigma^1)>R_\psi(\sigma^2)$ si les humains préfèrent $\sigma^1$ à $\sigma^2$. On minimise la fonction de perte d'entropie croisée sur les choix humains $-\lambda( y \log P(\sigma^1 \succ \sigma^2) + (1-y)\log(1-P(\sigma^1 \succ \sigma^2)))$ ce qui revient à maximiser la vraisemblance de la fonction de probabilité logistique $P(\sigma^1 \succ \sigma^2)=\frac{exp(R_\psi(\sigma^1))}{exp(R_\psi(\sigma^1)) + exp(R_\psi(\sigma^2))}$.
+		\item Optimisation de la politique : l'agent interagit avec l'environnement selon une politique $\pi_\theta$ et un algorithme d'apprentissage par renforcement maximise la récompense prédite $R_\psi$.
+	\end{enumerate}
+	\medskip
+	Deux boucles en parallèle :
+		\begin{itemize}
+			\item Apprentissage supervisé : ajuster $\psi$ pour que le modèle de récompense $R_\psi$ colle aux préférences humaines.
+			\item Apprentissage par renforcement : ajuster $\theta$ pour apprendre une politique $\pi_\theta$ qui maximise la somme des récompenses prédites par $R_\psi$.
+		\end{itemize}
+\end{frame}
+
+%=====================================================
+\section{Résultats, réussites et limites}
+%=====================================================
+
+\begin{frame}{Résultats}
+	\begin{itemize}
+		\item MuJoCo
+			\begin{itemize}
+				\item environ 700 comparaisons humaines suffisent pour atteindre presque le score d'un agent entrainé par du RL classique.
+			\end{itemize}
+		\item Atari
+			\begin{itemize}
+				\item environ 5\,500 comparaisons pour près de 50 millions de pas de temps ;
+				\item scores compétitifs avec des agents RL classiques dans plusieurs jeux.
+			\end{itemize}
+		\item Apprentissage d'un backflip sur MuJoCo avec environ une heure de supervision humaine.
+	\end{itemize}
+\end{frame}
+
+\begin{frame}{Limites}
+	\begin{itemize}
+		\item Dépendance forte à la cohérence et aux biais des annotateurs humains
+		\item Coût computationnel important
+		\item Manque de généralisation : chaque nouvelle tâche nécessite un nouvel effort d'annotation
+	\end{itemize}
+\end{frame}
+
+%=====================================================
+\section{Ouverture et impact}
+%=====================================================
+
+\begin{frame}{Conclusion}
+	\begin{itemize}
+		\item L'article montre qu'on peut entrainer des agents complexes à partir de peu de feedback humain
+		\item Il ouvre la voie à des méthodes modernes d'alignement
+		\item Mais il met aussi en lumière les défis : biais humains, coûts, risques de non alignement à grande échelle
+		\item Enjeux scientifiques, industriels et sociétaux majeurs pour les prochaines années
+	\end{itemize}
+\end{frame}
+
+\end{document}
+

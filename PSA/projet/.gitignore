@@ -1,0 +1,8 @@
+.venv/
+cpp_package.egg-info
+.gitlab-ci *
+*.bak
+**/__pycache__
+**/*.o
+*grid_*.vtr
+*0_*.json

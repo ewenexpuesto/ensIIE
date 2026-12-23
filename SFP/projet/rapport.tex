@@ -1,0 +1,362 @@
+\documentclass[11pt,a4paper,oneside]{scrreprt}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[french]{babel}
+\usepackage[a4paper,top=2.5cm,bottom=2.5cm,left=3cm,right=3cm,marginparwidth=1.75cm]{geometry}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{tabularx,ragged2e}
+\usepackage[colorlinks=true, allcolors=blue]{hyperref}
+\usepackage{longtable}
+\usepackage{caption}
+\usepackage{fancyvrb}
+\usepackage{float}
+
+\newcommand{\subsubsubsection}[1]{\subsubsection{#1}}
+
+\setcounter{secnumdepth}{-1}
+\setcounter{tocdepth}{-1}
+
+\begin{document}
+\begin{titlepage}
+    \centering
+    \vspace*{\fill}
+    {\Huge Projet : conception d'un cluster Lustre\par}
+    \vspace{1.5cm}
+    {\Large Ewen Expuesto\par}
+    \vspace*{\fill}
+\end{titlepage}
+
+\section{1. Schéma d'architecture du Cluster Lustre}
+
+Le cluster est divisé en deux systèmes de fichiers indépendants LustreR et LustreE, gérés par un MGS commun.
+
+Note : les données sont prélevés des liens en bleu.
+
+\subsection{1.a Description des noeuds}
+
+Note sur les sources : les fiches techniques officielles Seagate pour les produits JBOD Exos E 4U106 et 2U24 retournent des erreurs 404 au moment de la rédaction de ce document. Les valeurs de débit et de capacité utilisées ci-après sont donc des approximations prudentes basées sur des produits de gamme équivalente comme \href{https://www.seagate.com/fr/fr/products/enterprise-drives/exos/}{Seagate Exos}, volontairement majorées afin de garantir le respect des exigences, le budget étant illimité.
+
+Tous les noeuds utilisent les serveurs HPe Proliant DL380. Chaque serveur est équipé de cartes d'extension SAS 3 de 4 ports pour la connexion aux JBODs. Avec un budget infini, nous privilégions la performance :
+
+\begin{itemize}
+    \item Noeud de management : 1 serveur DL380 dédié, relié uniquement au réseau Ethernet d'administration.
+    \item Noeud MGS : 1 serveur DL380 connecté à 1 JBOD 2U24 peuplé de SSD 2 To pour héberger la MGT.
+    \item Noeuds MDS/MDT :
+    \begin{itemize}
+        \item Pour LustreR : 1 serveur DL380 connecté à 1 JBOD 2U24 peuplé de SSD 2 To. Le SSD est imposé par les opérations de métadonnées (création de fichiers, listings) qui sont très sensibles à la latence.
+        \item Pour LustreE : 1 serveur DL380 connecté à 1 JBOD 2U24 (SSD 2 To), pour les mêmes raisons.
+    \end{itemize}
+    \item Noeuds OSS/OST LustreR : 10 serveurs. Chaque serveur gère 1 JBOD 4U106 rempli de 106 disques HDD Seagate Exos M de 18 To (cette valeur dépend du modèle).
+    Justification capacité : Avec 106 disques par JBOD, nous configurons 10 grappes RAID 5 de 9+1 (9 données, 1 parité), laissant 6 disques en spare. 
+    \[
+        \text{Capacité utile par JBOD} = 10 \times 9 \times 18\,\text{To} 
+        = 1{,}62\,\text{Po}
+    \]
+    \[
+        \text{Capacité totale LustreR} = 10 \times 1{,}62\,\text{Po} 
+        = \mathbf{16{,}2\,\text{Po}} \gg 10\,\text{Po} \checkmark
+    \]
+    Justification débit : un HDD de cette gamme délivre $\approx 250$\,Mo/s. Le débit global agrégé pour 100 grappes actives est de :
+    \[
+        \text{Débit total LustreR} = 100 \times 9 \times 250\,\text{Mo/s} 
+        \approx \mathbf{225\,\text{Go/s}} > 200\,\text{Go/s} \checkmark
+    \]
+    \item Noeuds OSS/OST LustreE : 14 serveurs. Chaque serveur gère 2 JBODs 2U24 remplis de 24 disques SSD 2 To chacun (soit 48 SSD par serveur).
+    Justification débit : un SSD SAS entreprise délivre $\approx 1$\,Go/s.
+    \[
+        \text{Débit total LustreE} = 112\,\text{grappes} \times 5 \times 1\,\text{Go/s} 
+        = \mathbf{560\,\text{Go/s}} > 300\,\text{Go/s} \checkmark
+    \]
+    Justification capacité : avec un RAID 5 en groupes de $5+1$ (4 grappes par JBOD), on obtient 8 grappes par serveur OSS :
+    \[
+        \text{Capacité utile par serveur} = 8 \times 5 \times 2\,\text{To} 
+        = 80\,\text{To}
+    \]
+    \[
+        \text{Capacité totale LustreE} = 14 \times 80\,\text{To} 
+        = \mathbf{1{,}12\,\text{Po}} > 1\,\text{Po} \checkmark
+    \]
+\end{itemize}
+
+\subsection{1.b Description du stockage et de l'organisation du RAID 5}
+
+\begin{table}[H]
+\centering
+\begin{tabularx}{\textwidth}{|l|X|X|}
+\hline
+Item & LustreR & LustreE \\
+\hline
+Matériel & 4U106 : 106 HDD 18 To, 250 Mo/s & 2U24 : 24 SSD 2 To, 1 Go/s \\
+\hline
+RAID 5 & 10 grappes $\times$ (9+1) & 4 grappes $\times$ (5+1) \\
+\hline
+Grappes totales & 10 JBODs $\times$ 10 = 100 grappes & 28 JBODs $\times$ 4 = 112 grappes \\
+\hline
+Capacité utile & $100 \times 9 \times 18 = 16{,}2\,Po \gg 10\,Po$ \checkmark & $112 \times 5 \times 2 = 1{,}12\,Po > 1\,Po$ \checkmark \\
+\hline
+Débit & $100 \times 9 \times 250\,Mo/s = 225\,Go/s > 200\,Go/s$ \checkmark & $112 \times 5 \times 1\,Go/s = 560\,Go/s > 300\,Go/s$ \checkmark \\
+\hline
+\end{tabularx}
+\caption{Configurations LustreR et LustreE}
+\end{table}
+
+\subsection{1.c Description des connexions réseaux}
+
+L'architecture repose sur trois réseaux physiquement séparés. Les choix technologiques sont justifiés ci-après.
+
+\subsubsection*{InfiniBand, réseau données}
+
+Tous les noeuds (MGS, MDS, OSS, clients) disposent d'au moins une carte InfiniBand sauf le noeud de management qui n'est pas sur le chemin critique des données.
+
+Le nombre de cartes par serveur est dimensionné selon le débit requis :
+
+\begin{itemize}
+  \item OSS LustreR : 1 carte \href{https://www.infinibandta.org/infiniband-roadmap/}{InfiniBand} par serveur suffit.
+  \item OSS LustreE : 2 cartes InfiniBand par serveur pour couvrir le débit agrégé de 48 SSD par serveur.
+  \item MGS et MDS : 1 carte InfiniBand par serveur, le trafic de métadonnées
+  étant faible en volume.
+\end{itemize}
+
+Tous les noeuds sont interconnectés via un commutateur InfiniBand, garantissant une bande passante non bloquante.
+
+\subsubsection*{SAS 3 (12 Gb/s par lane), réseau stockage}
+
+Chaque lane \href{https://en.wikipedia.org/wiki/Serial_Attached_SCSI}{SAS 3} offre 12 Gb/s ($\approx 1,2\,\text{Go/s}$). Un connecteur SAS regroupe 4 lanes, soit $\approx 4,8\,\text{Go/s}$ par câble. Avec 106 disques HDD à 250 Mo/s, le débit crête d'un JBOD 4U106 est $106 \times 250\,\text{Mo/s} \approx 26\,\text{Go/s}$, ce qui nécessite plusieurs connexions SAS.
+
+Chaque serveur DL380 est équipé de 2 cartes d'extension SAS 3 de 4 ports (8 ports au total, soit $8 \times 4,8\,\text{Go/s} \approx 38\,\text{Go/s}$ de capacité maximale). Les JBODs sont connectés directement à leur serveur respectif : \begin{itemize} \item LustreR : 1 JBOD 4U106 par serveur, le serveur utilise 3 ports (3 câbles $\times$ 4,8 Go/s = 14,4 Go/s, suffisant pour 26 Go/s théorique), les 5 ports restants sont en réserve d'extension. \item LustreE : 2 JBODs 2U24 par serveur, le serveur utilise 4 ports (2 par JBOD), les 4 ports restants sont en réserve. \end{itemize}
+
+\subsubsection*{Ethernet, réseau administration}
+
+Justification du choix : le trafic d'administration est faible et ne justifie pas de l'InfiniBand.
+
+Ce réseau dédié et isolé relie : 
+\begin{itemize} 
+    \item les ports de tous les serveurs DL380 
+    \item les interfaces Ethernet de management des JBODs 
+    \item le noeud de management (SSH, supervision)
+\end{itemize}
+
+\section{2. Commandes de configuration du Cluster Lustre}
+
+\subsection{Formatage du MGT}
+
+\begin{verbatim}
+mkfs.lustre \
+  --mgs \
+  --reformat \
+  /dev/mapper/mgt
+\end{verbatim}
+
+\subsection{Formatage des MDTs}
+
+\begin{verbatim}
+mkfs.lustre \
+  --fsname=lustreR \
+  --mdt \
+  --index=0 \
+  --mgsnode=mgs@o2ib \
+  --mountfsoption="user_xattr,acl" \
+  /dev/mapper/mdtR0
+
+mkfs.lustre \
+  --fsname=lustreE \
+  --mdt \
+  --index=0 \
+  --mgsnode=mgs@o2ib \
+  --mountfsoption="user_xattr,acl" \
+  /dev/mapper/mdtE0
+\end{verbatim}
+
+\subsection{Formatage des OSTs LustreR}
+
+\begin{verbatim}
+SERVER_NUM=1
+for idx in $(seq $((($SERVER_NUM - 1) * 10)) $((($SERVER_NUM - 1) * 10 + 9))); do
+  mkfs.lustre \
+    --fsname=lustreR \
+    --ost \
+    --index=${idx} \
+    --mgsnode=mgs@o2ib \
+    /dev/mapper/ostR$(printf "%04d" ${idx})
+done
+\end{verbatim}
+
+\subsection{Formatage des OSTs LustreE}
+
+\begin{verbatim}
+SERVER_NUM=1
+for idx in $(seq $((($SERVER_NUM - 1) * 8)) $((($SERVER_NUM - 1) * 8 + 7))); do
+  mkfs.lustre \
+    --fsname=lustreE \
+    --ost \
+    --index=${idx} \
+    --mgsnode=mgs@o2ib \
+    /dev/mapper/ostE$(printf "%04d" ${idx})
+done
+\end{verbatim}
+
+\subsection{Configuration des pools OST}
+
+\begin{verbatim}
+lctl pool_new lustreR.POOL_HDD
+lctl pool_new lustreE.POOL_SSD
+
+for i in $(seq -f "%04g" 0 99); do
+  lctl pool_add lustreR.POOL_HDD lustreR-OST${i}
+done
+
+for i in $(seq -f "%04g" 0 111); do
+  lctl pool_add lustreE.POOL_SSD lustreE-OST${i}
+done
+
+lctl pool_list lustreR
+lctl pool_list lustreE
+\end{verbatim}
+
+\section{3. Commandes de démarrage du Cluster Lustre}
+
+\subsection{Démarrage du MGS}
+
+\begin{verbatim}
+mkdir -p /mnt/mgt
+mount -t lustre /dev/mapper/mgt /mnt/mgt
+\end{verbatim}
+
+\subsection{Démarrage des MDTs}
+
+\begin{verbatim}
+mkdir -p /mnt/mdtR0
+mount -t lustre /dev/mapper/mdtR0 /mnt/mdtR0
+
+mkdir -p /mnt/mdtE0
+mount -t lustre /dev/mapper/mdtE0 /mnt/mdtE0
+\end{verbatim}
+
+\subsection{Démarrage des OSTs LustreR et LustreE}
+
+\begin{verbatim}
+for idx in $(seq 0 9); do
+  mkdir -p /mnt/ostR$(printf "%04d" ${idx})
+  mount -t lustre /dev/mapper/ostR$(printf "%04d" ${idx}) \
+        /mnt/ostR$(printf "%04d" ${idx})
+done
+
+for idx in $(seq 0 111); do
+  mkdir -p /mnt/ostE$(printf "%04d" ${idx})
+  mount -t lustre /dev/mapper/ostE$(printf "%04d" ${idx}) \
+        /mnt/ostE$(printf "%04d" ${idx})
+done
+\end{verbatim}
+
+\section{4. Commande de montage de chaque système de fichiers}
+
+\begin{verbatim}
+mkdir -p /mnt/lustreR
+mount -t lustre mgs@o2ib:/lustreR /mnt/lustreR
+
+mkdir -p /mnt/lustreE
+mount -t lustre mgs@o2ib:/lustreE /mnt/lustreE
+\end{verbatim}
+
+\section{5. Descriptions des arborescences et des ACL mises en place}
+
+L'énoncé définit des communautés strictes. Les ACL POSIX sont activées via \texttt{--mountfsoption="user\_xattr,acl"}. Le striping par répertoire est configuré pour que tout fichier créé à l'intérieur hérite automatiquement de la politique de son répertoire parent.
+
+\subsection{Arborescence LustreR}
+
+LustreR héberge les données des groupes de recherche de l'Université de Paris-Saclay (\texttt{grpusr[00-03]}) et de la recherche académique externe (\texttt{grpusr[04-05]}).
+
+\begin{verbatim}
+/mnt/lustreR/
+├── ups/
+│   ├── grpusr00/
+│   ├── grpusr01/
+│   ├── grpusr02/
+│   └── grpusr03/
+└── externe/
+    ├── grpusr04/
+    └── grpusr05/
+\end{verbatim}
+
+\begin{verbatim}
+lfs setstripe -c 10 -S 4M /mnt/lustreR/ups
+lfs setstripe -c 10 -S 4M /mnt/lustreR/externe
+\end{verbatim}
+
+\subsubsection*{Définition des droits LustreR}
+
+La règle impose que la recherche UPS lise les fichiers des autres universités, mais l'inverse est interdit.
+
+\begin{verbatim}
+# 1. Configuration des groupes UPS (00 à 03)
+# Aucune lecture externe autorisée sur les données UPS.
+for i in {00..03}; do
+  mkdir -p /mnt/lustreR/ups/grpusr${i}
+  chown root:grpusr${i} /mnt/lustreR/ups/grpusr${i}
+  
+  # Le groupe a un accès total, les autres n'ont rien.
+  setfacl -m u::rwx,g::rwx,o::--- /mnt/lustreR/ups/grpusr${i}
+  setfacl -d -m u::rwx,g::rwx,o::--- /mnt/lustreR/ups/grpusr${i}
+done
+
+# 2. Configuration des groupes Académiques Externes (04 à 05)
+# Les données doivent être lisibles par l'UPS.
+for i in {04..05}; do
+  mkdir -p /mnt/lustreR/externe/grpusr${i}
+  chown root:grpusr${i} /mnt/lustreR/externe/grpusr${i}
+  
+  # Configuration de base : le propriétaire externe a tout, others rien
+  setfacl -m u::rwx,g::rwx,o::--- /mnt/lustreR/externe/grpusr${i}
+  setfacl -d -m u::rwx,g::rwx,o::--- /mnt/lustreR/externe/grpusr${i}
+  
+  # Ajout des droits en lecture/exécution pour chaque groupe UPS
+  for ups in {00..03}; do
+    setfacl -m g:grpusr${ups}:r-x /mnt/lustreR/externe/grpusr${i}
+    setfacl -d -m g:grpusr${ups}:r-x /mnt/lustreR/externe/grpusr${i}
+  done
+done
+\end{verbatim}
+
+\subsection{Arborescence LustreE}
+
+LustreE héberge les données des startups (\texttt{grpusr[06-09]}) et des PME (\texttt{grpusr[10-11]}). Les entreprises ne partagent rien (isolation stricte).
+
+\begin{verbatim}
+/mnt/lustreE/
+├── startups/
+│   ├── grpusr06/
+│   ├── ...
+│   └── grpusr09/
+└── pme/
+    ├── grpusr10/
+    └── grpusr11/
+\end{verbatim}
+
+\begin{verbatim}
+lfs setstripe -c 4 -S 1M /mnt/lustreE/startups
+lfs setstripe -c 4 -S 1M /mnt/lustreE/pme
+\end{verbatim}
+
+\subsubsection*{Définition des droits LustreE}
+
+\begin{verbatim}
+# Configuration des Startups (06 à 09) et PME (10 à 11)
+for i in {06..11}; do
+  if [ "$i" -le "09" ]; then
+    DIR="/mnt/lustreE/startups/grpusr${i}"
+  else
+    DIR="/mnt/lustreE/pme/grpusr${i}"
+  fi
+  
+  mkdir -p ${DIR}
+  chown root:grpusr${i} ${DIR}
+  
+  # Isolation totale : permissions pour le groupe uniquement.
+  setfacl -m u::rwx,g::rwx,o::--- ${DIR}
+  setfacl -d -m u::rwx,g::rwx,o::--- ${DIR}
+done
+\end{verbatim}
+
+\end{document}

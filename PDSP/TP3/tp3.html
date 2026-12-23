@@ -1,0 +1,187 @@
+<html><head>
+<meta http-equiv="content-type" content="text/html; charset=UTF-8"></head><body><div id="doc" class="markdown-body container-fluid"><h1 id="analyse-de-performance">Analyse de performance</h1><h2 id="prérequis">Prérequis</h2><p>Vous pouvez faire le TP sur les machines de l’école ou sur les vôtres.</p><p>Vous aurez dans ce cas besoin des dépendances suivantes, à installer au préalable sur votre machine les paquests suivants:</p><ul>
+<li>ViTE : <em>vite</em></li>
+<li>OpenMP : <em>libopenmpt-dev</em></li>
+<li>MPI : <em>libopenmpi-dev</em></li>
+<li>GCC : <em>gcc-12</em></li>
+<li>cmake : <em>cmake</em></li>
+<li>clang : <em>clang</em></li>
+<li>perf : <em>linux-tools</em></li>
+</ul><h2 id="1-installation-de-l’environnement-de-travail">1. Installation de l’environnement de travail</h2><p><strong>Si vous êtes sur vos machines</strong>, installez les paquets ci-dessus.<br>
+Une fois fait, récupérez sur votre machine les scripts <em>.sh</em> dans le répertoire <code>/pub/FISE_PDSP35/tp/tp3</code>.</p><p><strong>Si vous êtes sur les machines de l’école</strong>, ouvrez un terminal et déplacez vous dans <code>/pub/FISE_PDSP35/tp/tp3</code>.</p><p>Ces scripts servent à installer EZTrace et le format de trace OTF2 en local dans votre <code>$HOME</code>.<br>
+Lisez les scripts <code>*.sh</code>, notamment <em>install_all.sh</em>. Il permet de lancer les scripts d’installation d’EZTrace, opari2 et OTF2<br>
+dans un répertoire commun donné par la variable <code>WORKING_DIR</code>. Vous pouvez modifier le contenu de cette variable<br>
+pour installer les sources où vous le souhaitez dans votre <code>$HOME</code>.<br>
+A la fin des installations, les fichiers <code>eztrace_otf2.env</code>, <code>opari2.env</code> et <code>otf2.env</code> sont créés. Regardez leur contenu dans <code>$WORKING_DIR</code>.<br>
+A la fin du script <code>installAll.sh</code>, on source ces fichiers <code>.env</code> afin de mettre à jour les chemins vers les exécutables et<br>
+bibliothèques installées.</p><p>Commençons par installer ces dépendences.</p><ol>
+<li>
+<p>Lancez le script <code>ìnstall_all.sh</code> avec une valeur de <code>WORKING_DIR</code> de votre choix (vous pouvez laisser la valeur par défaut)</p>
+</li>
+<li>
+<p>EZTrace et la bibliothèque du format OTF2 ont normalement été installés.<br>
+Vérifiez que tout s’est bien passé en essayant la commande <code>eztrace_avail</code> qui liste les modules de traçage possibles pour EZTrace.<br>
+Vous devriez avoir ici, entre autres, omp et mpi.</p>
+<p>A chaque fois que c’est nécessaire, sourcez ces fichiers <code>.env</code> afin de pouvoir utiliser EZTrace et le format OTF2 à partir de n’importe quel répertoire.</p>
+</li>
+</ol><h2 id="2-speedup-plot">2. Speedup plot</h2><p>Une première étape en analyse de performance est d’évaluer la performance de base de l’application.<br>
+On va s’intéresser dans cette partie à générer un speedup plot à partir d’une application OpenMP simple.</p><ol>
+<li>
+<p>Copiez le contenu du répertoire <code>/pub/FISE_PDSP35/tp/tp3/code/mandelbrot/</code> dans votre répertoire de travail.</p>
+</li>
+<li>
+<p>Inspectez le contenu du répertoire <code>mandelbrot/</code>.<br>
+En mathématiques, l’ensemble de Mandelbrot est une fractale calculée à partir d’un ensemble des points<br>
+du plan complexe pour lesquels la suite de nombres complexes est définie par récurrence. On vous fournit<br>
+dans le fichier <code>mandelbrot/mandelbrot_seq.c</code> le code de calcul séquentiel.<br>
+Un makefile vous permet de générer<br>
+deux exécutables :</p>
+<ul>
+<li>un exécutable qui calcule l’ensemble de Mandelbrot sans affichage (<code>mandelbrot</code>) et</li>
+<li>un exécutable qui calcule et affiche l’ensemble de Mandelbrot concerné (<code>mandelbrot_gui</code>).</li>
+</ul>
+</li>
+</ol><p>Ces deux programmes prennent en paramètre un argument qui est le nombre d’itérations dans le calcul de<br>
+la fractale. Voici un exemple pour lancer l’exécutable graphique avec 10000 itérarions :<br>
+<code>$ ./mandelbrot_gui 10000</code></p><ol start="3">
+<li>
+<p>Examinez le code séquentiel.<br>
+Modifiez le fichier <code>mandelbrot/mandelbrot_par.c</code> en insérant une directive OpenMP <em>parallel for</em> et une seule clause <em>private</em> (concernant plusieurs variables),<br>
+pour obtenir une version parallèle. Testez votre programme avec la GUI pour vérifier que vos calculs sont corrects.</p>
+</li>
+<li>
+<p>Exécutez la version parallèle de l’application (sans GUI) en faisant varier le nombre de threads OpenMP<br>
+Créez un fichier <code>.data</code> qui contient :</p>
+<ul>
+<li>Première colonne : le nombre de threads</li>
+<li>Deuxième colonne : le temps d’exécution séquentiel</li>
+<li>Troisième colonne : le temps d’exécution parallèle</li>
+</ul>
+</li>
+</ol><p>Voici un exemple de fichier :</p><pre><code>#nbprocs tempseq tempspar
+1 4.5 4.5
+2 4.5 2.7
+4 4.5 1.2
+</code></pre><ol start="6">
+<li>
+<p>Ecrivez un script qui génère un plot de <em>speedup</em> (dans le langage de votre choix).<br>
+Voici un exemple de <a href=./SpeedUpMandelbrot-OpenMP.png target="_blank" rel="noopener">plot</a>.</p>
+</li>
+<li>
+<p><strong>Profiling</strong> Si vous êtes sur votre machine personnelle, utilisez le programme <code>perf</code> pour vérifier quelle fonction consomme le plus de temps.<br>
+Le résultat était-il prévisible?</p>
+</li>
+</ol><h2 id="3-performance-de-différentes-clauses-openmp">3. Performance de différentes clauses OpenMP</h2><p>Dans cet exercice, on veut calculer pi par intégration numérique sur la base que </nobr><span class="MJX_Assistive_MathML" role="presentation"><math xmlns="http://www.w3.org/1998/Math/MathML"><msubsup><mo>∫</mo><mn>0</mn><mi>1</mi></msubsup><mfrac><mn>4</mn><mrow><mn>1</mn><mo>+</mo><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac><mi>d</mi><mi>x</mi><mo>=</mo><mi>π</mi></math></span></span><script type="math/tex" id="MathJax-Element-5">\int_0^1\frac{4}{1+x^2}dx=\pi</script></span></p><p>Le code dans <code>/pub/FISE_PDSP35/tp/tp3/code/pi.c</code> contient un programme permettant de calculer la valeur de pi par la<br>
+méthode dite des rectangles, ou point milieu.\</p><p>On utilise donc </nobr><span class="MJX_Assistive_MathML" role="presentation"><math xmlns="http://www.w3.org/1998/Math/MathML"><mi>f</mi><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><mo>=</mo><mfrac><mn>4</mn><mrow><mo stretchy="false">(</mo><mn>1</mn><mo>+</mo><msup><mi>x</mi><mn>2</mn></msup><mo stretchy="false">)</mo></mrow></mfrac></math></span></span><script type="math/tex" id="MathJax-Element-2">f(x)=\frac{4}{(1+x^2)}</script></span> comme fonction à intégrer, N comme nombre de points, et </nobr><span class="MJX_Assistive_MathML" role="presentation"><math xmlns="http://www.w3.org/1998/Math/MathML"><mo stretchy="false">[</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo stretchy="false">]</mo></math></span></span><script type="math/tex" id="MathJax-Element-4">[0, 1]</script></span> comme intervalle d'intégration.</p><ol>
+<li>
+<p>Copier le fichier dans votre répertoire, et lisez son code attentivement.</p>
+</li>
+<li>
+<p>Ce code peut être parallélisé de trois façons différentes, c’est à dire avec différentes directives dans chaque version :</p>
+</li>
+</ol><ul>
+<li>Directive <em>parallel for</em> avec clause <em>reduction</em> (dans un programme <code>pi1.c</code>)</li>
+<li>Directive <em>parallel for</em> avec clause <em>schedule</em> + <em>omp atomic</em> (dans un programme <code>pi2.c</code>)</li>
+<li>Directive <em>parallel for</em> avec clause <em>schedule</em> + <em>omp critical</em> (dans un programme <code>pi3.c</code>)</li>
+</ul><p>Ecrivez les trois versions parallèles du programme dans trois programmes séparés.</p><ol start="3">
+<li>Analyser les performances de ces trois codes&nbsp;sur 2, 4 et 8 
+threads, par exemple en générant un speedup plot pour chacun d’entre 
+elle.<br>
+Vous pouvez aussi utiliser <em>perf</em>, ou des horloges comme vues en cours (il y en a déjà une dans le code de base).</li>
+</ol><p>Pour les versions les moins performantes, améliorer leur code (sans changer le type des directives OpenMP utilisées).<br>
+Vous devez obtenir des performances équivalentes pour les trois versions parallèles.</p><h2 id="4-tracer-l’exécution-d’un-programme-openmp">4. Tracer l’exécution d’un programme OpenMP</h2><p>Le but de cet exercice est de générer une trace d’exécution avec EZTrace, et de la visualiser avec Vite.<br>
+Reprenons le Mandelbrot parallèle précédent et traçons une de ses exécutions :</p><pre><code>  $ make clean
+  $ eztrace_cc gcc -fopenmp -o mandelbrot_par mandelbrot_par.c
+  $ eztrace -t openmp ./mandelbrot_par 10000
+  [...]
+  Stopping EZTrace... saving trace
+  $ vite mandelbrot_trace/eztrace_log.otf2
+</code></pre><p>Si vous êtes sur votre machine, vous pouvez compiler l’application avec <code>clang</code>. Cela utilisera une autre instrumentation d’OpenMP à travers un autre runtime.<br>
+Danc ce cas, vous pourrez utiliser le pluging <code>ompt</code> d’EZTrace :</p><pre><code>  $ make clean
+  $ clang -fopenmp -o mandelbrot_par mandelbrot_par.c
+  $ eztrace -t ompt ./mandelbrot_par 10000
+  [...]
+  Stopping EZTrace... saving trace
+  $ vite mandelbrot_trace/eztrace_log.otf2
+</code></pre><ol>
+<li>
+<p>Exécuter le programme parallèle précédent (enlevez les éventuelles clauses <em>schedule</em>), et constatez qu’il y a un problème d’équilibrage de charge entre les threads dans la visualisation avec Vite.<br>
+Résolvez ce problème en rajoutant une clause <em>schedule</em> et générez une nouvelle trace qui montre que la charge de travail est équilibrée entre les threads.</p>
+</li>
+<li>
+<p>Réitérez la mesure de performance précédente en faisant varier le 
+nombre de threads, and intégrez une mesure du temps d’exécution pour 
+réaliser un speedup plot.<br>
+Ce plot incluera deux lignes : la version parallélisée sans clause <em>schedule</em>, et la version parallèle optimisée de la question 1.</p>
+</li>
+<li>
+<p>Pour vous entraîner encore, tracez avec EZTrace et le plugin openmp 
+(ou ompt si vous avez clang) l’application dont le code est dans <code>/pub/FISE_PDSP35/tp/tp3/code/fft_openmp.c</code>.</p>
+</li>
+</ol><h2 id="5-tracer-l’exécution-d’un-programme-mpi">5. Tracer l’exécution d’un programme MPI</h2><ol>
+<li>
+<p>Récupérez le fichier <code>/pub/FISE_PDSP35/tp/tp3/code/mat_mul_mpi.c</code>.</p>
+</li>
+<li>
+<p>Compilez le programme avec <code>mpicc</code> et lancez le sur 4 rangs MPI : <code>mpirun -np 4 ./mat_mul_mpi</code>. Faites quelques tests de <em>weak scaling</em> (augmentez raisonnablement N),<br>
+et <em>strong scaling</em> pour N=1500 par exemple.</p>
+</li>
+<li>
+<p>Utilisez EZTrace pour générer une trace d’exécution du programme 
+contenant seulement la partie MPI. Pour cela, utilisez le module <code>mpi</code> d’EZTrace :</p>
+</li>
+</ol><p><code>mpirun -np 4 eztrace -t mpi ./mat_mul_mpi</code>.</p><p>Visualisez la trace obtenue avec Vite : <code>vite mat_mul_mpi_trace/eztrace_log.otf2</code>.<br>
+A priori, ce programe n’est pas ultra intéressant. Le thread maître 
+initialise les matrices, puis envoie les données à chaque rang qui 
+effectue le calcul sur des sous-blocs et renvoie les résultats au 
+maître.<br>
+Néanmoins, Vite nous permet de facilement visualiser ce process.</p><ol start="4">
+<li>Le programme <code>/pub/FISE_PDSP35/tp/tp3/code/stencil/stencil_mpi</code>
+ mixe MPI et OpenMP. Utilisez EZTrace pour générer une trace d’exécution
+ qui montre à la fois les communications MPI et les régions parallèles 
+MPI<br>
+en traçant comme avant mais cette fois avec les deux modules EZtrace openmp et mpi.</li>
+</ol><pre><code>$ eztrace_cc mpicc -o stencil_mpi stencil_mpi.c -fopenmp
+$ export OMP_NUM_THREADS=4 ; mpirun -np 4 eztrace -t "mpi openmp" ./stencil_mpi 1024
+$ vite stencil_mpi_trace/eztrace_log.otf2
+</code></pre><p>Essayez de comprendre la trace ainsi visualisée.</p><h2 id="6-si-vous-avez-terminé-">6. Si vous avez terminé :</h2><p>Dans ces exercices, on va prendre des programmes séquentiels, les paralléliser avec OpenMP puis analyser leur performance.</p><ol>
+<li>
+<p>Copiez le fichier <code>/pub/FISE_PDSP35/tp/tp3/code/dependance.c</code><br>
+Son code est constitué de deux boucles imbriquées.<br>
+* Après analyse du code, déterminer si les boucles sont des boucles 
+parallèles (i.e. pas de dépendance entre les itérations). Si on force la
+ parallélisation des boucles, que se passe-t-il ?<br>
+* Paralléliser le code en insérant le.s directive.s OpenMP appropriée.s. Deux approches sont possibles, soit avec la directive <em>flush</em>, soit en utilisant les tâches OpenMP.<br>
+<strong>Attention à la synchronisation des différents threads de façon à respecter les dépendances entre les itérations.</strong><br>
+Votre version parallèle n’est valide que si la valeur affichée de la variable norme est égale à 0.<br>
+* Réaliser l’analyse de performance de votre programme (speedup plot et traçage avec EZTrace)</p>
+</li>
+<li>
+<p>Copiez le fichier <code>/pub/FISE_PDSP35/tp/tp3/code/dependance.c</code><br>
+Son code est constitué de deux boucles imbriquées.<br>
+* Après analyse du code, déterminer si les boucles sont des boucles 
+parallèles (i.e. pas de dépendance entre les itérations). Si on force la
+ parallélisation des boucles, que se passe-t-il ?<br>
+* Paralléliser le code en insérant le.s directive.s OpenMP appropriée.s. Deux approches sont possibles, soit avec la directive <em>flush</em>, soit en utilisant les tâches OpenMP.<br>
+<strong>Attention à la synchronisation des différents threads de façon à respecter les dépendances entre les itérations.</strong><br>
+Votre version parallèle n’est valide que si la valeur affichée de la variable norme est égale à 0.<br>
+* Réaliser l’analyse de performance de votre programme (speedup plot et traçage avec EZTrace)</p>
+</li>
+<li>
+<p>Cet exercice concerne le code contenu dans le fichier <code>/pub/FISE_PDSP35/tp/tp3/code/prod_mat.c</code>.<br>
+Ce programme calcule le produit de matrices C = A × B<br>
+Dans cet exercice, vous allez modifier le code en insérant les directives OpenMP adaptées, et analyser les performances du code.</p>
+</li>
+</ol><ul>
+<li>Compléter le code en ajoutant l’initialisation des matrices et le produit des matrices a et b.</li>
+<li>Une fois que vous avez testé votre code, essayez de trouver combien 
+de directives vous aurez besoin, et où les mettre. Testez des versions 
+différentes du programme avec des clauses <em>schedule</em> différentes (STATIC, DYNAMIC, GUIDED). Faites également varier la taille des paquets.</li>
+<li>Testez votre programme et analysez les performances en faisant 
+varier le nombre de threads (speed-up plot et équilibrage de charge avec
+ une trace OTF2 et Vite).</li>
+</ul><ol start="4">
+<li>Vous pouvez aussi essayer de tracer des codes utilisés dans d’autres UE!</li>
+</ol><h2 id="crédits">Crédits</h2><ul>
+<li>François Trahay pour le développement d’EZTrace et de ses tutoriels!</li>
+</ul></div></body></html>

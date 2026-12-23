@@ -1,0 +1,51 @@
+				Lustre TP7
+				Setup Script
+
+0) At the end, send the script by email to jacques-charles.lafoucriere@cea.fr
+The script will be named TP7-YOURNAME-Lustre.sh
+
+The goal of the TP is to make a script which will create/start/stop a
+Lustre configuration
+
+The script will support 5 aguments:
+- format
+ create all devices and format them
+- start
+ start all lustre services
+- stop
+ stop all lustre service
+- test
+ run requested tests (see later)
+- clean
+ remove all devices
+
+Try to use shell variable for FS name, mgs nid
+
+The Lustre configuration will be the following:
+- 2 MDT, of 300MB each
+- 4 OST, of 400MB each
+- ACL support
+- default stripe size is 2 MB
+- default stripe count is all OST
+- dom stripe size is 4MB
+- POOLS:
+ full = OST[0-3]
+ even = OST0 OST2
+ odd = OST1 OST3
+
+File system is named ENSIIE and is mounted under /mnt/ensiie
+
+test command will:
+- display default stripe count and default stripe size
+- display pools list and pools configuration
+- create following files in /mnt/ensiie
+  (each file is fill with 32MB of zero, do a lfs getstripe on each file after filling file)
+ file1 (use FS defaults)
+ file2 PFL [0-4M] stripe 1, [4-10M] stripe 2, [10-EOF] stripe 4
+ file3 PFL [0-6M] stripe 2 pool even, [6-12M] stripe 2 pool odd, [12M-EOF] stripe 4 pool full
+ file4 PFL [0-4M] DoM, [4M-EOF] stripe 4
+- create a striped directory named sdir
+- create 2 files (file1 file2) in sdir and display
+ dir striping, file1 and file2 directory
+
+

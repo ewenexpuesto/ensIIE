@@ -1,0 +1,64 @@
+			Lustre TP6
+			ChangeLog
+
+0) Please create a file named TP6-res-YOURNAME.txt
+At the end, send this file by email to jacques-charles.lafoucriere@cea.fr
+
+Use it to put answers to questions like
+[QX.Y] ......
+ For all command give the command and the output
+
+
+1) Setup single Node Cluster
+- same as TP1
+
+2) Setup Lustre
+-  same as TP5
+ i.e. TP1 with acl option on MDT at mkfs step (MDT only)
+  --mountfsoption=user_xattr,acl
+
+3) Changelog
+
+cd /mnt/clnt
+- Activate Changelog
+lctl --device test-MDT0000 changelog_register
+
+[Q3.1] Give the return userid
+
+[Q3.2] Give the command to create a file file1 with stripe 2
+
+- Get file1 fid
+lfs path2fid file1
+
+[Q3.3] Give file1 fid
+
+- Read the changelog
+lfs changelog test-MDT0000
+
+[Q3.4] Give the result
+
+- Create a durectory dir1
+
+[Q3.5] from the changelog give the fid of dir1
+
+[Q3.6] Give the changelog line
+
+- Get last record
+lfs changelog test-MDT0000
+
+- Clean changelog
+lfs changelog_clear test-MDT0000 cl1 LAST_RECORD_NUMBER
+
+- Copy test to vm0
+pcocc scp /home/shared/lafoucrierejc/Students/Load vm0:/tmp/Load
+
+- Run test
+/tmp/Load.exe
+
+- Get Changelogs
+lfs changelog test-MDT0000
+
+[Q3.7] Give changelogs and explain what is doing Load from changelog records
+Give, obj dir/file named and fid
+
+

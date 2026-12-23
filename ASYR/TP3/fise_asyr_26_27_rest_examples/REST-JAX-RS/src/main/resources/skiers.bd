@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<skiers>
+    <skiers>
+        <skier>
+            <name>Jean Claude Killy</name>
+            <age>73</age>
+            <gender>Male</gender>
+            <nationalTeam>France</nationalTeam>
+            <achievements>
+                <achievement>3 Olympic Medals</achievement>
+                <achievement>7 World Championships</achievement>
+                <achievement>Chamonix</achievement>
+            </achievements>
+        </skier>
+        <skier>
+            <name>Marion Rolland</name>
+            <age>31</age>
+            <gender>Female</gender>
+            <nationalTeam>France</nationalTeam>
+            <achievements>
+                <achievement>1 World Championships</achievement>
+            </achievements>
+        </skier>
+    </skiers>
+</skiers>

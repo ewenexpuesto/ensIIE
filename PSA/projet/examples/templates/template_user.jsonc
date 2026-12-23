@@ -1,0 +1,60 @@
+// public user template
+{
+    "run_tag": "my_young",
+    "constants": {
+        "h_bar": 1.0,
+        "m": 1.0
+    },
+    "grid": {
+        "x_min": -10.0,
+        "x_max": 10.0,
+        "n_x": 101,
+        "y_min": -10.0,
+        "y_max": 10.0,
+        "n_y": 101
+    },
+    "time": {
+        "t_max": 10.0,
+        "dt_ftcs": 2.5e-05,
+        "dt_btcs": 0.0005,
+        "dt_ctcs": 0.005
+    },
+    "wave": {
+        // metadata
+        "type": "", // 2dho, young, quantum, other
+        /*
+        - 2dho:
+            - sets V to x^2+y^2
+        - young:
+            - something to be definied
+        - quantum
+        - other
+            - custom n choice
+        */
+        "path_to_pot_pickle_dump": "", // dump of python list of list of floats representing matrix of local potentials
+        "parameters": {
+            // ignored and set to 0 in case of type != other
+            "n": 0,
+            // ignored if n not set to 0:
+            "x0": 0.0,
+            "y0": -5.0,
+            "omega": 2.0,
+            "A": 0.15915494309189535,
+            "kx": 0.0,
+            "ky": 5.0
+        }
+    },
+    "run": {
+        "nb_it": 30 // 30,000
+    },
+    // subset of outputs
+    "query": [
+        "all"
+        // psi_real
+        // psi_imag
+        // psi_modulus
+        // V
+        // norm
+        // integral
+    ]
+}

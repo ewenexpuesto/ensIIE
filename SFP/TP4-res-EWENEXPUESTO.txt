@@ -1,0 +1,390 @@
+1)
+
+2)
+
+3)
+
+[Q3.1]
+
+On crée un fichier avec deux copies synchronisées : 
+
+[root@localhost clnt]# lfs mirror create -N -o 1 -N -o 2 Mirror/mir2
+[root@localhost clnt]# lfs getstripe mir2
+error: getstripe failed for mir2.
+[root@localhost clnt]# lfs getstripe Mirror/mir2
+Mirror/mir2
+  lcm_layout_gen:    2
+  lcm_mirror_count:  2
+  lcm_entry_count:   2
+    lcme_id:             65537
+    lcme_mirror_id:      1
+    lcme_flags:          init
+    lcme_extent.e_start: 0
+    lcme_extent.e_end:   EOF
+      lmm_stripe_count:  1
+      lmm_stripe_size:   1048576
+      lmm_pattern:       raid0
+      lmm_layout_gen:    0
+      lmm_stripe_offset: 1
+      lmm_objects:
+      - 0: { l_ost_idx: 1, l_fid: [0x280000401:0x5:0x0] }
+
+    lcme_id:             131074
+    lcme_mirror_id:      2
+    lcme_flags:          init
+    lcme_extent.e_start: 0
+    lcme_extent.e_end:   EOF
+      lmm_stripe_count:  1
+      lmm_stripe_size:   1048576
+      lmm_pattern:       raid0
+      lmm_layout_gen:    0
+      lmm_stripe_offset: 2
+      lmm_objects:
+      - 0: { l_ost_idx: 2, l_fid: [0x2c0000401:0x4:0x0] }
+
+Cela a bien fonctionné car il y a bien lcm_mirror_count : 2
+
+[Q3.2]
+
+Le fichier généré possède donc que les 2 composants (1 composant MDT et 1 composant OST) et ceci 2 fois pour les deux fichiers en miroir, soit en tout 4 composantes.
+
+[Q3.3]
+
+[root@localhost clnt]# dd if=/etc/services of=Mirror/mir2
+1352+1 records in
+1352+1 records out
+692252 bytes (692 kB, 676 KiB) copied, 0.00370826 s, 187 MB/s
+[root@localhost clnt]# lfs mirror split --mirror-id 2 -f Mirror/mir2_copy Mirror/mir2
+
+[Q3.4]
+
+La commande a bien fonctionné car il y a bien lcm_mirror_count : 2.
+
+[Q3.5]
+
+On ne peut plus sync ou split le miroir car on l'a déjà split
+
+[root@localhost clnt]# lfs getstripe Mirror/mir2
+Mirror/mir2
+  lcm_layout_gen:    4
+  lcm_mirror_count:  1
+  lcm_entry_count:   1
+    lcme_id:             65537
+    lcme_mirror_id:      1
+    lcme_flags:          init
+    lcme_extent.e_start: 0
+    lcme_extent.e_end:   EOF
+      lmm_stripe_count:  1
+      lmm_stripe_size:   1048576
+      lmm_pattern:       raid0
+      lmm_layout_gen:    0
+      lmm_stripe_offset: 1
+      lmm_objects:
+      - 0: { l_ost_idx: 1, l_fid: [0x280000401:0x5:0x0] }
+
+On voit ci-dessus qu'effectivement le split a déjà eu lieu, ce qui donne l'erreur suivante :
+
+[root@localhost clnt]# lfs mirror resync Mirror/mir2
+lfs mirror: 'Mirror/mir2' is not a FLR file.
+
+Mais oui il y a un nouveau fichier Mirror/mir2_copy. C'est le nouveau fichier indépendant créé à partir du miroir détaché.
+
+[Q3.6]
+
+C'est le nouveau fichier indépendant créé à partir du miroir détaché.
+
+[Q3.7]
+
+[root@localhost clnt]# lfs mirror verify Mirror/mir2
+lfs mirror verify: 'Mirror/mir2' file state error: 0.
+[root@localhost clnt]# lfs getstripe Mirror//mir2
+
+Mirror//mir2
+  lcm_layout_gen:    4
+  lcm_mirror_count:  1
+  lcm_entry_count:   1
+    lcme_id:             65537
+    lcme_mirror_id:      1
+    lcme_flags:          init
+    lcme_extent.e_start: 0
+    lcme_extent.e_end:   EOF
+      lmm_stripe_count:  1
+      lmm_stripe_size:   1048576
+      lmm_pattern:       raid0
+      lmm_layout_gen:    0
+      lmm_stripe_offset: 1
+      lmm_objects:
+      - 0: { l_ost_idx: 1, l_fid: [0x280000401:0x5:0x0] }
+
+On voit bien que le miroir a été split, car lcm_mirror_count:   1
+
+On peut comparer les deux fichiers split avec diff Mirror/mir2 Mirror/mir2_copy.
+
+On observe qu'il y a beaucoup de différences. En effet, on aurait dû resync avant de split.
+
+[Q3.8] & [Q3.9]
+
+J'appelle le fichier mir3 au lieu de mir2
+
+[root@localhost clnt]# lfs mirror create -N 1 -c 1 -o 0 -N 1 -c 2 -o 1,2 -N 1 -c 3 -o 0,1,2 Mirror/mir3
+[root@localhost clnt]# lfs getstripe Mirror/mir3
+Mirror/mir3
+  lcm_layout_gen:    3
+  lcm_mirror_count:  3
+  lcm_entry_count:   3
+    lcme_id:             65537
+    lcme_mirror_id:      1
+    lcme_flags:          init
+    lcme_extent.e_start: 0
+    lcme_extent.e_end:   EOF
+      lmm_stripe_count:  1
+      lmm_stripe_size:   1048576
+      lmm_pattern:       raid0
+      lmm_layout_gen:    0
+      lmm_stripe_offset: 0
+      lmm_objects:
+      - 0: { l_ost_idx: 0, l_fid: [0x240000401:0x5:0x0] }
+
+    lcme_id:             131074
+    lcme_mirror_id:      2
+    lcme_flags:          init
+    lcme_extent.e_start: 0
+    lcme_extent.e_end:   EOF
+      lmm_stripe_count:  2
+      lmm_stripe_size:   1048576
+      lmm_pattern:       raid0
+      lmm_layout_gen:    0
+      lmm_stripe_offset: 1
+      lmm_objects:
+      - 0: { l_ost_idx: 1, l_fid: [0x280000401:0x6:0x0] }
+      - 1: { l_ost_idx: 2, l_fid: [0x2c0000401:0x5:0x0] }
+
+    lcme_id:             196611
+    lcme_mirror_id:      3
+    lcme_flags:          init
+    lcme_extent.e_start: 0
+    lcme_extent.e_end:   EOF
+      lmm_stripe_count:  3
+      lmm_stripe_size:   1048576
+      lmm_pattern:       raid0
+      lmm_layout_gen:    0
+      lmm_stripe_offset: 0
+      lmm_objects:
+      - 0: { l_ost_idx: 0, l_fid: [0x240000401:0x6:0x0] }
+      - 1: { l_ost_idx: 1, l_fid: [0x280000401:0x7:0x0] }
+      - 2: { l_ost_idx: 2, l_fid: [0x2c0000401:0x6:0x0] }
+
+[Q3.10]
+
+J'appelle le fichier mir4 au lieu de mir3
+
+[root@localhost clnt]# lfs mirror create -N 1 -E 4M -c 1 -S 4M -o 0 -E 10M -c 1 -S 1M -o 0 -E EOF -c 2 -o 0,1 -N 1 -E 4M -c 1 -S 4M -o 1 -E 10M -c 1 -S 1M -o 1 -E EOF -c 2 -o 0,1 Mirror/mir4
+[root@localhost clnt]# lfs getstripe Mirror/mir4
+Mirror/mir4
+  lcm_layout_gen:    6
+  lcm_mirror_count:  2
+  lcm_entry_count:   6
+    lcme_id:             65537
+    lcme_mirror_id:      1
+    lcme_flags:          init
+    lcme_extent.e_start: 0
+    lcme_extent.e_end:   4194304
+      lmm_stripe_count:  1
+      lmm_stripe_size:   4194304
+      lmm_pattern:       raid0
+      lmm_layout_gen:    0
+      lmm_stripe_offset: 0
+      lmm_objects:
+      - 0: { l_ost_idx: 0, l_fid: [0x240000401:0x7:0x0] }
+
+    lcme_id:             65538
+    lcme_mirror_id:      1
+    lcme_flags:          0
+    lcme_extent.e_start: 4194304
+    lcme_extent.e_end:   10485760
+      lmm_stripe_count:  1
+      lmm_stripe_size:   1048576
+      lmm_pattern:       raid0
+      lmm_layout_gen:    0
+      lmm_stripe_offset: 0
+
+    lcme_id:             65539
+    lcme_mirror_id:      1
+    lcme_flags:          0
+    lcme_extent.e_start: 10485760
+    lcme_extent.e_end:   EOF
+      lmm_stripe_count:  2
+      lmm_stripe_size:   1048576
+      lmm_pattern:       raid0
+      lmm_layout_gen:    0
+      lmm_stripe_offset: 0
+
+    lcme_id:             131076
+    lcme_mirror_id:      2
+    lcme_flags:          init
+    lcme_extent.e_start: 0
+    lcme_extent.e_end:   4194304
+      lmm_stripe_count:  1
+      lmm_stripe_size:   4194304
+      lmm_pattern:       raid0
+      lmm_layout_gen:    0
+      lmm_stripe_offset: 1
+      lmm_objects:
+      - 0: { l_ost_idx: 1, l_fid: [0x280000401:0x8:0x0] }
+
+    lcme_id:             131077
+    lcme_mirror_id:      2
+    lcme_flags:          0
+    lcme_extent.e_start: 4194304
+    lcme_extent.e_end:   10485760
+      lmm_stripe_count:  1
+      lmm_stripe_size:   1048576
+      lmm_pattern:       raid0
+      lmm_layout_gen:    0
+      lmm_stripe_offset: 1
+
+    lcme_id:             131078
+    lcme_mirror_id:      2
+    lcme_flags:          0
+    lcme_extent.e_start: 10485760
+    lcme_extent.e_end:   EOF
+      lmm_stripe_count:  2
+      lmm_stripe_size:   1048576
+      lmm_pattern:       raid0
+      lmm_layout_gen:    0
+      lmm_stripe_offset: 0
+
+[Q3.11] & [Q3.12]
+
+J'appelle le fichier mir5
+
+[root@localhost clnt]# lfs mirror create -N 1 -E 4M -c 1 -S 4M -o 0 -E 10M -c 1 -S 1M -o 0 -E EOF -c 2 -o 0,1 -N 1 -E 4M -c 1 -S 4M -o 1 -E 10M -c 1 -S 1M -o 1 -E EOF -c 2 -o 0,1 Mirror/mir5
+[root@localhost clnt]# lfs getstripe Mirror/mir5
+Mirror/mir5
+  lcm_layout_gen:    6
+  lcm_mirror_count:  2
+  lcm_entry_count:   6
+    lcme_id:             65537
+    lcme_mirror_id:      1
+    lcme_flags:          init
+    lcme_extent.e_start: 0
+    lcme_extent.e_end:   4194304
+      lmm_stripe_count:  1
+      lmm_stripe_size:   4194304
+      lmm_pattern:       raid0
+      lmm_layout_gen:    0
+      lmm_stripe_offset: 0
+      lmm_objects:
+      - 0: { l_ost_idx: 0, l_fid: [0x240000401:0x8:0x0] }
+
+    lcme_id:             65538
+    lcme_mirror_id:      1
+    lcme_flags:          0
+    lcme_extent.e_start: 4194304
+    lcme_extent.e_end:   10485760
+      lmm_stripe_count:  1
+      lmm_stripe_size:   1048576
+      lmm_pattern:       raid0
+      lmm_layout_gen:    0
+      lmm_stripe_offset: 0
+
+    lcme_id:             65539
+    lcme_mirror_id:      1
+    lcme_flags:          0
+    lcme_extent.e_start: 10485760
+    lcme_extent.e_end:   EOF
+      lmm_stripe_count:  2
+      lmm_stripe_size:   1048576
+      lmm_pattern:       raid0
+      lmm_layout_gen:    0
+      lmm_stripe_offset: 0
+
+    lcme_id:             131076
+    lcme_mirror_id:      2
+    lcme_flags:          init
+    lcme_extent.e_start: 0
+    lcme_extent.e_end:   4194304
+      lmm_stripe_count:  1
+      lmm_stripe_size:   4194304
+      lmm_pattern:       raid0
+      lmm_layout_gen:    0
+      lmm_stripe_offset: 1
+      lmm_objects:
+      - 0: { l_ost_idx: 1, l_fid: [0x280000401:0x9:0x0] }
+
+    lcme_id:             131077
+    lcme_mirror_id:      2
+    lcme_flags:          0
+    lcme_extent.e_start: 4194304
+    lcme_extent.e_end:   10485760
+      lmm_stripe_count:  1
+      lmm_stripe_size:   1048576
+      lmm_pattern:       raid0
+      lmm_layout_gen:    0
+      lmm_stripe_offset: 1
+
+    lcme_id:             131078
+    lcme_mirror_id:      2
+    lcme_flags:          0
+    lcme_extent.e_start: 10485760
+    lcme_extent.e_end:   EOF
+      lmm_stripe_count:  2
+      lmm_stripe_size:   1048576
+      lmm_pattern:       raid0
+      lmm_layout_gen:    0
+      lmm_stripe_offset: 0
+
+[Q3.13] & [Q3.14]
+
+[root@localhost clnt]# lfs find --mirror-state ro /mnt/clnt
+/mnt/clnt/Mirror/mir3
+/mnt/clnt/Mirror/mir4
+/mnt/clnt/Mirror/mir5
+/mnt/clnt/1
+
+[Q3.15]
+
+[root@localhost clnt]# lfs mirror create -N -E 1M -S 1M -E EOF -c 2 -N -c 3 Mirror/mir_test_boundaries
+[root@localhost clnt]# lfs getstripe Mirror/mir_test_boundaries
+Mirror/mir_test_boundaries
+  lcm_layout_gen:    3
+  lcm_mirror_count:  2
+  lcm_entry_count:   3
+    lcme_id:             65537
+    lcme_mirror_id:      1
+    lcme_flags:          init
+    lcme_extent.e_start: 0
+    lcme_extent.e_end:   1048576
+      lmm_stripe_count:  1
+      lmm_stripe_size:   1048576
+      lmm_pattern:       raid0
+      lmm_layout_gen:    0
+      lmm_stripe_offset: 2
+      lmm_objects:
+      - 0: { l_ost_idx: 2, l_fid: [0x2c0000401:0x7:0x0] }
+
+    lcme_id:             65538
+    lcme_mirror_id:      1
+    lcme_flags:          0
+    lcme_extent.e_start: 1048576
+    lcme_extent.e_end:   EOF
+      lmm_stripe_count:  2
+      lmm_stripe_size:   1048576
+      lmm_pattern:       raid0
+      lmm_layout_gen:    0
+      lmm_stripe_offset: -1
+
+    lcme_id:             131075
+    lcme_mirror_id:      2
+    lcme_flags:          init
+    lcme_extent.e_start: 0
+    lcme_extent.e_end:   EOF
+      lmm_stripe_count:  3
+      lmm_stripe_size:   1048576
+      lmm_pattern:       raid0
+      lmm_layout_gen:    0
+      lmm_stripe_offset: 0
+      lmm_objects:
+      - 0: { l_ost_idx: 0, l_fid: [0x240000401:0x9:0x0] }
+      - 1: { l_ost_idx: 1, l_fid: [0x280000401:0xa:0x0] }
+      - 2: { l_ost_idx: 2, l_fid: [0x2c0000401:0x8:0x0] }

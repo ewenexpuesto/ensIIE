@@ -1,0 +1,58 @@
+$ cd CODE/SpMV
+
+$ make
+
+$ ./spmv.exe 4000 4000 50
+NX: 4000        NY: 4000
+NTest: 50
+NROWS     : 16000000
+NNZ       : 79984000
+
+NORME Y= 3.88
+ Time : 4.427294
+ MFlops : 1806.61
+AvgTime : 0.088546
+
+$ ./spmv.exe 4000 4000 50
+NX: 4000        NY: 4000
+NTest: 50
+NROWS     : 16000000
+NNZ       : 79984000
+
+NORME Y= 3.88
+ Time : 4.541965
+ MFlops : 1761.00
+AvgTime : 0.090839
+
+$ ./spmv.exe 4000 4000 50
+NX: 4000        NY: 4000
+NTest: 50
+NROWS     : 16000000
+NNZ       : 79984000
+
+NORME Y= 3.88
+ Time : 4.533465
+ MFlops : 1764.30
+AvgTime : 0.090669
+
+$ ./spmv.exe 4000 4000 50
+NX: 4000        NY: 4000
+NTest: 50
+NROWS     : 16000000
+NNZ       : 79984000
+
+NORME Y= 3.88
+ Time : 4.308300
+ MFlops : 1856.51
+AvgTime : 0.086166
+
+$ ./spmv.exe 4000 4000 50
+NX: 4000        NY: 4000
+NTest: 50
+NROWS     : 16000000
+NNZ       : 79984000
+
+NORME Y= 3.88
+ Time : 4.622612
+ MFlops : 1730.28
+AvgTime : 0.092452

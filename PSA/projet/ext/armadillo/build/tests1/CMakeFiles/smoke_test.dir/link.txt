@@ -1,0 +1,1 @@
+/usr/bin/c++  -O2 -Wl,--dependency-file=CMakeFiles/smoke_test.dir/link.d CMakeFiles/smoke_test.dir/smoke_test.cpp.o -o smoke_test  -Wl,-rpath,/home/rabou/inps2025-luc-titouan-raphael/ext/armadillo/build ../libarmadillo.so.14.6.3

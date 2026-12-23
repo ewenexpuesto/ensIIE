@@ -1,0 +1,93 @@
+			Lustre TP3
+			DoM + DNE
+
+0) Please create a file named TP3-res-YOURNAME.txt
+At the end, send this file by email to jacques-charles.lafoucriere@cea.fr
+
+Use it to put answers to questions like
+[QX.Y] ......
+ For all command give the command and the output
+
+
+1) Setup single Node Cluster
+ same as TP1
+
+2) Setup Lustre
+ same as TP1
+
+3) Create a File on MDT
+- Go to Lustre root tree
+cd /mnt/clnt
+- Create a file on MDT named DoM/fom1 with following setup
+1 MB on MDT
+4 MB stripe size
+Striping over all OST
+Give the command
+
+- Check the result
+lfs getstripe fom1
+
+[Q3.1] Give the result of previous command
+
+Check dom_stripesize with 2 different commands
+Give the 2 commands
+
+Disable DoM by setting dom_stripesize to 0
+[Q3.2] Give the command to disable DoM
+[Q3.3] Give the command to check the result
+Create a DoM file to test it does not work
+[Q3.4] Give the command create a DoM file named fom2
+[Q3.5] What is the message?
+
+Enable DoM by setting dom_stripesize to 1M
+[Q3.6] Give the command create a DoM file named fom3
+[Q3.7] Give the command and the rseult to check the result
+
+4) DNE
+Add a new MDT : give the commands to
+- create a device with same size as MDT0
+- create the MDT
+- start it
+
+- Create a sub-tree DNE on mdt1
+- Create a directory on mdt1
+- Check result
+
+[Q4.1] Give result of previous command
+
+- Create 10 files in dir1 with a shell loop
+
+- Check the result
+With lfs list the files on mdt1 and mdt0
+
+[Q4.2] Give result of 2 previous commands, how do you interpret it?
+
+mkdir dir1/dir11
+[Q4.3] Tell on which MDT is dir11?
+[Q4.4] Give the command and the result used for Q4.3
+
+- Create a striped directory over the 2 mdt
+  Give the command
+
+- Check the result
+  Give the command
+
+[Q4.5] Give result of previous command
+
+- Create 10 files with a shell loop
+
+- Check the result with lfs (2 different commands)
+
+[Q4.6] How many files do you have on each MDT?
+
+- Add a third MDT
+[Q4.7] Give the commands
+
+- Create a directory striped over 3 MDT to be able
+ to create 6 files file0 ... file5 in MDT order 2 1 0
+[Q4.8] Give the commands
+
+- Same with for files created in MDT order 0 2 1
+[Q4.9] Give the commands
+
+

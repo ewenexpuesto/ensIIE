@@ -1,0 +1,41 @@
+$ gcc -Wall -fopenmp CODE/Pi_MT/pi_parallel_1.c -o q1_2bis
+
+$ time ./q1_2bis 1
+785110000 of 1000000000 throws are in the circle !
+Pi ~= 3.140440
+
+real    0m12.000s
+user    0m11.987s
+sys     0m0.012s
+
+$ time ./q1_2bis 2
+785308000 of 1000000000 throws are in the circle !
+Pi ~= 3.141232
+
+real    0m5.430s
+user    0m10.853s
+sys     0m0.002s
+
+$ time ./q1_2bis 4
+785308000 of 1000000000 throws are in the circle !
+Pi ~= 3.141232
+
+real    0m2.801s
+user    0m11.178s
+sys     0m0.000s
+
+$ time ./q1_2bis 8
+785576000 of 1000000000 throws are in the circle !
+Pi ~= 3.142304
+
+real    0m1.670s
+user    0m13.274s
+sys     0m0.022s
+
+$ time ./q1_2bis 16
+785456000 of 1000000000 throws are in the circle !
+Pi ~= 3.141824
+
+real    0m1.167s
+user    0m18.161s
+sys     0m0.090s

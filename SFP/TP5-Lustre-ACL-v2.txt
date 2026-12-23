@@ -1,0 +1,94 @@
+			Lustre TP5
+			ACL
+
+0) Please create a file named TP5-res-YOURNAME.txt
+At the end, send this file by email to jacques-charles.lafoucriere@cea.fr
+
+Use it to put answers to questions like
+[QX.Y] ......
+For all command give the command and the output
+
+
+1) Setup single Node Cluster
+- same as TP1
+
+2) Setup Lustre
+-  same as TP1 
+ But with ACL on
+ Give the commands
+
+- after lustre start, check acl is available with lcdl get_param
+
+[Q2.1] Give the result of previous command
+
+3) Unix Right (in vm1 only)
+- Setup a directory where everybody can write
+ Give the commands
+
+- Check the result
+ Give the command and the result
+- Create 2 new users user1 user2 with adducer
+- In one terminal become user1
+- Check you are user1
+
+[Q3.1] Give the commands and result of previous command
+- In the other terminal become user2
+- Check you are user2
+[Q3.2] Give the result of previous command
+
+- As user1
+- Go to the created dir in lustre (/mnt/clnt/dir1)
+- Check your umask
+- Create a file file1
+[Q3.3] Give the commands, result of umask and ls -l file1
+
+- Change umask to a "restricted" one: give right only to user1
+ie: touch file2 will create file2 as -rw-------
+[Q3.4] Give the commands/result used to change umask and test it
+
+- Create a directory dir2
+- Check the rights with ls
+[Q3.3] Give the commands and result of previous commands
+[Q3.4] Can user user2 search in dir2?
+
+4) ACL
+- (re)Check ACL support
+
+[Q4.1] Give the command and result on previous command
+
+[Q4.2] How to check if dir2 has an ACL? (without cmd getfacl)
+[Q4.3] Gives the result of previous command
+
+- Authorize user2 to access dir2 with setfacl
+- Read ACL
+[Q4.4] Gives the commands and result of previous command
+
+- As user2, check user2 can access dir2
+- create a file with touch
+[Q4.5] Does it work? Explain
+
+[Q4.6] Give the command to authorize user2 to write in dir2
+[Q4.7] Gives the ACL on dir2
+
+- Create a subtree with the following rules
+dir3: owner root, user1 and user2 can read/search,
+      no other user have access
+dir3/dir4-user1: owner user1 (full access), user2 can search and read,
+                 no other user have access
+dir3/dir5-user2: owner user2 (full access), bin can only search in,
+		 no other user have access
+dir3/dir6-all: owner bin (full access), all can access/rw except user1 and
+	       user2, all other user can search
+
+[Q4.8] Give the result of:
+id ; ls -ld dir3/*
+getfacl dir3 dir3/*
+
+create dir4 with default rule defined by
+owner: full access
+user1: can write and read
+user2: full access
+no other user have access
+
+[Q4.9] Give the command to define ACL on dir4 and the resulted ACL
+

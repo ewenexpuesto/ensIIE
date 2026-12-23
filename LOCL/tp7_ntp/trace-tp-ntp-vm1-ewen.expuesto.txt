@@ -1,0 +1,641 @@
+Script started on Fri 20 Feb 2026 01:58:24 PM CET
+(pcocc/38348) [?1034hbash-4.2$ exitscript -a trace-tp-ntp-vm0-$(id -un).txt[C[C[C[C[C[C[C[C[C[Cexit[Kscript -a trace-tp-ntp-vm0-$(id -un).txt[C[C[C[C[C[C[C[C[C[Cexit[Kpcocc alloc -c2 tp-ntp-server,tp-ntp-client[C[C[C[C[C[C[C[C[C[Cexit[Kscript -a trace-tp-ntp-vm0-$(id -un).txt[C[C[C[C[C[C[C[C[C[Cexit[K[Kpcocc ssh vm0
+Last login: Fri Feb 20 13:47:26 2026 from hpc01.c-hpc.pedago.ensiie.fr
+]0;ewen.expuesto@vm0:~[?1034h[ewen.expuesto@vm0 13:58:31]$ exit
+logout
+Connection to hpc07 closed.
+(pcocc/38348) bash-4.2$ pcocc ssh vm0[K1
+Last login: Fri Feb 20 13:54:18 2026 from 192.168.1.21
+]0;ewen.expuesto@vm1:~[?1034h[ewen.expuesto@vm1 13:59:11]$ ping vm0
+PING vm0 (10.252.0.1) 56(84) bytes of data.
+64 bytes from vm0 (10.252.0.1): icmp_seq=1 ttl=64 time=0.730 ms
+64 bytes from vm0 (10.252.0.1): icmp_seq=2 ttl=64 time=0.357 ms
+64 bytes from vm0 (10.252.0.1): icmp_seq=3 ttl=64 time=0.355 ms
+64 bytes from vm0 (10.252.0.1): icmp_seq=4 ttl=64 time=0.353 ms
+64 bytes from vm0 (10.252.0.1): icmp_seq=5 ttl=64 time=0.351 ms
+^Z
+[1]+  Stopped                 ping vm0
+]0;ewen.expuesto@vm1:~[ewen.expuesto@vm1 13:59:18]$ sudo vim /etc/ntp.conf
+[?1049h[?1h=[2;1H▽[6n[1;1H  [1;1H[1;41r[?12;25h[?12l[?25h[27m[m[H[2J[?25l[41;1H"/etc/ntp.conf" 58L, 2000C[>c[1;1H[34m# For more information about this file, see the man pages
+# ntp.conf(5), ntp_acc(5), ntp_auth(5), ntp_clock(5), ntp_misc(5), ntp_mon(5).[m
+
+driftfile /var/lib/ntp/drift
+
+[34m# Permit time synchronization with our time source, but do not
+# permit the source to query or modify the service on this system.[m
+restrict default nomodify notrap nopeer noquery
+
+[34m# Permit all access over the loopback interface.  This could
+# be tightened as well, but to do so would effect some of
+# the administrative functions.[m
+restrict 127.0.0.1
+restrict ::1
+
+[34m# Hosts on local network are less restricted.
+#restrict 192.168.1.0 mask 255.255.255.0 nomodify notrap
+
+# Use public servers from the pool.ntp.org project.
+# Please consider joining the pool (http://www.pool.ntp.org/join.html).[m
+server 0.centos.pool.ntp.org iburst
+server 1.centos.pool.ntp.org iburst
+server 2.centos.pool.ntp.org iburst
+server 3.centos.pool.ntp.org iburst
+
+[34m#broadcast 192.168.1.255 autokey        # broadcast server
+#broadcastclient                        # broadcast client
+#broadcast 224.0.1.1 autokey            # multicast server
+#multicastclient 224.0.1.1              # multicast client
+#manycastserver 239.255.254.254         # manycast server
+#manycastclient 239.255.254.254 autokey # manycast client
+
+# Enable public key cryptography.
+#crypto[m
+
+includefile /etc/ntp/crypto/pw
+
+[34m# Key file containing the keys and key identifiers used when operating
+# with symmetric key cryptography. [m
+keys /etc/ntp/keys[41;139H1,1[11CTop[1;1H[?12l[?25h[?25l[41;1H[1m-- REPLACE --[m[41;14H[K[41;139H1,1[11CTop[1;1H[?12l[?25h[?25l[41;139H2[2;1H[?12l[?25h[?25l[41;139H3[3;1H[?12l[?25h[?25l[41;139H4[4;1H[?12l[?25h[?25l[41;139H5[5;1H[?12l[?25h[?25l[41;139H6[6;1H[?12l[?25h[?25l[41;139H7[7;1H[?12l[?25h[?25l[41;139H8[8;1H[?12l[?25h[?25l[41;139H9[9;1H[?12l[?25h[?25l[41;139H10,1[10;1H[?12l[?25h[?25l[41;140H2[12;1H[?12l[?25h[?25l[41;140H3[13;1H[?12l[?25h[?25l[41;140H4[14;1H[?12l[?25h[?25l[41;140H5[15;1H[?12l[?25h[?25l[41;140H7[17;1H[?12l[?25h[?25l[41;140H8[18;1H[?12l[?25h[?25l[41;140H9[19;1H[?12l[?25h[?25l[41;139H20[20;1H[?12l[?25h[?25l[41;140H1[21;1H[?12l[?25h[?25l[41;140H2[22;1H[?12l[?25h[?25l[41;140H1[21;1H[?12l[?25h[?25l[41;140H2[22;1H[?12l[?25h[?25l[41;140H3[23;1H[?12l[?25h[?25l[41;140H4[24;1H[?12l[?25h[?25l[41;140H3[23;1H[?12l[?25h[?25l[41;140H2[22;1H[?12l[?25h[?25l[41;140H1[21;1H[?12l[?25h[?25l[34m#erver 0.centos.pool.ntp.org iburst[m[41;142H2[21;2H[?12l[?25h[?25l[34m [m[41;142H3[21;3H[?12l[?25h[?25l[41;140H2[22;3H[?12l[?25h[?25l[41;142H2[22;2H[?12l[?25h[?25l[41;142H1[22;1H[?12l[?25h[41;1H[K[22;1H[?25l[41;139H22,1[10CTop[22;1H[?12l[?25h[?25l[41;1H[1m-- INSERT --[m[41;139H[K[41;139H22,1[10CTop[22;1H[?12l[?25h[?25l[41;140H1[21;1H[?12l[?25h[?25l[41;142H2[21;2H[?12l[?25h[?25l[41;142H3[21;3H[?12l[?25h[?25l[41;142H4[21;4H[?12l[?25h[?25l[41;142H3[21;3H[?12l[?25h[?25l[34msrver 0.centos.pool.ntp.org iburst[m[41;142H4[21;4H[?12l[?25h[?25l[34merver 0.centos.pool.ntp.org iburst[m[41;142H5[21;5H[?12l[?25h[?25l[41;140H2[22;5H[?12l[?25h[?25l[41;142H4[22;4H[?12l[?25h[?25l[41;142H3[22;3H[?12l[?25h[?25l[41;142H2[22;2H[?12l[?25h[?25l[41;142H1[22;1H[?12l[?25h[?25l[34m#server 1.centos.pool.ntp.org iburst[m[41;142H2[22;2H[?12l[?25h[?25l[34m server 1.centos.pool.ntp.org iburst[m[41;142H3[22;3H[?12l[?25h[?25l[41;140H3[23;3H[?12l[?25h[?25l[41;142H2[23;2H[?12l[?25h[?25l[41;142H1[23;1H[?12l[?25h[?25l[34m#server 2.centos.pool.ntp.org iburst[m[41;142H2[23;2H[?12l[?25h[?25l[34m server 2.centos.pool.ntp.org iburst[m[41;142H3[23;3H[?12l[?25h[?25l[41;140H4[24;3H[?12l[?25h[?25l[41;142H2[24;2H[?12l[?25h[?25l[41;142H1[24;1H[?12l[?25h[?25l[34m#server 3.centos.pool.ntp.org iburst[m[41;142H2[24;2H[?12l[?25h[?25l[34m server 3.centos.pool.ntp.org iburst[m[41;142H3[24;3H[?12l[?25h[?25l[41;140H5,1[25;1H[?12l[?25h[?25l[26;40r[26;1H[L[1;41r[41;139H[K[41;139H26,1[10CTop[26;1H[?12l[?25h[?25l[41;140H5[25;1H[?12l[?25h[?25ls[41;142H2[25;2H[?12l[?25h[?25le[41;142H3[25;3H[?12l[?25h[?25lr[41;142H4[25;4H[?12l[?25h[?25lv[41;142H5[25;5H[?12l[?25h[?25le[41;142H6[25;6H[?12l[?25h[?25lr[41;142H7[25;7H[?12l[?25h[?25l[41;142H8[25;8H[?12l[?25h[?25lsudo vim /etc/nt[41;142H24[25;24H[?12l[?25h[?25lp.conf[41;142H30[25;30H[?12l[?25h[?25l[25;29H[K[41;142H29[25;29H[?12l[?25h[?25l[25;28H[K[41;143H8[25;28H[?12l[?25h[?25l[25;27H[K[41;143H7[25;27H[?12l[?25h[?25l[25;26H[K[41;143H6[25;26H[?12l[?25h[?25l[25;25H[K[41;143H5[25;25H[?12l[?25h[?25l[25;24H[K[41;143H4[25;24H[?12l[?25h[?25l[25;23H[K[41;143H3[25;23H[?12l[?25h[?25l[25;22H[K[41;143H2[25;22H[?12l[?25h[?25l[25;21H[K[41;143H1[25;21H[?12l[?25h[?25l[25;20H[K[41;143H0[25;20H[?12l[?25h[?25l[25;19H[K[41;142H19[25;19H[?12l[?25h[?25l[25;18H[K[41;143H8[25;18H[?12l[?25h[?25l[25;17H[K[41;143H7[25;17H[?12l[?25h[?25l[25;15H[K[41;143H5[25;15H[?12l[?25h[?25l[25;14H[K[41;143H4[25;14H[?12l[?25h[?25l[25;13H[K[41;143H3[25;13H[?12l[?25h[?25l[41;143H2[25;12H[?12l[?25h[?25l[25;11H[K[41;143H1[25;11H[?12l[?25h[?25l[25;10H[K[41;143H0[25;10H[?12l[?25h[?25l[25;9H[K[41;142H9 [25;9H[?12l[?25h[?25l[25;8H[K[41;142H8[25;8H[?12l[?25h[?25l[41;142H7[25;7H[?12l[?25h[?25l[25;6H[K[41;142H6[25;6H[?12l[?25h[?25lr[41;142H7[25;7H[?12l[?25h[?25l[41;142H8[25;8H[?12l[?25h[41;1H[K[25;7H[?25l[41;139H25,7[10CTop[25;7H[?12l[?25h[?25l[41;139H[K[41;1H:[?12l[?25hw[?25l[?12l[?25hq[?25l[?12l[?25h[?25l"/etc/ntp.conf" 59L, 2016C written
+[?1l>[?12l[?25h[?1049l]0;ewen.expuesto@vm1:~[ewen.expuesto@vm1 14:00:21]$ sudo vim /etc/ntp.conf
+[?1049h[?1h=[2;1H▽[6n[1;1H  [1;1H[1;41r[?12;25h[?12l[?25h[27m[m[H[2J[?25l[41;1H"/etc/ntp.conf" 59L, 2016C[>c[1;1H[34m# For more information about this file, see the man pages
+# ntp.conf(5), ntp_acc(5), ntp_auth(5), ntp_clock(5), ntp_misc(5), ntp_mon(5).[m
+
+driftfile /var/lib/ntp/drift
+
+[34m# Permit time synchronization with our time source, but do not
+# permit the source to query or modify the service on this system.[m
+restrict default nomodify notrap nopeer noquery
+
+[34m# Permit all access over the loopback interface.  This could
+# be tightened as well, but to do so would effect some of
+# the administrative functions.[m
+restrict 127.0.0.1
+restrict ::1
+
+[34m# Hosts on Script started on Fri 20 Feb 2026 02:12:34 PM CET
+[?1034hbash-4.2$ pcocc ru -i[Ki
+Usage: pcocc [OPTIONS] COMMAND [ARGS]...
+
+Error: No such command "ru".
+bash-4.2$ date
+Fri Feb 20 14:24:22 CET 2026
+bash-4.2$ exit
+exit
+
+Script done on Fri 20 Feb 2026 02:24:24 PM CET
+Script started on Fri 20 Feb 2026 02:34:52 PM CET
+[?1034hbash-4.2$ exitdatepcocc ru -i[7Pexitscript -a trace-tp-ntp-vm0-$(id -un).txt[C[C[C[C[C[C[C[C[C[Cexit[Kpcocc ru -i[7Pdateexitdatepcocc ru -i[7Pexitscript -a trace-tp-ntp-vm0-$(id -un).txt[C[C[C[C[C[C[C[C[C[Cexit[Kscript -a trace-tp-ntp-vm0-$(id -un).txt[C
+Script started, file is trace-tp-ntp-vm0-ewen.expuesto.txt
+[?1034hbash-4.2$ exit[Kexitdatepcocc ru -i[7Pexitscript -a trace-tp-ntp-vm0-$(id -un).txt[C[C[C[C[C[C[C[C[C[Cexit[Kpcocc alloc -c2 tp-ntp-server,tp-ntp-client[C[C[C[C[C[C[C[C[C[Cexit[Kpcocc savesh vm0[C[C[C[C[C[C[C[C[C[Cls[Kpcocc ssh vm0
+Last login: Fri Feb 20 14:25:58 2026 from hpc01.c-hpc.pedago.ensiie.fr
+]0;ewen.expuesto@vm0:~[?1034h[ewen.expuesto@vm0 14:35:33]$ d=$(( $(ssh vm0-eth0 date +%s)-1 )) ; date -s @$d
+Permission denied (publickey,gssapi-keyex,gssapi-with-mic).
+date: cannot set date: Invalid argument
+Thu Jan  1 00:59:59 CET 1970
+]0;ewen.expuesto@vm0:~[ewen.expuesto@vm0 14:35:40]$ d=$(( $(ssh vm0-eth0 date +%s)-1 )) ; date -s @$d[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[1@s[1@u[C[1@d[1@o[1@ 
+Permission denied (publickey,gssapi-keyex,gssapi-with-mic).
+usage: sudo -h | -K | -k | -V
+usage: sudo -v [-AknS] [-g group] [-h host] [-p prompt] [-u user]
+usage: sudo -l [-AknS] [-g group] [-h host] [-p prompt] [-U user] [-u user] [command]
+usage: sudo [-AbEHknPS] [-r role] [-t type] [-C num] [-g group] [-h host] [-p prompt] [-u user] [VAR=value] [-i|-s] [<command>]
+usage: sudo -e [-AknS] [-r role] [-t type] [-C num] [-g group] [-h host] [-p prompt] [-u user] file ...
+date: cannot set date: Invalid argument
+Thu Jan  1 00:59:59 CET 1970
+]0;ewen.expuesto@vm0:~[ewen.expuesto@vm0 14:35:52]$ sudo -su
+sudo: option requires an argument -- 'u'
+usage: sudo -h | -K | -k | -V
+usage: sudo -v [-AknS] [-g group] [-h host] [-p prompt] [-u user]
+usage: sudo -l [-AknS] [-g group] [-h host] [-p prompt] [-U user] [-u user] [command]
+usage: sudo [-AbEHknPS] [-r role] [-t type] [-C num] [-g group] [-h host] [-p prompt] [-u user] [VAR=value] [-i|-s] [<command>]
+usage: sudo -e [-AknS] [-r role] [-t type] [-C num] [-g group] [-h host] [-p prompt] [-u user] file ...
+]0;ewen.expuesto@vm0:~[ewen.expuesto@vm0 14:35:57]$ vim /etc/ntp.conf
+[?1049h[?1h=[2;1H▽[6n[1;1H  [1;1H[1;41r[?12;25h[?12l[?25h[27m[m[H[2J[?25l[41;1H"/etc/ntp.conf" [readonly] 60L, 2037C[>c[1;1H[34m# For more information about this file, see the man pages
+# ntp.conf(5), ntp_acc(5), ntp_auth(5), ntp_clock(5), ntp_misc(5), ntp_mon(5).[m
+
+driftfile /var/lib/ntp/drift
+
+[34m# Permit time synchronization with our time source, but do not
+# permit the source to query or modify the service on this system.[m
+restrict default nomodify notrap nopeer noquery
+
+[34m# Permit all access over the loopback interface.  This could
+# be tightened as well, but to do so would effect some of
+# the administrative functions.[m
+restrict 127.0.0.1
+restrict ::1
+
+[34m# Hosts on local network are less restricted.
+#restrict 192.168.1.0 mask 255.255.255.0 nomodify notrap
+
+# Use public servers from the pool.ntp.org project.
+# Please consider joining the pool (http://www.pool.ntp.org/join.html).
+# server 0.pool.ntp.org iburst
+# server 1.pool.ntp.org iburst
+# server 2.pool.ntp.org iburst
+# server 3.pool.ntp.org iburst[m
+server 195.154.200.68 iburst
+server 162.159.200.1 iburst
+
+[34m#broadcast 192.168.1.255 autokey        # broadcast server
+#broadcastclient                        # broadcast client
+#broadcast 224.0.1.1 autokey            # multicast server
+#multicastclient 224.0.1.1              # multicast client
+#manycastserver 239.255.254.254         # manycast server
+#manycastclient 239.255.254.254 autokey # manycast client
+
+# Enable public key cryptography.
+#crypto[m
+
+includefile /etc/ntp/crypto/pw
+
+[34m# Key file containing the keys and key identifiers used when operating[m[41;139H1,1[11CTop[1;1H[?12l[?25h[?25l[41;1H[1m-- REPLACE --[m[41;14H[K[41;139H1,1[11CTop[41;15H[31mW10: Warning: Changing a readonly file[m[41;139H[K[?12l[?25h[41;1H[K[1;1H[?25l[41;139H1,1[11CTop[1;1H[?12l[?25h[?25l[41;1H[1m-- INSERT --[m[41;139H[K[41;139H1,1[11CTop[1;1H[?12l[?25h[?25l[41;139H2[2;1H[?12l[?25h[?25l[41;139H3[3;1H[?12l[?25h[?25l[41;139H4[4;1H[?12l[?25h[41;1H[K[4;1H[?25l[41;139H4,1[11CTop[4;1H[?12l[?25h[?25l[41;139H[K[41;1H:[?12l[?25hw[?25l[?12l[?25hq[?25l[?12l[?25h[?25l[97m[41mE45: 'readonly' option is set (add ! to override)[m[89C4,1[11CTop[4;1H[?12l[?25h[?25l[41;1H[K[41;1H:[?12l[?25hw[?25l[?12l[?25hq[?25l[?12l[?25h![?25l[?12l[?25h[?25l"/etc/ntp.conf"
+[97m[41m"/etc/ntp.conf" E212: Can't open file for writing[m
+[32mPress ENTER or type command to continue[?12l[?25h[m[1;1H[2L[?25l[1;1H[34m# For more information about this file, see the man pages
+# ntp.conf(5), ntp_acc(5), ntp_auth(5), ntp_clock(5), ntp_misc(5), ntp_mon(5).[m[41;1H[K[41;139H4,1[11CTop[4;1H[?12l[?25h[?25l[41;139H[K[41;1H:[?12l[?25hwq[?25l[?12l[?25h[?25l[97m[41mE505: "/etc/ntp.conf" is read-only (add ! to override)[m[84C4,1[11CTop[4;1H[?12l[?25h[?25l[41;1H[K[41;1H:[?12l[?25hq[?25l[?12l[?25h[?25l[41;1H[K[41;1H[?1l>[?12l[?25h[?1049l]0;ewen.expuesto@vm0:~[ewen.expuesto@vm0 14:38:02]$ egrep -v '(^#|^[[:space:]]*$)' /etc/ntp.conf
+driftfile /var/lib/ntp/drift
+restrict default nomodify notrap nopeer noquery
+restrict 127.0.0.1 
+restrict ::1
+server 195.154.200.68 iburst
+server 162.159.200.1 iburst
+includefile /etc/ntp/crypto/pw
+keys /etc/ntp/keys
+disable monitor
+]0;ewen.expuesto@vm0:~[ewen.expuesto@vm0 14:38:04]$ d=$(( $(ssh vm0-eth0 date +%s)-1 )) ; date -s @$d
+Permission denied (publickey,gssapi-keyex,gssapi-with-mic).
+date: cannot set date: Invalid argument
+Thu Jan  1 00:59:59 CET 1970
+]0;ewen.expuesto@vm0:~[ewen.expuesto@vm0 14:38:43]$ d=$(( $(ssh vm0-eth0 date +%s)-1 )) ; date -s @$d[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[1@s[1@u[C[1@d[1@o[1@ 
+Permission denied (publickey,gssapi-keyex,gssapi-with-mic).
+usage: sudo -h | -K | -k | -V
+usage: sudo -v [-AknS] [-g group] [-h host] [-p prompt] [-u user]
+usage: sudo -l [-AknS] [-g group] [-h host] [-p prompt] [-U user] [-u user] [command]
+usage: sudo [-AbEHknPS] [-r role] [-t type] [-C num] [-g group] [-h host] [-p prompt] [-u user] [VAR=value] [-i|-s] [<command>]
+usage: sudo -e [-AknS] [-r role] [-t type] [-C num] [-g group] [-h host] [-p prompt] [-u user] file ...
+date: cannot set date: Invalid argument
+Thu Jan  1 00:59:59 CET 1970
+]0;ewen.expuesto@vm0:~[ewen.expuesto@vm0 14:38:48]$ date ; ssh vm0-eth0 date; dat
+Fri Feb 20 14:39:06 CET 2026
+Permission denied (publickey,gssapi-keyex,gssapi-with-mic).
+-bash: dat: command not found
+]0;ewen.expuesto@vm0:~[ewen.expuesto@vm0 14:39:06]$ date ; ssh vm0-eth0 date; date
+Fri Feb 20 14:39:12 CET 2026
+Permission denied (publickey,gssapi-keyex,gssapi-with-mic).
+Fri Feb 20 14:39:12 CET 2026
+]0;ewen.expuesto@vm0:~[ewen.expuesto@vm0 14:39:12]$ date ; ssh vm0-eth0 date; date[Ksudo d=$(( $(ssh vm0-eth0 date +%s)-1 )) ; date -s @$d
+Permission denied (publickey,gssapi-keyex,gssapi-with-mic).
+usage: sudo -h | -K | -k | -V
+usage: sudo -v [-AknS] [-g group] [-h host] [-p prompt] [-u user]
+usage: sudo -l [-AknS] [-g group] [-h host] [-p prompt] [-U user] [-u user] [command]
+usage: sudo [-AbEHknPS] [-r role] [-t type] [-C num] [-g group] [-h host] [-p prompt] [-u user] [VAR=value] [-i|-s] [<command>]
+usage: sudo -e [-AknS] [-r role] [-t type] [-C num] [-g group] [-h host] [-p prompt] [-u user] file ...
+date: cannot set date: Invalid argument
+Thu Jan  1 00:59:59 CET 1970
+]0;ewen.expuesto@vm0:~[ewen.expuesto@vm0 14:39:24]$ sudo d=$(( $(ssh vm0-eth0 date +%s)-1 )) ; date -s @$d[C[C[C[C[CScript started on Fri 20 Feb 2026 08:18:17 PM CET
+[?1034hbash-4.2$ pcocc ssh vm10[C[C[C[C[C[C[C[C[C[Cscript -a trace-tp-ntp-vm0-$(id -un).txt[C[C[C[C[C[C[C[C[C[Cpcocc ssh vm0[K10[K1
+[31mThe target job was neither specified nor implied and could not be guessed by name[0m
+bash-4.2$ pcocc ssh vm1
+[31mThe target job was neither specified nor implied and could not be guessed by name[0m
+bash-4.2$ pcocc alloc -c2 tp-ntp-server,tp-ntp-client
+salloc: Granted job allocation 38362
+[?25lConfiguring hosts... ()             [?25lConfiguring hosts... (waiting for batch manager)[?25lConfiguring hosts... (configuring networks)     [?25lConfiguring hosts... (done)                     [?25h
+(pcocc/38362) [?1034hbash-4.2$ pcocc ssh vm1
+]0;ewen.expuesto@vm1:~[?1034h[ewen.expuesto@vm1 19:19:43]$ d=$(( $(ssh vm0-eth0 date +%s)-1 )) ; date -s @$d
+Warning: Permanently added 'vm0-eth0,10.251.0.1' (ECDSA) to the list of known hosts.
+Permission denied (publickey,gssapi-keyex,gssapi-with-mic).
+date: cannot set date: Invalid argument
+Wed Dec 31 23:59:59 UTC 1969
+]0;ewen.expuesto@vm1:~[ewen.expuesto@vm1 19:19:50]$ d=$(( $(ssh vm0-eth0 date +%s)-1 )) ; date -s @$d[C[C[C[C[1P[1P[1P[1P[1P[1P[1P[1P[1P[1P[1P[1P[1P[1P[1P[1P[1P[1P[1P[1P[1P[1P[1P[1P[1P[1P[1P[1P[1P[1P[1P[1P[1P[1P[1P[1P[1P[1P
+date: cannot set date: Invalid argument
+Wed Dec 31 23:59:59 UTC 1969
+]0;ewen.expuesto@vm1:~[ewen.expuesto@vm1 19:20:04]$ echo $d
+-1
+]0;ewen.expuesto@vm1:~[ewen.expuesto@vm1 19:21:02]$ sudo -s
+]0;root@vm1:/home/ewen.expuesto[?1034h[root@vm1 19:21:51]#  d=$(( $(ssh vm0-eth0 date +%s)-1 )) ; date -s @$d[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[1P
+Warning: Permanently added 'vm0-eth0,10.251.0.1' (ECDSA) to the list of known hosts.
+Fri Feb 20 19:22:11 UTC 2026
+]0;root@vm1:/home/ewen.expuesto[root@vm1 19:22:11]# date ; ssh vm0-eth0 date; date
+Fri Feb 20 19:22:28 UTC 2026
+Fri Feb 20 20:22:30 CET 2026
+Fri Feb 20 19:22:28 UTC 2026
+]0;root@vm1:/home/ewen.expuesto[root@vm1 19:22:28]# Quelle est première source sur laquelle se synchronise vm1 juste après le démarrage du service NTP (champ remote)[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[Ktimedatectl
+      Local time: Fri 2026-02-20 19:27:43 UTC
+  Universal time: Fri 2026-02-20 19:27:43 UTC
+        RTC time: Fri 2026-02-20 19:27:45
+       Time zone: UTC (UTC, +0000)
+     NTP enabled: n/a
+NTP synchronized: no
+ RTC in local TZ: no
+      DST active: n/a
+]0;root@vm1:/home/ewen.expuesto[root@vm1 19:27:43]# exit
+exit
+]0;ewen.expuesto@vm1:~[ewen.expuesto@vm1 19:27:47]$ sudo -secho $ddate -s @$d[38@=$(( $(ssh vm0-eth0 date +%s)-1 )) ; d[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[Cate -s @$d[K[4Pecho $dsudo -s[Kexit
+logout
+Connection to hpc04 closed.
+(pcocc/38362) bash-4.2$ pcocc ssh vm1[K0
+Last login: Fri Feb 20 11:32:00 2026 from 192.168.1.21
+]0;ewen.expuesto@vm0:~[?1034h[ewen.expuesto@vm0 20:28:01]$ timedatectl
+      Local time: Fri 2026-02-20 20:28:04 CET
+  Universal time: Fri 2026-02-20 19:28:04 UTC
+        RTC time: Fri 2026-02-20 19:28:03
+       Time zone: Europe/Paris (CET, +0100)
+     NTP enabled: yes
+NTP synchronized: no
+ RTC in local TZ: no
+      DST active: no
+ Last DST change: DST ended at
+                  Sun 2025-10-26 02:59:59 CEST
+                  Sun 2025-10-26 02:00:00 CET
+ Next DST change: DST begins (the clock jumps one hour forward) at
+                  Sun 2026-03-29 01:59:59 CET
+                  Sun 2026-03-29 03:00:00 CEST
+]0;ewen.expuesto@vm0:~[ewen.expuesto@vm0 20:28:04]$ ext[Kit
+logout
+Connection to hpc04 closed.
+(pcocc/38362) bash-4.2$ pcocc ssh vm0[K1
+Last login: Fri Feb 20 19:19:43 2026 from 192.168.1.21
+]0;ewen.expuesto@vm1:~[?1034h[ewen.expuesto@vm1 19:28:57]$ timedatectl
+      Local time: Fri 2026-02-20 19:29:02 UTC
+  Universal time: Fri 2026-02-20 19:29:02 UTC
+        RTC time: Fri 2026-02-20 19:29:04
+       Time zone: UTC (UTC, +0000)
+     NTP enabled: n/a
+NTP synchronized: no
+ RTC in local TZ: no
+      DST active: n/a
+]0;ewen.expuesto@vm1:~[ewen.expuesto@vm1 19:29:02]$ systemctl enable ntpd
+[1;31m==== AUTHENTICATING FOR org.freedesktop.systemd1.manage-unit-files ===
+[0mAuthentication is required to manage system service or unit files.
+Authenticating as: root
+Password: 
+polkit-agent-helper-1: pam_authenticate failed: Authentication failure
+[1;31m==== AUTHENTICATION FAILED ===
+[0mFailed to execute operation: Access denied
+]0;ewen.expuesto@vm1:~[ewen.expuesto@vm1 19:29:21]$ systemctl enable ntpd[Ksudo -s
+]0;root@vm1:/home/ewen.expuesto[?1034h[root@vm1 19:29:39]# systemctl start ntpd
+Failed to start ntpd.service: Unit not found.
+]0;root@vm1:/home/ewen.expuesto[root@vm1 19:29:48]# systemctl start ntpd
+Failed to start ntpd.service: Unit not found.
+]0;root@vm1:/home/ewen.expuesto[root@vm1 19:29:58]# systemctl enable ntpd
+Failed to execute operation: No such file or directory
+]0;root@vm1:/home/ewen.expuesto[root@vm1 19:30:05]# systemctl enable ntpd
+Failed to execute operation: No such file or directory
+]0;root@vm1:/home/ewen.expuesto[root@vm1 19:30:12]# ntpq -p
+bash: ntpq: command not found
+]0;root@vm1:/home/ewen.expuesto[root@vm1 19:30:19]# rpm -qa | grep ntp
+]0;root@vm1:/home/ewen.expuesto[root@vm1 19:31:28]# yum install ntp -y
+base                                                                                                                                 | 3.6 kB  00:00:00     
+epel                                                                                                                                 | 2.9 kB  00:00:00     
+extras                                                                                                                               | 2.9 kB  00:00:00     
+local                                                                                                                                | 2.9 kB  00:00:00     
+updates                                                                                                                              | 2.9 kB  00:00:00     
+(1/3): extras/primary_db                                                                                                             | 128 kB  00:00:00     
+(2/3): epel/primary_db                                                                                                               |  11 MB  00:00:00     
+(3/3): updates/primary_db                                                                                                            | 1.5 MB  00:00:00     
+Resolving Dependencies
+--> Running transaction check
+---> Package ntp.x86_64 0:4.2.6p5-28.el7.centos will be installed
+--> Processing Dependency: ntpdate = 4.2.6p5-28.el7.centos for package: ntp-4.2.6p5-28.el7.centos.x86_64
+--> Processing Dependency: libopts.so.25()(64bit) for package: ntp-4.2.6p5-28.el7.centos.x86_64
+--> Running transaction check
+---> Package autogen-libopts.x86_64 0:5.18-5.el7 will be installed
+---> Package ntpdate.x86_64 0:4.2.6p5-28.el7.centos will be installed
+--> Finished Dependency Resolution
+
+Dependencies Resolved
+
+============================================================================================================================================================
+ Package                                 Arch                           Version                                          Repository                    Size
+============================================================================================================================================================
+Installing:
+ ntp                                     x86_64                         4.2.6p5-28.el7.centos                            base                         549 k
+Installing for dependencies:
+ autogen-libopts                         x86_64                         5.18-5.el7                                       base                          66 k
+ ntpdate                                 x86_64                         4.2.6p5-28.el7.centos                            base                          86 k
+
+Transaction Summary
+============================================================================================================================================================
+Install  1 Package (+2 Dependent packages)
+
+Total download size: 701 k
+Installed size: 1.6 M
+Downloading packages:
+(1/3): autogen-libopts-5.18-5.el7.x86_64.rpm                                                                                         |  66 kB  00:00:00     
+(2/3): ntp-4.2.6p5-28.el7.centos.x86_64.rpm                                                                                          | 549 kB  00:00:00     
+(3/3): ntpdate-4.2.6p5-28.el7.centos.x86_64.rpm                                                                                      |  86 kB  00:00:00     
+------------------------------------------------------------------------------------------------------------------------------------------------------------
+Total                                                                                                                       6.7 MB/s | 701 kB  00:00:00     
+Running transaction check
+Running transaction test
+Transaction test succeeded
+Running transaction
+  Installing : autogen-libopts-5.18-5.el7.x86_64 [                                                                                                    ] 1/3  Installing : autogen-libopts-5.18-5.el7.x86_64 [#############################################                                                       ] 1/3  Installing : autogen-libopts-5.18-5.el7.x86_64 [#########################################################################################           ] 1/3  Installing : autogen-libopts-5.18-5.el7.x86_64 [#############################################################################################       ] 1/3  Installing : autogen-libopts-5.18-5.el7.x86_64 [##################################################################################################  ] 1/3  Installing : autogen-libopts-5.18-5.el7.x86_64 [################################################################################################### ] 1/3  Installing : autogen-libopts-5.18-5.el7.x86_64                                                                                                        1/3 
+  Installing : ntpdate-4.2.6p5-28.el7.centos.x86_64 [                                                                                                 ] 2/3  Installing : ntpdate-4.2.6p5-28.el7.centos.x86_64 [####################################################                                             ] 2/3  Installing : ntpdate-4.2.6p5-28.el7.centos.x86_64 [######################################################################################           ] 2/3  Installing : ntpdate-4.2.6p5-28.el7.centos.x86_64 [##############################################################################################   ] 2/3  Installing : ntpdate-4.2.6p5-28.el7.centos.x86_64 [################################################################################################ ] 2/3  Installing : ntpdate-4.2.6p5-28.el7.centos.x86_64                                                                                                     2/3 
+  Installing : ntp-4.2.6p5-28.el7.centos.x86_64 [                                                                                                     ] 3/3  Installing : ntp-4.2.6p5-28.el7.centos.x86_64 [#                                                                                                    ] 3/3  Installing : ntp-4.2.6p5-28.el7.centos.x86_64 [#####                                                                                                ] 3/3  Installing : ntp-4.2.6p5-28.el7.centos.x86_64 [########                                                                                             ] 3/3  Installing : ntp-4.2.6p5-28.el7.centos.x86_64 [############                                                                                         ] 3/3  Installing : ntp-4.2.6p5-28.el7.centos.x86_64 [#################                                                                                    ] 3/3  Installing : ntp-4.2.6p5-28.el7.centos.x86_64 [#####################                                                                                ] 3/3  Installing : ntp-4.2.6p5-28.el7.centos.x86_64 [##########################                                                                           ] 3/3  Installing : ntp-4.2.6p5-28.el7.centos.x86_64 [###############################                                                                      ] 3/3  Installing : ntp-4.2.6p5-28.el7.centos.x86_64 [###################################                                                                  ] 3/3  Installing : ntp-4.2.6p5-28.el7.centos.x86_64 [########################################                                                             ] 3/3  Installing : ntp-4.2.6p5-28.el7.centos.x86_64 [############################################                                                         ] 3/3  Installing : ntp-4.2.6p5-28.el7.centos.x86_64 [#################################################                                                    ] 3/3  Installing : ntp-4.2.6p5-28.el7.centos.x86_64 [#####################################################                                                ] 3/3  Installing : ntp-4.2.6p5-28.el7.centos.x86_64 [##########################################################                                           ] 3/3  Installing : ntp-4.2.6p5-28.el7.centos.x86_64 [###############################################################                                      ] 3/3  Installing : ntp-4.2.6p5-28.el7.centos.x86_64 [###################################################################                                  ] 3/3  Installing : ntp-4.2.6p5-28.el7.centos.x86_64 [######################################################################                               ] 3/3  Installing : ntp-4.2.6p5-28.el7.centos.x86_64 [###########################################################################                          ] 3/3  Installing : ntp-4.2.6p5-28.el7.centos.x86_64 [################################################################################                     ] 3/3  Installing : ntp-4.2.6p5-28.el7.centos.x86_64 [##################################################################################                   ] 3/3  Installing : ntp-4.2.6p5-28.el7.centos.x86_64 [#######################################################################################              ] 3/3  Installing : ntp-4.2.6p5-28.el7.centos.x86_64 [########################################################################################             ] 3/3  Installing : ntp-4.2.6p5-28.el7.centos.x86_64 [#########################################################################################            ] 3/3  Installing : ntp-4.2.6p5-28.el7.centos.x86_64 [#############################################################################################        ] 3/3  Installing : ntp-4.2.6p5-28.el7.centos.x86_64 [##############################################################################################       ] 3/3  Installing : ntp-4.2.6p5-28.el7.centos.x86_64 [###############################################################################################      ] 3/3  Installing : ntp-4.2.6p5-28.el7.centos.x86_64 [################################################################################################     ] 3/3  Installing : ntp-4.2.6p5-28.el7.centos.x86_64 [#################################################################################################    ] 3/3  Installing : ntp-4.2.6p5-28.el7.centos.x86_64 [##################################################################################################   ] 3/3  Installing : ntp-4.2.6p5-28.el7.centos.x86_64 [###################################################################################################  ] 3/3  Installing : ntp-4.2.6p5-28.el7.centos.x86_64                                                                                                         3/3 
+  Verifying  : ntpdate-4.2.6p5-28.el7.centos.x86_64                                                                                                     1/3 
+  Verifying  : autogen-libopts-5.18-5.el7.x86_64                                                                                                        2/3 
+  Verifying  : ntp-4.2.6p5-28.el7.centos.x86_64                                                                                                         3/3 
+
+Installed:
+  ntp.x86_64 0:4.2.6p5-28.el7.centos                                                                                                                        
+
+Dependency Installed:
+  autogen-libopts.x86_64 0:5.18-5.el7                                         ntpdate.x86_64 0:4.2.6p5-28.el7.centos                                        
+
+Complete!
+]0;root@vm1:/home/ewen.expuesto[root@vm1 19:31:46]# systemctl status ntpd
+● ntpd.service - Network Time Service
+   Loaded: loaded (/usr/lib/systemd/system/ntpd.service; disabled; vendor preset: disabled)
+   Active: inactive (dead)
+]0;root@vm1:/home/ewen.expuesto[root@vm1 19:31:53]# systemctl enable ntpd
+Created symlink from /etc/systemd/system/multi-user.target.wants/ntpd.service to /usr/lib/systemd/system/ntpd.service.
+]0;root@vm1:/home/ewen.expuesto[root@vm1 19:32:02]# systemctl start ntpd
+]0;root@vm1:/home/ewen.expuesto[root@vm1 19:32:10]# systemctl start ntpd
+]0;root@vm1:/home/ewen.expuesto[root@vm1 19:32:35]# ntpq -p
+No association ID's returned
+]0;root@vm1:/home/ewen.expuesto[root@vm1 19:32:38]# ntpq -psystemctl start ntpd[13Pntpq -p[K[K[K[K[K[K[Ksystemctl status ntpd
+[1;32m●[0m ntpd.service - Network Time Service
+   Loaded: loaded (/usr/lib/systemd/system/ntpd.service; enabled; vendor preset: disabled)
+   Active: [1;32mactive (running)[0m since Fri 2026-02-20 19:32:10 UTC; 59s ago
+  Process: 1610 ExecStart=/usr/sbin/ntpd -u ntp:ntp $OPTIONS (code=exited, status=0/SUCCESS)
+ Main PID: 1611 (ntpd)
+   CGroup: /system.slice/ntpd.service
+           ├─1611 /usr/sbin/ntpd -u ntp:ntp -g
+           └─1612 /usr/sbin/ntpd -u ntp:ntp -g
+
+Feb 20 19:32:10 vm1.pcocc ntpd[1611]: Deferring DNS for 3.centos.pool.ntp.org 1
+Feb 20 19:32:10 vm1.pcocc ntpd[1611]: 0.0.0.0 c016 06 restart
+Feb 20 19:32:10 vm1.pcocc ntpd[1611]: 0.0.0.0 c012 02 freq_set kernel 0.000 PPM
+Feb 20 19:32:10 vm1.pcocc ntpd[1611]: 0.0.0.0 c011 01 freq_not_set
+Feb 20 19:32:10 vm1.pcocc ntpd[1612]: signal_no_reset: signal 17 had flags 4000000
+Feb 20 19:32:10 vm1.pcocc systemd[1]: Started Network Time Service.
+Feb 20 19:32:12 vm1.pcocc ntpd_intres[1612]: [1;31mhost name not found: 0.centos.pool.ntp.org[0m
+Feb 20 19:32:12 vm1.pcocc ntpd_intres[1612]: [1;31mhost name not found: 1.centos.pool.ntp.org[0m
+Feb 20 19:32:12 vm1.pcocc ntpd_intres[1612]: [1;31mhost name not found: 2.centos.pool.ntp.org[0m
+Feb 20 19:32:12 vm1.pcocc ntpd_intres[1612]: [1;31mhost name not found: 3.centos.pool.ntp.org[0m
+]0;root@vm1:/home/ewen.expuesto[root@vm1 19:33:10]# ntpq -p
+No association ID's returned
+]0;root@vm1:/home/ewen.expuesto[root@vm1 19:33:19]# ntpq -p
+No association ID's returned
+]0;root@vm1:/home/ewen.expuesto[root@vm1 19:33:26]# ntpstat
+unsynchronised
+  time server re-starting
+   polling server every 8 s
+]0;root@vm1:/home/ewen.expuesto[root@vm1 19:33:37]# sleep 1
+]0;root@vm1:/home/ewen.expuesto[root@vm1 19:33:50]# ntpq -p
+No association ID's returned
+]0;root@vm1:/home/ewen.expuesto[root@vm1 19:34:05]# ntpstat
+unsynchronised
+  time server re-starting
+   polling server every 8 s
+]0;root@vm1:/home/ewen.expuesto[root@vm1 19:34:23]# sleep 60
+]0;root@vm1:/home/ewen.expuesto[root@vm1 19:35:37]# ntpq -p
+No association ID's returned
+]0;root@vm1:/home/ewen.expuesto[root@vm1 19:35:54]# vi /etc/ntp.conf[Cm /etc/ntp.conf
+[?1049h[?1h=[2;1H▽[6n[1;1H  [1;1H[1;41r[?12;25h[?12l[?25h[27m[m[H[2J[?25l[41;1H"/etc/ntp.conf" 58L, 2000C[>c[1;1H[34m# For more information about this file, see the man pages
+# ntp.conf(5), ntp_acc(5), ntp_auth(5), ntp_clock(5), ntp_misc(5), ntp_mon(5).[m
+
+driftfile /var/lib/ntp/drift
+
+[34m# Permit time synchronization with our time source, but do not
+# permit the source to query or modify the service on this system.[m
+restrict default nomodify notrap nopeer noquery
+
+[34m# Permit all access over the loopback interface.  This could
+# be tightened as well, but to do so would effect some of
+# the administrative functions.[m
+restrict 127.0.0.1
+restrict ::1
+
+[34m# Hosts on local network are less restricted.
+#restrict 192.168.1.0 mask 255.255.255.0 nomodify notrap
+
+# Use public servers from the pool.ntp.org project.
+# Please consider joining the pool (http://www.pool.ntp.org/join.html).[m
+server 0.centos.pool.ntp.org iburst
+server 1.centos.pool.ntp.org iburst
+server 2.centos.pool.ntp.org iburst
+server 3.centos.pool.ntp.org iburst
+
+[34m#broadcast 192.168.1.255 autokey        # broadcast server
+#broadcastclient                        # broadcast client
+#broadcast 224.0.1.1 autokey            # multicast server
+#multicastclient 224.0.1.1              # multicast client
+#manycastserver 239.255.254.254         # manycast server
+#manycastclient 239.255.254.254 autokey # manycast client
+
+# Enable public key cryptography.
+#crypto[m
+
+includefile /etc/ntp/crypto/pw
+
+[34m# Key file containing the keys and key identifiers used when operating
+# with symmetric key cryptography. [m
+keys /etc/ntp/keys[41;139H1,1[11CTop[1;1H[?12l[?25h[?25l[41;139H2[2;1H[?12l[?25h[?25l[41;139H3,0-1[3;1H[?12l[?25h[?25l[41;139H4,1  [4;1H[?12l[?25h[?25l[41;139H5,0-1[5;1H[?12l[?25h[?25l[41;139H4,1  [4;1H[?12l[?25h[?25l[41;139H3,0-1[3;1H[?12l[?25h[?25l[41;139H4,1  [4;1H[?12l[?25h[?25l[41;139H5,0-1[5;1H[?12l[?25h[?25l[41;139H6,1  [6;1H[?12l[?25h[?25l[41;139H7[7;1H[?12l[?25h[?25l[41;139H8[8;1H[?12l[?25h[?25l[41;139H9,0-1[9;1H[?12l[?25h[?25l[41;139H10,1 [10;1H[?12l[?25h[?25l[41;140H1[11;1H[?12l[?25h[?25l[41;140H2[12;1H[?12l[?25h[?25l[41;140H3[13;1H[?12l[?25h[?25l[41;140H4[14;1H[?12l[?25h[?25l[41;140H5,0-1[15;1H[?12l[?25h[?25l[41;140H6,1  [16;1H[?12l[?25h[?25l[41;140H7[17;1H[?12l[?25h[?25l[41;140H8,0-1[18;1H[?12l[?25h[?25l[41;140H9,1  [19;1H[?12l[?25h[?25l[41;139H20[20;1H[?12l[?25h[?25l[41;140H1[21;1H[?12l[?25h[?25l[41;140H2[22;1H[?12l[?25h[?25l[41;140H3[23;1H[?12l[?25h[?25l[41;140H4[24;1H[?12l[?25h[?25l[41;140H5,0-1[25;1H[?12l[?25h[?25l[41;140H6,1  [26;1H[?12l[?25h[?25l[41;140H7[27;1H[?12l[?25h[?25l[41;140H8[28;1H[?12l[?25h[?25l[41;140H9[29;1H[?12l[?25h[?25l[41;139H30[30;1H[?12l[?25h[?25l[41;140H1[31;1H[?12l[?25h[?25l[41;140H2,0-1[32;1H[?12l[?25h[?25l[41;140H3,1  [33;1H[?12l[?25h[?25l[41;140H4[34;1H[?12l[?25h[?25l[41;140H5,0-1[35;1H[?12l[?25h[?25l[41;140H6,1  [36;1H[?12l[?25h[?25l[41;140H7,0-1[37;1H[?12l[?25h[?25l[41;140H8,1  [38;1H[?12l[?25h[?25l[41;140H9[39;1H[?12l[?25h[?25l[41;139H40[40;1H[?12l[?25h[?25l[1;40r[40;1H
+[1;41r[41;1H[K[41;139H41,0-1[9C5%[40;1H[?12l[?25h[?25l[1;40r[40;1H
+[1;41r[40;1H[34m# Specify the key identifiers which are trusted.[m[41;139H[K[41;139H42,1[10C11%[40;1H[?12l[?25h[?25l[1;40r[40;1H
+[1;41r[40;1H[34m#trustedkey 4 8 42[m[41;139H[K[41;139H43,1[10C16%[40;1H[?12l[?25h[?25l[1;40r[40;1H
+[1;41r[41;139H[K[41;139H44,0-1[8C22%[40;1H[?12l[?25h[?25l[1;40r[40;1H
+[1;41r[40;1H[34m# Specify the key identifier to use with the ntpdc utility.[m[41;139H[K[41;139H45,1[10C27%[40;1H[?12l[?25h[?25l[1;40r[40;1H
+[1;41r[40;1H[34m#requestkey 8[m[41;139H[K[41;139H46,1[10C33%[40;1H[?12l[?25h[?25l[1;40r[40;1H
+[1;41r[41;139H[K[41;139H47,0-1[8C38%[40;1H[?12l[?25h[?25l[1;40r[40;1H
+[1;41r[40;1H[34m# Specify the key identifier to use with the ntpq utility.[m[41;139H[K[41;139H48,1[10C44%[40;1H[?12l[?25h[?25l[1;40r[40;1H
+[1;41r[40;1H[34m#controlkey 8[m[41;139H[K[41;139H49,1[10C50%[40;1H[?12l[?25h[?25l[1;40r[40;1H
+[1;41r[41;139H[K[41;139H50,0-1[8C55%[40;1H[?12l[?25h[?25l[1;40r[40;1H
+[1;41r[40;1H[34m# Enable writing of statistics records.[m[41;139H[K[41;139H51,1[10C61%[40;1H[?12l[?25h[?25l[1;40r[40;1H
+[1;41r[40;1H[34m#statistics clockstats cryptostats loopstats peerstats[m[41;139H[K[41;139H52,1[10C66%[40;1H[?12l[?25h[?25l[1;40r[40;1H
+[1;41r[41;139H[K[41;139H53,0-1[8C72%[40;1H[?12l[?25h[?25l[1;40r[40;1H
+[1;41r[40;1H[34m# Disable the monitoring facility to prevent amplification attacks using ntpdc[m[41;139H[K[41;139H54,1[10C77%[40;1H[?12l[?25h[?25l[1;40r[40;1H
+[1;41r[40;1H[34m# monlist command when default restrict does not include the noquery flag. See[m[41;139H[K[41;139H55,1[10C83%[40;1H[?12l[?25h[?25l[1;40r[40;1H
+[1;41r[40;1H[34m# CVE-2013-5211 for more details.[m[41;139H[K[41;139H56,1[10C88%[40;1H[?12l[?25h[?25l[1;40r[40;1H
+[1;41r[40;1H[34m# Note: Monitoring will not be disabled with the limited restriction flag.[m[41;139H[K[41;139H57,1[10C94%[40;1H[?12l[?25h[?25l[1;40r[40;1H
+[1;41r[40;1Hdisable monitor[41;139H[K[41;139H58,1[10CBot[40;1H[?12l[?25h[?25l[41;140H7[39;1H[?12l[?25h[?25l[41;140H6[38;1H[?12l[?25h[?25l[41;140H5[37;1H[?12l[?25h[?25l[41;140H4[36;1H[?12l[?25h[?25l[41;140H3,0-1[35;1H[?12l[?25h[?25l[41;140H2,1  [34;1H[?12l[?25h[?25l[41;140H1[33;1H[?12l[?25h[?25l[41;140H0,0-1[32;1H[?12l[?25h[?25l[41;139H49,1  [31;1H[?12l[?25h[?25l[41;140H8[30;1H[?12l[?25h[?25l[41;140H7,0-1[29;1H[?12l[?25h[?25l[41;140H6,1  [28;1H[?12l[?25h[?25l[41;140H5[27;1H[?12l[?25h[?25l[41;140H4,0-1[26;1H[?12l[?25h[?25l[41;140H3,1  [25;1H[?12l[?25h[?25l[41;140H2[24;1H[?12l[?25h[?25l[41;140H1,0-1[23;1H[?12l[?25h[?25l[41;140H0,1  [22;1H[?12l[?25h[?25l[41;139H39[21;1H[?12l[?25h[?25l[41;140H8[20;1H[?12l[?25h[?25l[41;140H7,0-1[19;1H[?12l[?25h[?25l[41;140H6,1  [18;1H[?12l[?25h[?25l[41;140H5,0-1[17;1H[?12l[?25h[?25l[41;140H4,1  [16;1H[?12l[?25h[?25l[41;140H3[15;1H[?12l[?25h[?25l[41;140H2,0-1[14;1H[?12l[?25h[?25l[41;140H3,1  [15;1H[?12l[?25h[?25l[41;140H2,0-1[14;1H[?12l[?25h[?25l[41;140H1,1  [13;1H[?12l[?25h[?25l[41;140H0[12;1H[?12l[?25h[?25l[41;139H29[11;1H[?12l[?25h[?25l[41;140H8[10;1H[?12l[?25h[?25l[41;140H7[9;1H[?12l[?25h[?25l[41;140H6[8;1H[?12l[?25h[?25l[41;140H5,0-1[7;1H[?12l[?25h[?25l[41;140H4,1  [6;1H[?12l[?25h[?25l[41;140H3[5;1H[?12l[?25h[?25l[41;140H2[4;1H[?12l[?25h[?25l[41;140H1[3;1H[?12l[?25h[?25l[41;140H0[2;1H[?12l[?25h[?25l[41;139H19[1;1H[?12l[?25h[?25l[1;40r[1;1H[L[1;41r[41;139H[K[41;139H18,0-1[8C94%[1;1H[?12l[?25h[?25l[1;40r[1;1H[L[1;41r[1;1H[34m#restrict 192.168.1.0 mask 255.255.255.0 nomodify notrap[m[41;139H[K[41;139H17,1[10C88%[1;1H[?12l[?25h[?25l[1;40r[1;1H[L[1;41r[1;1H[34m# Hosts on local network are less restricted.[m[41;139H[K[41;139H16,1[10C83%[1;1H[?12l[?25h[?25l[1;40r[1;1H[L[1;41r[41;139H[K[41;139H15,0-1[8C77%[1;1H[?12l[?25h[?25l[1;40r[1;1H[L[1;41r[1;1Hrestrict ::1[41;139H[K[41;139H14,1[10C72%[1;1H[?12l[?25h[?25l[1;40r[1;1H[L[1;41r[1;1Hrestrict 127.0.0.1[41;139H[K[41;139H13,1[10C66%[1;1H[?12l[?25h[?25l[1;40r[1;1H[L[1;41r[1;1H[34m# the administrative functions.[m[41;139H[K[41;139H12,1[10C61%[1;1H[?12l[?25h[?25l[1;40r[1;1H[L[1;41r[1;1H[34m# be tightened as well, but to do so would effect some of[m[41;139H[K[41;139H11,1[10C55%[1;1H[?12l[?25h[?25l[1;40r[1;1H[L[1;41r[1;1H[34m# Permit all access over the loopback interface.  This could[m[41;139H[K[41;139H10,1[10C50%[1;1H[?12l[?25h[?25l[1;40r[1;1H[L[1;41r[41;139H[K[41;139H9,0-1[9C44%[1;1H[?12l[?25h[?25l[1;40r[1;1H[L[1;41r[1;1Hrestrict default nomodify notrap nopeer noquery[41;139H[K[41;139H8,1[11C38%[1;1H[?12l[?25h[?25l[1;40r[1;1H[L[1;41r[1;1H[34m# permit the source to query or modify the service on this system.[m[41;139H[K[41;139H7,1[11C33%[1;1H[?12l[?25h[?25l[1;40r[1;1H[L[1;41r[1;1H[34m# Permit time synchronization with our time source, but do not[m[41;139H[K[41;139H6,1[11C27%[1;1H[?12l[?25h[?25l[1;40r[1;1H[L[1;41r[41;139H[K[41;139H5,0-1[9C22%[1;1H[?12l[?25h[?25l[1;40r[1;1H[L[1;41r[1;1Hdriftfile /var/lib/ntp/drift[41;139H[K[41;139H4,1[11C16%[1;1H[?12l[?25h[?25l[1;40r[1;1H[L[1;41r[41;139H[K[41;139H3,0-1[9C11%[1;1H[?12l[?25h[?25l[1;40r[1;1H[L[1;41r[1;1H[34m# ntp.conf(5), ntp_acc(5), ntp_auth(5), ntp_clock(5), ntp_misc(5), ntp_mon(5).[m[41;139H[K[41;139H2,1[12C5%[1;1H[?12l[?25h[?25l[1;40r[1;1H[L[1;41r[1;1H[34m# For more information about this file, see the man pages[m[41;139H[K[41;139H1,1[11CTop[1;1H[?12l[?25h[?25l[41;1H[1m-- INSERT --[m[41;139H[K[41;139H1,1[11CTop[1;1H[?12l[?25h[?25l[41;139H2[2;1H[?12l[?25h[?25l[41;139H3[3;1H[?12l[?25h[?25l[41;139H5[5;1H[?12l[?25h[?25l[41;139H6[6;1H[?12l[?25h[?25l[41;139H7[7;1H[?12l[?25h[?25l[41;139H8[8;1H[?12l[?25h[?25l[41;139H9[9;1H[?12l[?25h[?25l[41;139H10,1[10;1H[?12l[?25h[?25l[41;140H1[11;1H[?12l[?25h[?25l[41;140H2[12;1H[?12l[?25h[?25l[41;140H3[13;1H[?12l[?25h[?25l[41;140H4[14;1H[?12l[?25h[?25l[41;140H5[15;1H[?12l[?25h[?25l[41;140H6[16;1H[?12l[?25h[?25l[41;140H7[17;1H[?12l[?25h[?25l[41;140H8[18;1H[?12l[?25h[?25l[41;140H9[19;1H[?12l[?25h[?25l[41;139H20[20;1H[?12l[?25h[?25l[41;140H1[21;1H[?12l[?25h[?25l[34m#server 0.centos.pool.ntp.org iburst[m[41;142H2[21;2H[?12l[?25h[?25l[41;140H2[22;2H[?12l[?25h[?25l[41;142H1[22;1H[?12l[?25h[?25l[34m#server 1.centos.pool.ntp.org iburst[m[41;142H2[22;2H[?12l[?25h[?25l[41;140H3[23;2H[?12l[?25h[?25l[41;142H1[23;1H[?12l[?25h[?25l[34m#server 2.centos.pool.ntp.org iburst[m[41;142H2[23;2H[?12l[?25h[?25l[41;140H4[24;2H[?12l[?25h[?25l[41;142H1[24;1H[?12l[?25h[?25l[34m#server 3.centos.pool.ntp.org iburst[m[41;142H2[24;2H[?12l[?25h[?25l[41;140H5,1[25;1H[?12l[?25h[?25l[26;40r[26;1H[L[1;41r[41;139H[K[41;139H26,1[10CTop[26;1H[?12l[?25h[?25l[27;40r[27;1H[L[1;41r[41;139H[K[41;139H27,1[10CTop[27;1H[?12l[?25h[?25l[41;140H6[26;1H[?12l[?25h[?25l[41;140H5[25;1H[?12l[?25h[?25lserver 10.251.0.[41;143H7[25;17H[?12l[?25h[?25l1 iburst[41;142H25[25;25H[?12l[?25h[41;1H[K[25;24H[?25l[41;139H25,24[9CTop[25;24H[?12l[?25h[?25l[41;139H[K[41;1H:[?12l[?25hw[?25l[?12l[?25hq[?25l[?12l[?25h[?25l"/etc/ntp.conf" 60L, 2030C written
+[?1l>[?12l[?25h[?1049l]0;root@vm1:/home/ewen.expuesto[root@vm1 19:37:53]# systemctl restart ntpd
+]0;root@vm1:/home/ewen.expuesto[root@vm1 19:38:02]# ntpq -p
+     remote           refid      st t when poll reach   delay   offset  jitter
+==============================================================================
+ vm0-eth0        .INIT.          16 u    1   64    0    0.000    0.000   0.000
+]0;root@vm1:/home/ewen.expuesto[root@vm1 19:38:04]# ntpstat
+unsynchronised
+  time server re-starting
+   polling server every 8 s
+]0;root@vm1:/home/ewen.expuesto[root@vm1 19:38:28]# date
+Fri Feb 20 19:39:27 UTC 2026
+]0;root@vm1:/home/ewen.expuesto[root@vm1 19:39:27]# ntpq -p
+     remote           refid      st t when poll reach   delay   offset  jitter
+==============================================================================
+ vm0-eth0        .INIT.          16 u   16   64    0    0.000    0.000   0.000
+]0;root@vm1:/home/ewen.expuesto[root@vm1 19:39:29]# pt[K[Kntpstat
+unsynchronised
+  time server re-starting
+   polling server every 8 s
+]0;root@vm1:/home/ewen.expuesto[root@vm1 19:39:33]# ntpstatq -p[3Pdate
+Fri Feb 20 19:39:53 UTC 2026
+]0;root@vm1:/home/ewen.expuesto[root@vm1 19:39:53]# datentpstatq -pstatq -p
+     remote           refid      st t when poll reach   delay   offset  jitter
+==============================================================================
+ vm0-eth0        .INIT.          16 u    2   64    0    0.000    0.000   0.000
+]0;root@vm1:/home/ewen.expuesto[root@vm1 19:39:55]# ntpq -p[3Pdatentpstat
+unsynchronised
+  time server re-starting
+   polling server every 8 s
+]0;root@vm1:/home/ewen.expuesto[root@vm1 19:39:57]# ntpstatq -p[3Pdate
+Fri Feb 20 19:39:59 UTC 2026
+]0;root@vm1:/home/ewen.expuesto[root@vm1 19:39:59]# datentpstatq -p
+     remote           refid      st t when poll reach   delay   offset  jitter
+==============================================================================
+ vm0-eth0        .INIT.          16 u    8   64    0    0.000    0.000   0.000
+]0;root@vm1:/home/ewen.expuesto[root@vm1 19:40:01]# ntpq -p[3Pdatentpstat
+unsynchronised
+  time server re-starting
+   polling server every 8 s
+]0;root@vm1:/home/ewen.expuesto[root@vm1 19:40:02]# ntpstatq -p[3Pdate
+Fri Feb 20 19:40:04 UTC 2026
+]0;root@vm1:/home/ewen.expuesto[root@vm1 19:40:04]# datentpstatq -p
+     remote           refid      st t when poll reach   delay   offset  jitter
+==============================================================================
+ vm0-eth0        .INIT.          16 u   12   64    0    0.000    0.000   0.000
+]0;root@vm1:/home/ewen.expuesto[root@vm1 19:40:05]# ntpq -p[3Pdatentpstat
+unsynchronised
+  time server re-starting
+   polling server every 8 s
+]0;root@vm1:/home/ewen.expuesto[root@vm1 19:40:06]# ntpstatq -p[3Pdate
+Fri Feb 20 19:40:09 UTC 2026
+]0;root@vm1:/home/ewen.expuesto[root@vm1 19:40:09]# datentpstatq -p
+     remote           refid      st t when poll reach   delay   offset  jitter
+==============================================================================
+ vm0-eth0        .INIT.          16 u   17   64    0    0.000    0.000   0.000
+]0;root@vm1:/home/ewen.expuesto[root@vm1 19:40:10]# ntpq -p[3Pdatentpstat
+unsynchronised
+  time server re-starting
+   polling server every 8 s
+]0;root@vm1:/home/ewen.expuesto[root@vm1 19:40:12]# ntpstatq -p[3Pdatentpstat
+unsynchronised
+  time server re-starting
+   polling server every 8 s
+]0;root@vm1:/home/ewen.expuesto[root@vm1 19:40:14]# ntpstatq -p[3Pdate
+Fri Feb 20 19:40:15 UTC 2026
+]0;root@vm1:/home/ewen.expuesto[root@vm1 19:40:15]# datentpstatq -pstat
+unsynchronised
+  time server re-starting
+   polling server every 8 s
+]0;root@vm1:/home/ewen.expuesto[root@vm1 19:40:19]# ntpstat[3Pdatentpstat[3Pdatentpstat[Kntpstat[3Pdate
+Fri Feb 20 19:40:26 UTC 2026
+]0;root@vm1:/home/ewen.expuesto[root@vm1 19:40:26]# datentpstat[3Pdatentpstat[3Pdatentpstat[3Pdate[Kdatentpstat[3Pdatentpstatq -p
+     remote           refid      st t when poll reach   delay   offset  jitter
+==============================================================================
+ vm0-eth0        .INIT.          16 u   45   64    0    0.000    0.000   0.000
+]0;root@vm1:/home/ewen.expuesto[root@vm1 19:40:38]# ntpq -p[3Pdatentpstat
+unsynchronised
+  time server re-starting
+   polling server every 8 s
+]0;root@vm1:/home/ewen.expuesto[root@vm1 19:40:39]# exit
+exit
+]0;ewen.expuesto@vm1:~[ewen.expuesto@vm1 19:41:45]$ exit
+logout
+Connection to hpc04 closed.
+(pcocc/38362) bash-4.2$ pcocc ssh vm1[K0
+Last login: Fri Feb 20 20:28:00 2026 from hpc01.c-hpc.pedago.ensiie.fr
+]0;ewen.expuesto@vm0:~[?1034h[ewen.expuesto@vm0 20:41:52]$ exittimedatectl[7Pexitpcocc save[6Pexittimedatectl[7Pexit[Ksudo - s[K[Ks
+]0;root@vm0:/home/ewen.expuesto[?1034h[root@vm0 20:42:08]# systemctl status ntpd
+[1;32m●[0m ntpd.service - Network Time Service
+   Loaded: loaded (/usr/lib/systemd/system/ntpd.service; enabled; vendor preset: disabled)
+   Active: [1;32mactive (running)[0m since Fri 2026-02-20 20:19:16 CET; 22min ago
+  Process: 567 ExecStart=/usr/sbin/ntpd -u ntp:ntp $OPTIONS (code=exited, status=0/SUCCESS)
+ Main PID: 572 (ntpd)
+   CGroup: /system.slice/ntpd.service
+           └─572 /usr/sbin/ntpd -u ntp:ntp -g
+
+Feb 20 20:19:16 vm0.pcocc ntpd[572]: 0.0.0.0 c016 06 restart
+Feb 20 20:19:16 vm0.pcocc ntpd[572]: 0.0.0.0 c012 02 freq_set kernel 0.000 PPM
+Feb 20 20:19:16 vm0.pcocc ntpd[572]: 0.0.0.0 c011 01 freq_not_set
+Feb 20 20:19:16 vm0.pcocc systemd[1]: Started Network Time Service.
+Feb 20 20:19:19 vm0 ntpd[572]: Listen normally on 4 eth1 10.252.0.1 UDP 123
+Feb 20 20:19:19 vm0 ntpd[572]: Listen normally on 5 eth0 fe80::5054:ff:fe00:0 UDP 123
+Feb 20 20:19:19 vm0 ntpd[572]: Listen normally on 6 eth1 fe80::5054:ff:fe00:0 UDP 123
+Feb 20 20:19:19 vm0 ntpd[572]: new interface(s) found: waking up resolver
+Feb 20 20:19:34 vm0 ntpd[572]: Listen normally on 7 eth0 10.251.0.1 UDP 123
+Feb 20 20:19:34 vm0 ntpd[572]: new interface(s) found: waking up resolver
+]0;root@vm0:/home/ewen.expuesto[root@vm0 20:42:15]# ss -lunp | grep 123
+UNCONN     0      0      10.251.0.1:[01;31m[K123[m[K                      *:*                   users:(("ntpd",pid=572,fd=24))
+UNCONN     0      0      10.252.0.1:[01;31m[K123[m[K                      *:*                   users:(("ntpd",pid=572,fd=21))
+UNCONN     0      0      127.0.0.1:[01;31m[K123[m[K                      *:*                   users:(("ntpd",pid=572,fd=18))
+UNCONN     0      0            *:[01;31m[K123[m[K                      *:*                   users:(("ntpd",pid=572,fd=16))
+UNCONN     0      0      fe80::5054:ff:fe00:0%eth1:[01;31m[K123[m[K                     :::*                   users:(("ntpd",pid=572,fd=23))
+UNCONN     0      0      fe80::5054:ff:fe00:0%eth0:[01;31m[K123[m[K                     :::*                   users:(("ntpd",pid=572,fd=22))
+UNCONN     0      0          ::1:[01;31m[K123[m[K                     :::*                   users:(("ntpd",pid=572,fd=19))
+UNCONN     0      0           :::[01;31m[K123[m[K                     :::*                   users:(("ntpd",pid=572,fd=17))
+]0;root@vm0:/home/ewen.expuesto[root@vm0 20:43:08]# firewall-cmd --list-all
+bash: firewall-cmd: command not found
+]0;root@vm0:/home/ewen.expuesto[root@vm0 20:43:32]# systemctl stop firewalld
+Failed to stop firewalld.service: Unit firewalld.service not loaded.
+]0;root@vm0:/home/ewen.expuesto[root@vm0 20:43:38]# exit
+exit
+]0;ewen.expuesto@vm0:~[ewen.expuesto@vm0 20:44:11]$ exit
+logout
+Connection to hpc04 closed.
+(pcocc/38362) bash-4.2$ ntpq -p
+^Z
+[1]+  Stopped                 ntpq -p
+(pcocc/38362) bash-4.2$ ntpq -ppcocc ssh vm0[K1
+Last login: Fri Feb 20 19:28:57 2026 from 192.168.1.21
+]0;ewen.expuesto@vm1:~[?1034h[ewen.expuesto@vm1 19:45:08]$ sudo -s
+]0;root@vm1:/home/ewen.expuesto[?1034h[root@vm1 19:45:10]# ntpq -p
+     remote           refid      st t when poll reach   delay   offset  jitter
+==============================================================================
+ vm0-eth0        .INIT.          16 u    9   64    0    0.000    0.000   0.000
+]0;root@vm1:/home/ewen.expuesto[root@vm1 19:45:12]# systemctl restart ntpd
+]0;root@vm1:/home/ewen.expuesto[root@vm1 19:45:22]# ntpstat
+unsynchronised
+  time server re-starting
+   polling server every 8 s
+]0;root@vm1:/home/ewen.expuesto[root@vm1 19:45:46]# ext[Kit
+exit
+]0;ewen.expuesto@vm1:~[ewen.expuesto@vm1 19:49:09]$ exit
+logout
+Connection to hpc04 closed.
+(pcocc/38362) bash-4.2$ pcocc ssh vm1[K0
+Last login: Fri Feb 20 20:41:52 2026 from hpc01.c-hpc.pedago.ensiie.fr
+]0;ewen.expuesto@vm0:~[?1034h[ewen.expuesto@vm0 20:49:14]$ sudo -s
+]0;root@vm0:/home/ewen.expuesto[?1034h[root@vm0 20:49:16]# ntpq -p
+     remote           refid      st t when poll reach   delay   offset  jitter
+==============================================================================
+ 195-154-200-68. .XFAC.          16 u    - 1024    0    0.000    0.000   0.000
+ time.cloudflare .XFAC.          16 u    - 1024    0    0.000    0.000   0.000
+]0;root@vm0:/home/ewen.expuesto[root@vm0 20:49:17]# exit
+exit
+]0;ewen.expuesto@vm0:~[ewen.expuesto@vm0 20:50:58]$ exit
+logout
+Connection to hpc04 closed.
+(pcocc/38362) bash-4.2$ exit
+exit
+There are stopped jobs.
+(pcocc/38362) bash-4.2$ exit
+exit
+Terminating the cluster...
+salloc: Relinquishing job allocation 38362
+bash-4.2$ ls
+script-1.sh	 slurm-38064.out  slurm-38073.out  slurm-38078.out  slurm-38086.out			trace-tp-ntp-vm0-ewen.expuesto.txt
+script-2.1.sh	 slurm-38069.out  slurm-38074.out  slurm-38082.out  slurm-38087.out			trace-tp-ntp-vm1-ewen.expuesto.txt
+script-2.2.sh	 slurm-38070.out  slurm-38075.out  slurm-38083.out  slurm-38088.out
+slurm-38004.out  slurm-38071.out  slurm-38076.out  slurm-38084.out  trace-tp-log-vm0-ewen.expuesto.txt
+bash-4.2$ cat trace-tp-l[K[K[K[K[K[K[K[K[K[K[K[K[K[Kscp ewen@vm0:/home/ewen/trace-tp-log-vm0-ewen.txt ~/Téléchargements/[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K[K
+.bash_history                       slurm-38004.out                     slurm-38075.out                     slurm-38087.out
+.cache/                             slurm-38064.out                     slurm-38076.out                     slurm-38088.out
+.config/                            slurm-38069.out                     slurm-38078.out                     .ssh/
+.pcocc/                             slurm-38070.out                     slurm-38082.out                     trace-tp-log-vm0-ewen.expuesto.txt
+script-1.sh                         slurm-38071.out                     slurm-38083.out                     trace-tp-ntp-vm0-ewen.expuesto.txt
+script-2.1.sh                       slurm-38073.out                     slurm-38084.out                     trace-tp-ntp-vm1-ewen.expuesto.txt
+script-2.2.sh                       slurm-38074.out                     slurm-38086.out                     .viminfo
+bash-4.2$ scp ewen@vm0:/home/ewen/trace-tp-log-vm0-ewen.txt ~/
+.bash_history                       slurm-38004.out                     slurm-38075.out                     slurm-38087.out
+.cache/                             slurm-38064.out                     slurm-38076.out                     slurm-38088.out
+.config/                            slurm-38069.out                     slurm-38078.out                     .ssh/
+.pcocc/                             slurm-38070.out                     slurm-38082.out                     trace-tp-log-vm0-ewen.expuesto.txt
+script-1.sh                         slurm-38071.out                     slurm-38083.out                     trace-tp-ntp-vm0-ewen.expuesto.txt
+script-2.1.sh                       slurm-38073.out                     slurm-38084.out                     trace-tp-ntp-vm1-ewen.expuesto.txt
+script-2.2.sh                       slurm-38074.out                     slurm-38086.out                     .viminfo
+bash-4.2$ scp ewen@vm0:/home/ewen/trace-tp-log-vm0-ewen.txt ~/
+.bash_history                       slurm-38004.out                     slurm-38075.out                     slurm-38087.out
+.cache/                             slurm-38064.out                     slurm-38076.out                     slurm-38088.out
+.config/                            slurm-38069.out                     slurm-38078.out                  

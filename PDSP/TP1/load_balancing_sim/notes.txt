@@ -1,0 +1,130 @@
+1) Observe the implementation of the ​round-robin algorithm, in the ​algorithms.py file. Generate and execute some simulations with different numbers of tasks and PEs, and with different load distributions for the tasks. What is the impact of these parameters on the results from this scheduler? What would be the adversary case for this scheduler?
+
+La tâche 1 est donnée au processeur 1, la tâche 2 au processeur 2, et ainsi de suite jusqu'à la tâche n au processeur n, et la tâche n+1 est donnée au processeur 1 etc.
+
+Voir le code 'question 1.py' pour un exemple d'exécution. Voici son rapport : 
+
+--- Tasks' report ---
+Load per task:
+[6, 12, 8, 15, 4, 9, 11]
+Load arithmetic mean: 9.285714285714286
+Load median: 9.0
+Load max: 15
+Load min: 4
+Load ratio between max and min: 3.75
+Load standard deviation: 3.4522988495984492
+Mapping of tasks to PEs:
+[0, 1, 2, 3, 0, 1, 2]
+--- end of tasks' report ---
+--- PEs' report ---
+Load per PE:
+[10, 21, 19, 15]
+Load arithmetic mean: 16.25
+Load median: 17.0
+Load max: 21
+Load min: 10
+Load ratio between max and min: 2.1
+Load standard deviation: 4.205650960315181
+Load skewness: -0.39699236174734065
+Load kurtosis: -1.3261996029417273
+Load imbalance: 0.2923076923076924
+Tasks mapped to each PE:
+[[0, 4], [1, 5], [2, 6], [3]]
+#Tasks per PE:
+[2, 2, 2, 1]
+--- end of PEs' report ---
+
+Un exemple de problème mal résolu serait : task_sizes = [100, 1, 100, 1, 100, 1, 100, 1]
+Cela donnerait la répartition suivante : [0, 1, 2, 3, 0, 1, 2, 3]
+
+2) The provided round-robin algorithm is ​not load-aware, i.e. it does ​not consider the load of the tasks when distributing them across the PEs. Add a ​basic list scheduling option in the ​algorithms.py file. Your algorithm is to go over the list of tasks, assigning to each one of them the PE with the lowest current load (you'll have to keep track of the total load given to each PE, which is the sum of the loads of the tasks given to that PE).
+
+Voir le fichier 'question 2.py' pour l'exécution d'un exemple avec le nouvel algorithme présent dans 'algorithms.py'.
+
+Le résultat donne : 
+
+1/load_balancing_sim/question 2.py"
+--- Tasks' report ---
+Load per task:
+[6, 12, 8, 15, 4, 9, 11]
+Load arithmetic mean: 9.285714285714286
+Load median: 9.0
+Load max: 15
+Load min: 4
+Load ratio between max and min: 3.75
+Load standard deviation: 3.4522988495984492
+Mapping of tasks to PEs:
+[0, 1, 2, 3, 0, 2, 0]
+--- end of tasks' report ---
+--- PEs' report ---
+Load per PE:
+[21, 12, 17, 15]
+Load arithmetic mean: 16.25
+Load median: 16.0
+Load max: 21
+Load min: 12
+Load ratio between max and min: 1.75
+Load standard deviation: 3.2691742076555053
+Load skewness: 0.20660832173138308
+Load kurtosis: -1.165692007797271
+Load imbalance: 0.2923076923076924
+Tasks mapped to each PE:
+[[0, 4, 6], [1], [2, 5], [3]]
+#Tasks per PE:
+[3, 1, 2, 1]
+--- end of PEs' report ---
+
+Cela fonctionne bien comme voulu.
+
+3) Repeat your simulations using ​listscheduling instead of ​roundrobin​. Are results better? Run experiments with the available algorithms for small and large numbers of tasks and resources and compare their performance.
+
+4) For listscheduling, try to create an adversary (i.e., worst-case) scenario that leads to a schedule that is (2 - 1/m) from the optimal for m=2 and m=3 resources. For instance, if the optimal schedule on two resources has a makespan equal to 10, then the worst-case schedule by the list scheduling algorithm should result in a makespan equal to 10x(2-1/2)=15. Experiment with small numbers of tasks and small loads for a better result.
+
+5) Write the Largest Processing Time (LPT) list scheduling algorithm (complete a function lpt in the algorithms.py file). Compare how LPT performs for the adversary case of the basic list scheduler from step 4.
+
+Voir 'question 5.py' pour l'exécution et 'algorithms.py' pour l'algorithme lié. Voici le résultat de l'exécution du list scheduling qui trie d'abord les tâches par taille avant de les attribuer avec glouton :
+
+--- Tasks' report ---
+Load per task:
+[6, 12, 8, 15, 4, 9, 11]
+Load arithmetic mean: 9.285714285714286
+Load median: 9.0
+Load max: 15
+Load min: 4
+Load ratio between max and min: 3.75
+Load standard deviation: 3.4522988495984492
+Mapping of tasks to PEs:
+[2, 1, 3, 0, 1, 3, 2]
+--- end of tasks' report ---
+--- PEs' report ---
+Load per PE:
+[15, 16, 17, 17]
+Load arithmetic mean: 16.25
+Load median: 16.5
+Load max: 17
+Load min: 15
+Load ratio between max and min: 1.1333333333333333
+Load standard deviation: 0.82915619758885
+Load skewness: -0.49338220021815865
+Load kurtosis: -1.371900826446281
+Load imbalance: 0.04615384615384621
+Tasks mapped to each PE:
+[[3], [1, 4], [0, 6], [2, 5]]
+#Tasks per PE:
+[1, 2, 2, 2]
+--- end of PEs' report ---
+
+6) Run experiments with the basic list scheduler and the LPT policy with small and large numbers of tasks and resources. Analyze how similarly or differently they behave in the different scenarios.
+
+Les expériences sont toutes dans 'question 6.py' et montrent que le greedy list scheduler offline n'est pas beaucoup mieux que le roundrobin, alors que le lpt est significativement mieux.
+
+7) Write another version of the LPT algorithm with an additional restriction on the maximum number of tasks per resource (you can name it lpt_with_limits). Compare how this new LPT algorithm performs compared with its original code for increasingly restrictive scenarios. Show a situation where their makespans differ significantly for the same set of tasks and resources
+
+Le but des limites est de bien répartir les tâches. Voir le programme 'question 7.py'.
+
+8) Write a compact version for listscheduling that you name list_scheduling_compact. A compact algorithm takes tasks in the order of the list of tasks, and maps them to a list of resources. Tasks are partitioned in contiguous groups of similar size (typically, number of tasks divided by number of PE). In this case, the first group of tasks is mapped to the first resource. The second group is mapped to the second resource. Etc.
+Write a first version where each group of tasks is assigned to a single PE (in this case, you do (number of PE) groups).
+Then, extend to a version where PEs can be grouped together. For instance, if you have 100PEs, do 5 groups of 20 PEs, or 10 groups of 10 etc.
+Do not forget to manage the case when number of tasks divided by number of PE is not an integer. In that case, assign each of the leftover tasks to a different PE.
+
+On fait des groupes des tâches dans l'ordre d'arrivée, et on distribue cela à un groupe de PE. A l'intérieur de chaque groupe de PE, on peut choisir la distribution pour chaque PE individuel en suivant par exemple un glouton. Voir 'question 8.py' et 'algorithms.py'.

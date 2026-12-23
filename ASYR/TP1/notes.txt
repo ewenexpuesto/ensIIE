@@ -1,0 +1,6 @@
+On ne peut pas connaître l'adresse du conteneur avec docker inspect.
+Pour avoir l'adresse et pouvoir ouvrir le container en localhost, il faut :
+docker run -d -p 8080:80 nginx
+
+Pour lancer un conteneur avec l'image glassfish : 
+docker run -t -i -v "/home/ewene/ENSIIE/S5/ASYR/TP 2/mw-examples-1:/usr/local/mydir" omnifish/glassfish /bin/bash

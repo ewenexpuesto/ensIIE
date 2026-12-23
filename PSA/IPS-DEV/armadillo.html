@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>IPS-DEV</title>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" type="text/css" href="core/fonts/mono.css"> 
+    <link rel="stylesheet" type="text/css" href="core/css/animate.css"> 
+    <link rel="stylesheet" type="text/css" href="core/css/cinescript.css"> 
+    <link rel="stylesheet" type="text/css" href="core/css/style_core.css"> 
+    <link rel="stylesheet" type="text/css" href="core/css/mermaid.css"> 
+    <link rel="stylesheet" type="text/css" href="core/css/gitgraph.css"> 
+    <link rel="stylesheet" type="text/css" href="core/css/style_ensiie.css"> 
+    <link rel="stylesheet" type="text/css" href="core/css/katex.css"> 
+  </head>
+  <body>
+    <textarea id="source" readonly>
+
+layout: true
+class: animated fadeIn middle numbers
+
+.footnote[
+`IPS-DEV` - N. Dubray - ENSIIE - 2026 - [:book:](../index.html)
+]
+
+---
+
+# Linear algebra
+
+## What is linear alegbra ?
+
+* Vector spaces
+* Vectors `\( \vec{u} = \begin{pmatrix} x \\ y \\ z \end{pmatrix} \)`
+* Linear transformations
+  * Matrices `\( A = \begin{pmatrix} a & b \\ c & d \end{pmatrix} \)`
+* Linear equation systems
+  * Matrix diagonalization `\( B^{-1} A B = D \)`
+  * Eigendecomposition `\( A \vec{u}_λ = λ \vec{u}_λ \)`
+
+## Why use a (linear algebra) library ?
+
+* ⏲️ Save time by not reinventing the wheel
+* 🚀 Better Performance
+* 🐛 No bugs (hopefully) 
+
+---
+
+# Let your code do some linear algebra
+
+## Low-level linear algebra libraries
+* `BLAS`: basic linear algebra operations, comes from `ATLAS`, `Goto`, `Netlib`...
+* `LAPACK`: written in `FORTRAN`, **fastest ever**, **used to rank supercomputers**, depends on `BLAS`
+* `MKL`: set of routines including `LAPACK` and `BLAS` ones, optimized for Intel processors, :warning: **not free**
+
+## Most known linear algebra `C++` libraries
+* `GSL`: widely used, reliable, not only for matrices
+* `Boost`: medium-level, verbose, average efficiency
+* `Eigen`: high-level, recent, fast, small
+* **`Armadillo`**: high-level, recent, **very fast**, small, **elegant**
+* 🎉 `C++26`: Basic linear algebra algorithms
+
+## Most known linear algebra python modules
+* `NumPy`: manipulate vectors and matrices, uses `LAPACK` and `BLAS`
+* `SciPy`: includes `NumPy` and other **very useful modules**
+
+---
+
+class: top
+
+# BLAS - Basic Linear Algebra Subroutines 
+
+## Notation
+
+- scalar: `\( α \)`
+- vector: `\( \vec{x} \)`
+- matrix: `\( A \)`
+
+--
+
+## Level 1 - vector vector - `\(O(n)\)`
+
+`$$
+\vec{y} = α \vec{x} + \vec{y}
+$$`
+
+* Dot products
+* Vectors norms
+
+--
+
+## Level 2 - vector matrix - `\(O(n^2)\)`
+
+`$$
+\vec{y} = α A \vec{x} + β \vec{y}
+$$`
+
+--
+
+## Level 3 - matrix matrix - `\(O(n^3)\)`
+
+`$$
+H = α A B + β C
+$$`
+
+➡️ gemm: general matrix multiplication
+
+---
+
+# Armadillo
+
+.hcenter.w30[![](images/armadillo_logo.png)]
+
+.noflex[
+.rightf.animated.fadeInRight.wait1s.shadow.w25[![](images/conrad_sanderson.png)]
+
+## Key points
+
+* [http://arma.sourceforge.net](http://arma.sourceforge.net)
+* `C++` linear algebra library
+* possible partial front-end for `LAPACK`, `Intel MKL` or `OpenBLAS`
+* integer, floating point and complex numbers supported
+* vector, matrix, cube objects
+* makes your linear algebra routines **clean and efficient**
+
+## Cite as
+
+> Conrad Sanderson and Ryan Curtin.  
+> [Armadillo: a template-based C++ library for linear algebra.](http://arma.sourceforge.net/armadillo_joss_2016.pdf)  
+> *Journal of Open Source Software, Vol. 1, pp. 26, 2016.*
+
+.block[
+* Repository: [https://github.com/conradsnicta/armadillo-code](https://github.com/conradsnicta/armadillo-code)
+* Website: [http://arma.sourceforge.net](http://arma.sourceforge.net)
+* License: `Apache License 2.0`
+]
+]
+
+---
+
+# Armadillo example
+
+.row[
+.column.w45.middle[
+Let's calculate
+`\(\left[\begin{array}{cc}1&2\\3&4\end{array}\right]\left[\begin{array}{cc}5&6\\7&8\end{array}\right]^t.2\)`
+]
+.column.w50.middle[
+```C++
+#include <armadillo>
+
+int main()
+{
+  arma::mat A = {{1, 2}, {3, 4}}; // C++11
+  arma::mat B = {{5, 6}, {7, 8}}; // C++11
+
+  ( A * B.t() * 2 ).print("result");
+
+  return 0;
+}
+```
+]]
+
+.row[
+.column.w45.middle[
+Result:
+]
+.column.w50.middle[
+```shell
+$ g++ -std=c++11 arma_test.cpp -o arma_test -larmadillo
+$ ./arma_test
+result
+   3.4000e+01   4.6000e+01
+   7.8000e+01   1.0600e+02
+```
+]
+]
+
+.vspace[]
+
+.vspace[]
+
+.vspace[]
+
+.hcenter[
+:arrow_right: Let's write a small `C++` project for this example.
+]
+
+---
+
+# Example project with Armadillo
+
+.row[
+.column.w50.middle[
+.tree.hcenter[
+examples/armadillo
+* main.cpp
+* Makefile
+* solver.cpp :arrow_left:
+* solver.h
+]]
+.column.w50.middle[
+## .hcenter[[solver.cpp]]
+```C++
+#include "solver.h"
+
+Solver::Solver(double _factor) : factor(_factor)
+{
+}
+
+arma::mat Solver::calc(void)
+{
+  arma::mat result;
+
+  arma::mat A = {{1, 2}, {3, 4}}; // C++11
+  arma::mat B = {{5, 6}, {7, 8}}; // C++11
+
+  result = factor * A * B.t();
+
+  return result;
+}
+```
+]
+]
+
+---
+
+# Example project with Armadillo
+
+.row[
+.column.w50.middle[
+.tree.hcenter[
+examples/armadillo
+* main.cpp
+* Makefile
+* solver.cpp
+* solver.h :arrow_left:
+]]
+.column.w50.middle[
+## .hcenter[[solver.h]]
+```C++
+#ifndef SOLVER_H
+#define SOLVER_H
+
+#include <armadillo>
+
+class Solver
+{
+  public:
+
+  Solver(double _factor = 1);
+
+  arma::mat calc(void);
+
+  private:
+
+  double factor = 1.0;
+};
+
+#endif
+```
+]
+]
+
+---
+
+# Example project with Armadillo
+
+.row[
+.column.w50.middle[
+.tree.hcenter[
+examples/armadillo
+* main.cpp :arrow_left:
+* Makefile
+* solver.cpp
+* solver.h
+]]
+.column.w50.middle[
+## .hcenter[[main.cpp]]
+```C++
+#include "solver.h"
+
+int main(int, char**)
+{
+  Solver solver(2);
+
+  auto result = solver.calc();
+
+  result.print("result");
+}
+```
+]
+]
+
+---
+
+# Example project with Armadillo
+
+.row[
+.column.w50.middle[
+.tree.hcenter[
+examples/armadillo
+* main.cpp
+* Makefile :arrow_left:
+* solver.cpp
+* solver.h
+]]
+.column.w50.middle[
+## .hcenter[[Makefile]]
+```Makefile
+CXX = g++
+CXXFLAGS = -Wall -O3 -std=c++11
+LDFLAGS =
+LIBS = -larmadillo
+TARGET = main
+OBJS = main.o solver.o
+
+all: $(TARGET)
+
+$(TARGET): $(OBJS)
+    $(CXX) $(LDFLAGS) $^ -o $@ $(LIBS)
+
+%.o: %.cpp
+    $(CXX) $(CXXFLAGS) $< -c -o $@
+
+.PHONY: clean
+clean:
+    rm -f $(OBJS)
+    rm -f $(TARGET)
+```
+]
+]
+
+---
+
+# Example project with Armadillo
+
+.row[
+.column.w50.middle[
+.tree.hcenter[
+examples/armadillo
+* main.cpp
+* Makefile
+* solver.cpp
+* solver.h
+]]
+.column.w50.middle[
+## Compile and run
+```Shell
+$ make && ./main
+g++ -Wall -O3 -std=c++11 main.cpp -c -o main.o
+g++ -Wall -O3 -std=c++11 solver.cpp -c -o solver.o
+g++  main.o solver.o -o main -larmadillo
+result
+   3.4000e+01   4.6000e+01
+   7.8000e+01   1.0600e+02
+```
+]
+]
+
+---
+
+# Manipulate rows/columns
+
+.row[
+.column.w50[
+.row[
+`$$A\equiv\left[\begin{array}{ccc}a_{00}&a_{01}&a_{02}\\a_{10}&a_{11}&a_{12}\\a_{20}&a_{21}&a_{22}\end{array}\right]
+=\left[\begin{array}{ccc}1&2&3\\4&5&6\\7&8&9\end{array}\right]$$`
+]]
+.column.w45.middle[
+```C++
+arma::mat A = { {1, 2, 3},
+                {4, 5, 6},
+                {7, 8, 9} }; // C++11
+```
+]]
+
+----
+
+.row[
+.column.w50[
+.row[
+`$$
+B=\left[\begin{array}{ccc}a_{02}&a_{01}&a_{00}\\a_{12}&a_{11}&a_{10}\\a_{22}&a_{21}&a_{20}\end{array}\right]
+$$`
+]]
+.column.w45.middle[
+```C++
+arma::mat B = A;
+B.col(0) = A.col(2);
+B.col(1) = A.col(1); // useless
+B.col(2) = A.col(0);
+```
+]]
+
+----
+
+.row[
+.column.w50[
+.row[
+`$$
+C=\left[\begin{array}{cccc}a_{00}&a_{01}&a_{02}&10\\a_{10}&a_{11}&a_{12}&11\\a_{20}&a_{21}&a_{22}&12\end{array}\right]
+$$`
+]]
+.column.w45.middle[
+```C++
+arma::mat C = A;
+C.insert_cols(3, arma::colvec({10, 11, 12}));
+```
+]]
+
+----
+
+.row[
+.column.w50[
+.row[
+`$$
+D=\left[\begin{array}{ccc}a_{10}&a_{11}&a_{12}\end{array}\right]
+$$`
+]]
+.column.w45.middle[
+```C++
+arma::row D = A.row(1);
+```
+]]
+
+----
+
+.row[
+.column.w50[
+.row[
+`$$
+E=\left[\begin{array}{c}a_{02}\\a_{12}\\a_{22}\end{array}\right]
+$$`
+]
+]
+.column.w45.middle[
+```C++
+arma::colvec E = A.col(2);
+```
+]]
+
+---
+
+# Element-wise functions
+
+.row[
+.column.w50[
+.row[
+`$$A\equiv\left[\begin{array}{ccc}a_{00}&a_{01}&a_{02}\\a_{10}&a_{11}&a_{12}\\a_{20}&a_{21}&a_{22}\end{array}\right]
+=\left[\begin{array}{ccc}1&2&3\\4&5&6\\7&8&9\end{array}\right]$$`
+]]
+.column.w45.middle[
+```C++
+arma::mat A = { {1, 2, 3},
+                {4, 5, 6},
+                {7, 8, 9} }; // C++11
+```
+]]
+
+----
+
+.row[
+.column.w50[
+.row[
+`$$
+B=\left[\begin{array}{ccc}e^{a_{00}}&e^{a_{01}}&e^{a_{02}}\\e^{a_{10}}&e^{a_{11}}&e^{a_{12}}\\e^{a_{20}}&e^{a_{21}}&e^{a_{22}}\end{array}\right]
+$$`
+]
+]
+.column.w45.middle[
+```C++
+arma::mat B = arma::exp(A);
+```
+]]
+
+----
+
+.row[
+.column.w50[
+.row[
+`$$
+C=\left[\begin{array}{ccc}a_{00}^3&a_{01}^3&a_{02}^3\\a_{10}^3&a_{11}^3&a_{12}^3\\a_{20}^3&a_{21}^3&a_{22}^3\end{array}\right]
+$$`
+]
+]
+.column.w45.middle[
+```C++
+arma::mat C = arma::pow(A, 3);
+```
+]]
+
+----
+
+.row[
+.column.w50[
+.row[
+`$$
+D=\left[\begin{array}{ccc}a_{00}b_{00}&a_{01}b_{01}&a_{02}b_{02}\\a_{10}b_{10}&a_{11}b_{11}&a_{12}b_{12}\\a_{20}b_{20}&a_{21}b_{21}&a_{22}b_{22}\end{array}\right]
+$$`
+]
+]
+.column.w45.middle[
+```C++
+arma::mat D = A % B;
+```
+]]
+
+---
+
+# Standard linear algebra operations
+
+.row[
+.column.w50[
+.row[
+`$$A\equiv\left[\begin{array}{ccc}a_{00}&a_{01}&a_{02}\\a_{10}&a_{11}&a_{12}\\a_{20}&a_{21}&a_{22}\end{array}\right]
+=\left[\begin{array}{ccc}1&2&3\\4&5&6\\7&8&9\end{array}\right]$$`
+]]
+.column.w45.middle[
+```C++
+arma::mat A = { {1, 2, 3},
+                {4, 5, 6},
+                {7, 8, 9} }; // C++11
+```
+]]
+
+----
+
+.row[
+.column.w50[
+.row[
+`$$
+B=A^{-1}
+$$`
+]
+]
+.column.w45.middle[
+```C++
+arma::mat B = A.i();
+```
+]]
+
+----
+
+.row[
+.column.w50.middle[
+ .row[
+`$$C = B^t$$`
+]]
+.column.w45.middle[
+```C++
+arma::mat C = B.t();
+```
+]]
+
+----
+
+.row[
+.column.w50.middle[
+.row[
+`$$D = \left(B C^t\right)^{-1}$$`
+]]
+.column.w45.middle[
+```C++
+arma::mat D = (B * C.t()).i();
+```
+]]
+
+----
+
+.row[
+.column.w50.middle[
+.row[
+`$$d_A = \textrm{det}(A)$$`
+]]
+.column.w45.middle[
+```C++
+double d_A = arma::det(A);
+```
+]]
+
+----
+
+.row[
+.column.w50.middle[
+.row[
+Solve
+`$$AX= X \textrm{diag}(E)$$`
+]]
+.column.w45.middle[
+```C++
+arma::cx_vec E;
+arma::cx_mat X;
+
+arma::eig_gen(E, X, A);
+```
+]]
+
+----
+
+.row[
+.column.w50.middle[
+.row[
+`$$s = \sum_{ij} a_{ij}$$`
+]]
+.column.w45.middle[
+```C++
+double s = arma::accu(A);
+```
+]]
+
+---
+
+# Object initialisation
+
+.row[
+.column.w50.middle[
+.row[
+`$$A \equiv \left[\begin{array}{ccc}a_0&a_1&a_2\end{array}\right]
+= \left[\begin{array}{cccc}1&2&3\end{array}\right]$$`
+]]
+.column.w45.middle[
+```C++
+arma::rowvec A  = {1, 2, 3}; // C++11
+```
+]]
+
+----
+
+.row[
+.column.w50.middle[
+.row[
+`$$B \equiv \left[\begin{array}{c}b_0\\b_1\\b_2\end{array}\right]
+= \left[\begin{array}{c}1\\2\\3\end{array}\right]$$`
+]]
+.column.w45.middle[
+```C++
+arma::colvec B = {1, 2, 3}; // C++11
+```
+]]
+
+----
+
+.row[
+.column.w50.middle[
+.row[
+`$$C = \left[\begin{array}{cc}1&2\\3&4\end{array}\right]$$`
+]]
+.column.w45.middle[
+```C++
+arma::mat C = { {1, 2}, {3, 4} }; // C++11
+```
+]]
+
+----
+
+.row[
+.column.w50.middle[
+.row[
+`$$D = \left[\begin{array}{ccc}a_0&0&0\\0&a_1&0\\0&0&a_2\end{array}\right]$$`
+]]
+.column.w45.middle[
+```C++
+arma::mat D = arma::diagmat(A);
+```
+]]
+
+----
+
+.row[
+.column.w50.middle[
+.row[
+`$$E = \left[\begin{array}{ccc}b_{0}&0&0\\0&b_{1}&0\\0&0&b_{2}\end{array}\right]$$`
+]]
+.column.w45.middle[
+```C++
+arma::mat E = arma::diagmat(B);
+```
+]]
+
+---
+
+# `Armadillo` documentation
+
+:arrow_right: We have only scratched the surface of what `Armadillo` can do.
+
+Mandatory bookmark in your browser:
+
+[http://arma.sourceforge.net/docs.html](http://arma.sourceforge.net/docs.html)
+
+---
+
+# Bonus: Armadillo lazy evaluation 💤
+
+## Matrix multiplication example
+
+`$$
+\forall i j ; [A B]_{i j} = \sum_k A_{i k} B_{k j}
+$$`
+
+This is (naively) `\(O(n^3)\)` 
+
+We consider
+
+`$$
+x = \text{Tr}(A B) = \sum_i [A B]_{i i}
+$$`
+
+If we evaluate AB directly, we pay the `\(O(n^3)\)` cost.
+
+```c++
+arma::mat C = A * B       // O(n^3)
+double x = arma::trace(C) // O(n)
+```
+
+We know that we only need the diagonal elements so this can be computed in `\(O(n^2)\)`
+
+`$$
+x = \sum_i [A B]_{i i} = \sum_i \sum_j A_{i j} B_{j i}
+$$`
+
+And armadillo knows this
+
+```c++
+double x = arma::trace(A * B) // O(n^2)
+```
+
+---
+
+# Header only library
+
+```
+## NOTE: This installation script generates a runtime wrapper library by default,
+## NOTE: which links with OpenBLAS, LAPACK, etc.
+## NOTE: 
+## NOTE: If you prefer to link your programs directly with OpenBLAS, LAPACK, etc
+## NOTE: there are two options:
+## NOTE: 
+## NOTE: (1) use the HEADER_ONLY option when running this installation script,
+## NOTE: or
+## NOTE: (2) do not use this installation script; instead compile your programs
+## NOTE:     using the include folder directly obtained from the armadillo archive.
+## NOTE: 
+## NOTE: To forcefully disable use of the runtime wrapper library,
+## NOTE: compile your programs with ARMA_DONT_USE_WRAPPER enabled.
+## NOTE: Example:
+## NOTE: g++ prog.cpp -o prog -O2 -I /home/user/armadillo-14.0.0/include -DARMA_DONT_USE_WRAPPER -lopenblas -llapack
+## NOTE: 
+## NOTE: The above assumes that the armadillo archive is unpacked into /home/user/  
+## NOTE: Adjust for newer versions of Armadillo (change "14.0.0"),
+## NOTE: and/or if the armadillo archive has been unpacked into a different folder.
+## NOTE: 
+## NOTE: Replace -lopenblas with -lblas if you don't have OpenBLAS.
+## NOTE: On macOS, replace -lblas -llapack with -framework Accelerate
+## NOTE: More details: https://arma.sourceforge.net/faq.html
+```
+
+* ➡️ Only need to compile with the armadillo headers `-I`
+* ⚠️ HOWEVER, one must link with blas and lapack `-llapack -lblas`
+* ℹ️ For convenience, armadillo provides a wrapper library `libarmadillo.so`
+  * you can link with it  using `-larmadillo` instead
+
+
+    </textarea>
+
+    <script src="core/javascript/remark.js"></script>
+    <script src="core/javascript/katex.min.js"></script>
+    <script src="core/javascript/auto-render.min.js"></script>
+    <script src="core/javascript/emojify.js"></script>
+    <script src="core/javascript/mermaid.js"></script>
+    <script src="core/javascript/term.js"></script>
+    <script src="core/javascript/jquery-2.1.1.min.js"></script>
+    <script src="core/javascript/extend-jquery.js"></script>
+    <script src="core/javascript/cinescript.js"></script>
+    <script src="core/javascript/gitgraph.js"></script>
+    <script>
+
+    // === Remark.js initialization ===
+    var slideshow = remark.create({
+      highlightStyle: 'monokai',
+      countIncrementalSlides: false,
+      highlightLines: true
+    });
+
+    // === Mermaid.js initialization ===
+    mermaid.initialize({
+      startOnLoad: false,
+      cloneCssStyles: false,
+      flowchart:{
+        height: 50
+      },
+      sequenceDiagram:{
+        width: 110,
+        height: 30
+      }
+    });
+
+    function initMermaid(s) {
+      var diagrams = document.querySelectorAll('.mermaid');
+      var i;
+      for(i=0;i<diagrams.length;i++){
+        if(diagrams[i].offsetWidth>0){
+          mermaid.init(undefined, diagrams[i]);
+        }
+      }
+    }
+
+    slideshow.on('afterShowSlide', initMermaid);
+    initMermaid(slideshow.getSlides()[slideshow.getCurrentSlideIndex()]);
+
+    
+    // === Emojify.js initialization ===
+    emojify.run();
+
+    // === Cinescript initialization ===
+    $(document).ready(init_cinescripts);
+
+    renderMathInElement(document.body,{delimiters: [{left: "$$", right: "$$", display: true}, {left: "\\(", right: "\\)", display: false}], ignoredTags: [] });
+
+    </script>
+  </body>
+</html>
+

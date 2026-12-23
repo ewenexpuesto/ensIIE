@@ -1,0 +1,91 @@
+﻿<h1 id="tp1--load-balancing">TP1 : Load Balancing</h1>
+<h2 id="introduction">Introduction</h2>
+<p>In this first lab, we will use a high-level simulator to test load-aware scheduling algorithms.</p>
+<p>To start, decompress it :</p>
+<pre><code class="language-bash">tar  xzf  load_balancing_sim.tgz
+cd  load_balancing_sim/
+</code></pre>
+<p>In this simulator, we have a list of tasks that are to be processed. Each task is represented by its load,
+or amount of computation required. There are also a number of identical processing elements (PEs), where
+tasks can be executed. The whole simulation consists in applying an algorithm (that is a scheduler) to decide where (on which PE) each task should be processed.</p>
+<p> The program reports some metrics on the load imbalance of the achieved solution.
+To run a simulation, you will need to write a short code in Python. We describe below the required
+steps to run a simulation. You can also look at the <em>​example_*.py</em> ​files in the provided folder for examples.</p>
+<h2 id="running-a-simulation">Running a simulation</h2>
+<p>  A simulation starts by defining a list of tasks, which you can do in ​one of the following ways​, for
+different distributions:</p>
+<ul>
+<li><p><code>myTasks = Tasks.range(minimum, maximum, step)</code></p>
+</li>
+<li><p><code>myTasks = Tasks.normal(mean, standard deviation, number of tasks, random seed)</code></p>
+</li>
+<li><p><code>myTasks = Tasks.lognormal(mean, sigma, number of tasks, scale, random seed)</code>
+ Each number sampled from the ​lognormal(mean, sigma, number of tasks) distribution will be
+ multiplied by the ​scale​ parameter</p>
+</li>
+<li><p><code>myTasks = Tasks.uniform(minimum, maximum, number of tasks, random seed)</code></p>
+</li>
+</ul>
+<p>Or you can directly provide a list of loads to ​<em>Tasks.from_loads()​</em> .</p>
+<p>Then you&#39;ll need a list of PEs, created simply with:
+<code>myPEs = PEs(number of PEs)</code></p>
+<p> Finally, to run the simulation and report the results:</p>
+<pre><code>simulation = Scheduler(myTasks, myPEs, &quot;​myalgorithm​&quot;)
+simulation.work()
+simulation.stats()
+simulation.plot_all()
+</code></pre>
+<p>In the code above, &quot;<em>myalgorithm</em>​&quot; is to be replaced by the name of one of the algorithms available in
+<em>sched/algorithms.py</em>​. Initially, only <em>​roundrobin</em>​ is available.</p>
+<h2 id="questions">Questions</h2>
+<ol>
+<li><p>Observe the implementation of the ​round-robin algorithm, in the <em>​algorithms.py file</em>. Generate and
+execute some simulations with different numbers of tasks and PEs, and with different load
+distributions for the tasks. What is the impact of these parameters on the results from this scheduler?
+What would be the adversary case for this scheduler?</p>
+</li>
+<li><p>The provided round-robin algorithm is ​not load-aware, i.e. it does ​not consider the load of the tasks
+when distributing them across the PEs. Add a ​basic list scheduling option in the ​algorithms.py file.
+Your algorithm is to go over the list of tasks, assigning to each one of them the PE with the lowest
+current load (you&#39;ll have to keep track of the total load given to each PE, which is the sum of the
+loads of the tasks given to that PE).</p>
+</li>
+<li><p>Repeat your simulations using <em>​listscheduling</em> instead of <em>​roundrobin</em>​. Are results better?
+Run experiments with the available algorithms for small and large numbers of tasks and resources and compare their performance.</p>
+</li>
+<li><p>For <em>listscheduling</em>, try to create an adversary (i.e., worst-case) scenario that leads to a schedule that is (2 - 1/m) from the optimal for m=2 and m=3 resources. For instance, if the optimal schedule on two resources has a makespan equal to 10, then the worst-case schedule by the list scheduling algorithm should result in a makespan equal to 10x(2-1/2)=15. Experiment with small numbers of tasks and small loads for a better result.</p>
+</li>
+<li><p>Write the Largest Processing Time (LPT) list scheduling algorithm (complete a function lpt in the <em>algorithms.py</em> file). Compare how LPT performs for the adversary case of the basic list scheduler from step 4.</p>
+</li>
+<li><p>Run experiments with the basic list scheduler and the LPT policy with small and large numbers of tasks and resources. Analyze how similarly or differently they behave in the different scenarios.</p>
+</li>
+<li><p>Write another version of the LPT algorithm with an additional restriction on the maximum number of tasks per resource (you can name it <em>lpt_with_limits</em>).
+Compare how this new LPT algorithm performs compared with its original code for increasingly restrictive scenarios. Show a situation where their makespans differ significantly for the same set of tasks and resources</p>
+</li>
+<li><p>Write a version compact version for <em>listscheduling</em> that you name <em>list_scheduling_compact</em>. A compact algorithm takes tasks in the order of the list of tasks, and
+ maps them to a list of resources. Tasks are partitioned in contiguous groups of similar size (typically, number of tasks divided by number of PE). In this case, the first group of tasks is mapped to the first resource.
+ The second group is mapped to the second resource. Etc.<br>
+Write a first version where each group of tasks is assigned to a single PE (in this case, you do (number of PE) groups).<br>
+Then, extend to a version where PEs can be grouped together. For instance, if you have 100PEs, do 5 groups of 20 PEs, or 10 groups of 10 etc.<br>
+ Do not forget to manage the case when number of tasks divided by number of PE is not an integer. In that case, assign each of the leftover tasks to a different PE.</p>
+</li>
+</ol>
+<h2 id="if-you-have-finished">If you have finished</h2>
+<ol start="9">
+<li><p>Focus on the LPT algorithm. Try to create an adversary scenario that leads to a schedule that is (4/3 - 1/3m) from the optimal for m=3 resources.</p>
+</li>
+<li><p>Write the list scheduling algorithm for uniform resources (<em>list_scheduler_for_uniform_resources</em>). It will take an additional parameter being the speed of each processor.
+  This list scheduling algorithm takes tasks in lexicographical order and maps them to the least loaded resources.
+  The load of a uniform or related resource is equal to the load of its tasks divided by its speed.
+  Describe your solution and show how it performs for one scenario of your choice.</p>
+</li>
+<li><p>Code a new version of the simulator so that it can take into input a DAG of tasks.
+In that case, tasks are available only where there precedent tasks in the graph are finished.</p>
+</li>
+<li><p>Implement a scheduling algorithm for this DAG based on critical path.</p>
+</li>
+<li><p>Write a list scheduling algorithm implementing work stealing. The idea is that you use the same algorithm as before, but each PE has its own queue when you assign it a task.
+Once you made the initial schedule, make a pass that iterates over each unit of time work: if a PE has no work to do at this time, pick a task in the queue of another PE.
+Test different policies of work stealing : round-robin, local round-robin, random, largest-task-in-queue etc</p>
+</li>
+</ol>

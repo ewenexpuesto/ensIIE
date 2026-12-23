@@ -1,0 +1,464 @@
+\documentclass[12pt,a4paper]{report}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[french]{babel}
+\usepackage{geometry}
+\usepackage{listings}
+\usepackage{listingsutf8}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{titlesec}
+
+\geometry{margin=2.5cm}
+
+\addto\captionsfrench{\renewcommand{\chaptername}{}}
+\renewcommand{\thechapter}{}
+\titleformat{\chapter}[hang]{\normalfont\huge\bfseries}{}{0pt}{}
+\setcounter{secnumdepth}{0}
+
+\definecolor{codebg}{HTML}{F8F9FB}
+\definecolor{codekw}{HTML}{1F4E79}
+\definecolor{codecm}{HTML}{6A737D}
+\definecolor{codestr}{HTML}{A31515}
+\definecolor{codenb}{HTML}{6F42C1}
+
+\lstset{
+    language=C,
+    inputencoding=utf8,
+    extendedchars=true,
+    literate={°}{{\textdegree}}1
+             {é}{{\'e}}1 {è}{{\`e}}1 {ê}{{\^e}}1 {ë}{{\"e}}1
+             {É}{{\'E}}1 {È}{{\`E}}1 {Ê}{{\^E}}1 {Ë}{{\"E}}1
+             {à}{{\`a}}1 {â}{{\^a}}1 {ä}{{\"a}}1
+             {À}{{\`A}}1 {Â}{{\^A}}1 {Ä}{{\"A}}1
+             {î}{{\^i}}1 {ï}{{\"i}}1 {Î}{{\^I}}1 {Ï}{{\"I}}1
+             {ô}{{\^o}}1 {ö}{{\"o}}1 {Ô}{{\^O}}1 {Ö}{{\"O}}1
+             {ù}{{\`u}}1 {û}{{\^u}}1 {ü}{{\"u}}1
+             {Ù}{{\`U}}1 {Û}{{\^U}}1 {Ü}{{\"U}}1
+             {ç}{{\c{c}}}1 {Ç}{{\c{C}}}1
+             {œ}{{\oe}}1 {Œ}{{\OE}}1,
+    basicstyle=\ttfamily\small,
+    keywordstyle=\color{codekw}\bfseries,
+    commentstyle=\color{codecm}\itshape,
+    stringstyle=\color{codestr},
+    numberstyle=\tiny\color{codenb},
+    backgroundcolor=\color{codebg},
+    columns=fullflexible,
+    keepspaces=true,
+    frame=single,
+    numbers=left,
+    numbersep=8pt,
+    breaklines=true,
+    showstringspaces=false
+}
+
+\title{Rapport TD 4 PABT}
+\author{Ewen Expuesto}
+
+\begin{document}
+
+\maketitle
+
+Pour compiler la libraire et exécuter les tests unitaires :
+
+\begin{lstlisting}
+mkdir -p mthread/build
+cmake -S mthread -B mthread/build
+cmake --build mthread/build
+ctest --test-dir mthread/build
+\end{lstlisting}
+
+\chapter{Conditions}
+
+\section{Question 1}
+
+Les tests unitaires nous renseignant sur l'implémentation de la fonction \texttt{mthread\_cond\_init} sont :
+
+\begin{lstlisting}
+  {
+    mthread_cond_t cond;
+    int res;
+    res = mthread_cond_init(&cond);
+    Check_val(0);
+  }
+
+  {
+    mthread_mutex_t cond;
+    int res;
+    res = mthread_cond_init(nullptr);
+    Check_val(MTHREAD_COND_ERROR_NULL);
+  }
+
+  {
+    mthread_cond_t cond;
+    int res;
+    res = mthread_cond_init(&cond);
+    Check_val(0);
+    res = mthread_cond_init(&cond);
+    Check_val(MTHREAD_COND_ERROR_INIT);
+  }
+\end{lstlisting}
+
+Le premier test nous renseigne qu'une condvar bien déclarée doit pouvoir être initialisée sans souci et renvoyer la valeur 0. Le deuxième nous informe que \texttt{mthread\_cond\_init} ne doit pas prendre un pointeur nul comme argument. Le troisième nous informe qu'on ne peut pas initialiser deux fois une condvar, c'est pour cela que l'on va ajouter dans la structure du \texttt{mthread\_cond\_t} une variable \texttt{initialized}.
+
+La structure est donc :
+
+\begin{lstlisting}
+typedef struct mthread_cond_s {
+  bool initialized = false
+} mthread_cond_t;
+\end{lstlisting}
+
+Et la fonction \texttt{mthread\_cond\_init} est donc :
+
+\begin{lstlisting}
+int mthread_cond_init(mthread_cond_t *cond) {
+  if (cond == nullptr) {
+    return MTHREAD_COND_ERROR_NULL;
+  }
+  if (cond -> initialized == true) {
+    return MTHREAD_COND_ERROR_INIT;
+  }
+  cond -> initialized = true;
+  return 0;
+}
+\end{lstlisting}
+
+\section{Question 2}
+
+Les tests nous renseignant sur l'implémentation de \texttt{mthread\_cond\_signal} sont : 
+
+\begin{lstlisting}
+  {
+    mthread_cond_t cond;
+    int res;
+    res = mthread_cond_init(&cond);
+    Check_val(0);
+    res = mthread_cond_signal(&cond);
+    Check_val(0);
+    res = mthread_cond_signal(&cond);
+    Check_val(0);
+  }
+
+  {
+    int res;
+    res = mthread_cond_signal(nullptr);
+    Check_val(MTHREAD_COND_ERROR_NULL);
+  }
+\end{lstlisting}
+
+Le premier dit qu'on peut signal plusieurs fois sans problème, et le deuxième nous informe qu'on ne peut pas signal d'un pointeur nul.
+
+Le but du signal est de réveiller un thread en attente sur la condvar. Pour cela, on va stocker les threads en attente dans une liste d'attente. Il faut ajouter un spinlock pour protéger l'accès à cette liste d'attente contre \texttt{mthread\_cond\_wait} qui peut s'exécuter en même temps que \texttt{mthread\_cond\_signal} et ainsi créer une condition de course. Je l'ai appris a posteriori en implémentant \texttt{mthread\_cond\_wait}. S'il n'y a pas de thread en attente, le signal ne fait rien.
+
+Voici donc l'implémentation de \texttt{mthread\_cond\_signal} :
+
+\begin{lstlisting}
+int mthread_cond_signal(mthread_cond_t *cond) {
+  if (cond == nullptr) {
+    return MTHREAD_COND_ERROR_NULL;
+  }
+  if (!cond -> initialized) {
+    return MTHREAD_COND_ERROR_INIT;
+  }
+
+  if (cond->wait_list.head == nullptr) {
+    return 0;
+  }
+
+  mthread_internal_spin_lock(&(cond->spinlock));
+  mthread_list_item_t *head = remove_head_in_list(&(cond->wait_list));
+  mthread_internal_spin_unlock(&(cond->spinlock));
+  
+  mthread_wake_thread(head->thread);
+
+  return 0;
+}
+\end{lstlisting}
+
+La structure de \texttt{mthread\_cond\_t} devient donc :
+
+\begin{lstlisting}
+typedef struct mthread_cond_s {
+  bool initialized = false;
+  mthread_list_t wait_list;
+  atomic_flag spinlock;
+  } mthread_cond_t;
+\end{lstlisting}
+
+On met à jour la fonction d'initialisation en conséquence : 
+
+\begin{lstlisting}
+int mthread_cond_init(mthread_cond_t *cond) {
+  if (cond == nullptr) {
+    return MTHREAD_COND_ERROR_NULL;
+  }
+  if (cond -> initialized) {
+    return MTHREAD_COND_ERROR_INIT;
+  }
+  cond -> initialized = true;
+  cond -> wait_list.head = NULL; // initialisation de wait_list
+  cond -> wait_list.tail = NULL;
+  atomic_flag_clear(&(cond->spinlock));
+  return 0;
+}
+\end{lstlisting}
+
+\section{Question 3}
+
+Les tests unitaires nous renseignant sur l'implémentation de \texttt{mthread\_cond\_wait} sont :
+
+\begin{lstlisting}
+  {
+    mthread_cond_t cond;
+    mthread_mutex_t mut;
+    mthread_mutex_init(nullptr, &mut);
+
+    int res;
+    res = mthread_cond_init(&cond);
+    Check_val(0);
+    res = mthread_cond_wait(&cond, &mut);
+    Check_val(MTHREAD_COND_ERROR_NOT_LOCKED);
+  }
+\end{lstlisting}
+
+Le test nous informe que pour pouvoir attendre sur une condition, il faut que le mutex soit verrouillé par le thread qui appelle \texttt{mthread\_cond\_wait}. 
+A l'inverse de \texttt{mthread\_cond\_signal}, \texttt{mthread\_cond\_wait} rajoute un thread à la liste d'attente de condvar.
+
+Voici l'implémentation de \texttt{mthread\_cond\_wait} :
+
+\begin{lstlisting}
+int mthread_cond_wait(mthread_cond_t *cond, mthread_mutex_t *mut) {
+  if (!cond -> initialized) {
+    return MTHREAD_COND_ERROR_INIT;
+  }
+
+  mthread_internal_spin_lock(&(cond -> spinlock));
+  mthread_list_item_t head;
+  mthread_t current_thread = mthread_self(); // mthread_self() retourne un pointeur vers la structure de thread courante
+  head.thread = current_thread; // head.thread pointe vers la struct de thread courante
+  insert_tail_in_list(&head, &(cond -> wait_list));
+
+  if (mthread_mutex_unlock(mut) != 0) { // si le mutex n'est pas vérouillé
+    mthread_internal_spin_unlock(&(cond->spinlock)); // dans ce cas, on laisse le thread dans la liste d'attente mais on unlock pour éviter de blquer les autres threads
+    return MTHREAD_COND_ERROR_NOT_LOCKED;
+  }
+
+  mthread_block_self(&(cond->spinlock)); // on peut bloquer le thread
+
+  return 0;
+}
+\end{lstlisting}
+
+\section{Question 4}
+
+Les tests unitaires nous renseignant sur l'implémentation de \texttt{mthread\_cond\_broadcast} sont :
+
+\begin{lstlisting}
+  {
+    mthread_cond_t cond;
+    int res;
+    res = mthread_cond_init(&cond);
+    Check_val(0);
+    res = mthread_cond_broadcast(&cond);
+    Check_val(0);
+  }
+
+  {
+    int res;
+    res = mthread_cond_broadcast(nullptr);
+    Check_val(MTHREAD_COND_ERROR_NULL);
+  }
+\end{lstlisting}
+
+Le broadcast doit pouvoir être appelé plusieurs fois sans problème, et ne doit pas pouvoir être appelé avec un pointeur nul.
+
+Un broadcast est un signal qui réveille tous les threads en attente sur cond donc on peut utiliser signal en boucle comme ceci :
+
+\begin{lstlisting}
+int mthread_cond_broadcast(mthread_cond_t *cond) {
+  if (cond == nullptr) {
+    return MTHREAD_COND_ERROR_NULL;
+  }
+  if (!cond -> initialized) {
+    return MTHREAD_COND_ERROR_INIT;
+  }
+
+  while (true) { // réveille tous les threads en attente
+    mthread_internal_spin_lock(&(cond->spinlock));
+    bool empty = (cond->wait_list.head == nullptr); // vérifie si la liste d'attente est vide
+    mthread_internal_spin_unlock(&(cond->spinlock));
+
+    if (empty) { // si la liste d'attente est vide, on arrête la boucle
+      break;
+    }
+
+    mthread_cond_signal(cond); // sinon, on réveille un thread et on recommence la boucle pour vérifier s'il en reste d'autres à réveiller
+  }
+
+  return 0;
+}
+\end{lstlisting}
+
+
+\section{Question 5}
+
+Les tests unitaires nous renseignant sur l'implémentation de \texttt{mthread\_cond\_destroy} sont :
+
+\begin{lstlisting}
+  {
+    mthread_cond_t cond;
+    int res;
+    res = mthread_cond_init(&cond);
+    Check_val(0);
+    res = mthread_cond_destroy(&cond);
+    Check_val(0);
+  }
+
+  {
+    mthread_cond_t cond;
+    int res;
+    res = mthread_cond_init(&cond);
+    Check_val(0);
+    res = mthread_cond_destroy(&cond);
+    Check_val(0);
+    res = mthread_cond_destroy(&cond);
+    Check_val(MTHREAD_COND_ERROR_INIT);
+  }
+
+  {
+    mthread_cond_t cond;
+    int res;
+    res = mthread_cond_destroy(&cond);
+    Check_val(MTHREAD_COND_ERROR_INIT);
+  }
+\end{lstlisting}
+
+Destroy revient à mettre les listes à NULL et les variables réinitalisées. L'implementation de \texttt{mthread\_cond\_destroy} est donc :
+
+\begin{lstlisting}
+int mthread_cond_destroy(mthread_cond_t *cond) {
+  if (!cond -> initialized) {
+    return MTHREAD_COND_ERROR_INIT;
+  }
+  cond -> initialized = false;
+  cond -> wait_list.head = nullptr;
+  cond -> wait_list.tail = nullptr;
+  atomic_flag_clear(&(cond->spinlock));
+  return 0;
+}
+\end{lstlisting}
+
+A la fin de cela, presque tous les tests passent : 
+
+\begin{lstlisting}
+99% tests passed, 2 tests failed out of 303
+
+Label Time Summary:
+global_test      =   1.23 sec*proc (220 tests)
+intern_test      =   0.02 sec*proc (10 tests)
+perf_test        = 168.27 sec*proc (8 tests)
+unit_test        =   9.22 sec*proc (62 tests)
+valgrind_test    =   2.40 sec*proc (2 tests)
+
+Total Test time (real) = 185.05 sec
+
+The following tests FAILED:
+          5 - test_scheduler_perf_03_scheduler_fifo (SEGFAULT)
+          6 - test_scheduler_perf_03_scheduler_fifo_class (SEGFAULT)
+Errors while running CTest
+\end{lstlisting}
+
+\section{Question 6}
+
+Le fichier \texttt{q6.c} implémente un test des fonctionnalités implémentées en comptant (voir le code aussi ci-dessous). En l'exécutant avec cela : 
+
+\begin{lstlisting}
+g++ q6.c -I mthread/include -L mthread/build/src -llibmthread -lpthread -o q6
+LD_LIBRARY_PATH=mthread/build/src ./q6
+\end{lstlisting}
+
+\begin{lstlisting}
+#include <assert.h>
+#include "mthread/include/mthread.h"
+
+static mthread_cond_t cond;
+static mthread_mutex_t mut;
+
+static int start_work = 0; // pour indiquer aux threads de commencer à travailler
+static int counter = 0;
+static int finished_workers = 0;
+
+enum { NB_WORKERS = 2, NB_ROUNDS = 5 };
+
+void * worker(void *arg) {
+  (void)arg;
+
+  int res = mthread_mutex_lock(&mut); // lock pour accéder start_work
+  assert(res == 0);
+
+  for (int i = 0; i < NB_ROUNDS; i = i+1) {
+    if (!start_work) { // si start_work n'est pas à 1, on attend que le master le mette à 1 pour commencer à travailler
+      res = mthread_cond_wait(&cond, &mut);
+      assert(res == 0);
+      res = mthread_mutex_lock(&mut);
+      assert(res == 0);
+      i = i-1; // pour recommencer la boucle une fois que le thread est réveillé
+      continue;
+    }
+
+    counter++;
+  }
+
+  finished_workers++;
+  res = mthread_mutex_unlock(&mut);
+  assert(res == 0);
+  return NULL;
+}
+
+int main(void) {
+  int res = 0;
+  mthread_init_scheduler_fifo_class(1); // 1 VP
+
+  res = mthread_mutex_init(NULL, &mut);
+  assert(res == 0);
+  res = mthread_cond_init(&cond);
+  assert(res == 0);
+
+  // initialisation des threads
+  mthread_attr_t attr = {};
+  attr.vp = 0;
+  mthread_t workers[NB_WORKERS];
+  for (int i = 0; i < NB_WORKERS; ++i) {
+    workers[i] = mthread_create_thread(&attr, worker, NULL); // attr représente les attributs du thread, worker est la fonction à exécuter, NULL est l'argument passé à la fonction worker
+    assert(workers[i] != NULL);
+  }
+
+  res = mthread_mutex_lock(&mut);
+  assert(res == 0);
+  start_work = 1;
+  res = mthread_cond_broadcast(&cond);
+  assert(res == 0);
+  res = mthread_mutex_unlock(&mut);
+  assert(res == 0);
+  mthread_yield();
+
+  void *join_res = NULL;
+  for (int i = 0; i < NB_WORKERS; ++i) {
+    res = mthread_join(workers[i], &join_res);
+    assert(res == 0);
+  }
+
+  assert(counter == NB_WORKERS * NB_ROUNDS);
+  assert(finished_workers == NB_WORKERS);
+
+  res = mthread_cond_destroy(&cond);
+  assert(res == 0);
+  return 0;
+}
+\end{lstlisting}
+
+Cela ne retourne aucune erreur d'assertion, donc les fonctionnalités implémentées fonctionnent correctement.
+
+\end{document}

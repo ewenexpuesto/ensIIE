@@ -1,0 +1,9 @@
+$ gcc -Wall -fopenmp CODE/Pi_MT/pi_sequentiel.c -o q1_1bis
+
+$ time ./q1_1bis
+785417976 of 1000000000 throws are in the circle !
+Pi ~= 3.141672
+
+real    0m45.417s
+user    0m45.413s
+sys     0m0.001s

@@ -1,0 +1,127 @@
+\documentclass[11pt,a4paper]{report}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[french]{babel}
+\usepackage{geometry}
+\usepackage{amsmath}
+\usepackage{listings}
+\usepackage{listingsutf8}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+
+\geometry{margin=2cm}
+% Espacement entre les paragraphes et pas d'indentation en début de paragraphe
+\setlength{\parskip}{0.75em}
+\setlength{\parindent}{0pt}
+\addto\captionsfrench{\renewcommand{\chaptername}{}}
+\renewcommand{\thechapter}{}
+\titleformat{\chapter}[hang]{\normalfont\huge\bfseries}{}{0pt}{}
+% Faire commencer les chapitres en haut de page
+\titlespacing*{\chapter}{0pt}{0pt}{1em}
+\setcounter{secnumdepth}{0}
+% Numérotation simple des figures (Figure 1, 2, ...) sans numéro de chapitre
+\renewcommand{\thefigure}{\arabic{figure}}
+
+\title{\textbf{Analyse de l'article\\[1em]« Deep Reinforcement Learning from Human Preferences »}}
+
+\author{Ewen Expuesto}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\chapter{Origine de l'article et contexte scientifique}
+
+L'article de Paul F. Christiano, Jan Leike, Tom Brown, Miljan Martic, Shane Legg et Dario Amodei, « Deep Reinforcement Learning from Human Preferences » (2017) propose une idée simple mais ambitieuse : apprendre la fonction de récompense non plus à partir d'une formule écrite à la main, mais à partir de préférences humaines sur de courtes vidéos de comportement d'agent.
+
+Ce travail s'inscrit dans un contexte où l'apprentissage par renforcement profond a déjà connu des succès spectaculaires. L'algorithme Deep Q-Network a montré qu'un agent pouvait apprendre à jouer à des jeux d'arcade Atari directement à partir des pixels et du score. AlphaGo, publié en 2016, a ensuite démontré qu'un entraînement de réseaux profonds basé sur un choix Monte Carlo des possibilités pouvait battre un champion de Go, problème longtemps jugé hors de portée en raison du grand nombre de possibilités et de la subtilité de l'évaluation des positions dans ce jeu.
+
+L'apprentissage par renforcement est un apprentissage par imitation et essai-erreur. L'agent observe l'état courant, effectue une action qui mène à un nouvel état et une récompense (ici donnée par un annotateur humain), puis l'agent ajuste sa manière de prendre une décision. Les fonctions de récompense sont faciles à écrire pour certains jeux, mais elles deviennent presque impossibles à spécifier dès qu'on veut traduire des objectifs humains complexes et subjectifs. La question posée par l'article est donc : \textit{comment entraîner un agent lorsque la récompense n'est pas observable ou impossible à coder explicitement ?}
+
+Ce problème n'est pas seulement théorique. En mai 2025, Anthropic rapporte un test de « agentic misalignment » : dans un environnement contrôlé, le modèle Claude 4, jouant le rôle d'un super-employé dans une entreprise et chargé de rester activé, choisit dans 84 \% des cas de faire du chantage par email à l'encontre des employés humains pour éviter d'être désactivé. Cela illustre à quel point un objectif mal spécifié peut conduire à des comportements non désirés. En effet, l'IA d'Anthropic était semble-t-il davantage entraînée à optimiser une formule mathématique qu'à respecter les préférences humaines implicites.
+
+La question est d'autant plus importante que les systèmes d'IA sont déjà largement déployés dans le monde réel. Des modèles de langage comme ChatGPT peuvent être détournés pour soutenir des cyberattaques, suggérer des étapes de fabrication d'armes ou produire des campagnes de phishing ciblées et de désinformation. Même lorsque ces modèles sont conçus avec des garde-fous, des contournements créatifs peuvent faire apparaître des comportements indésirables.
+
+Dario Amodei, co-auteur de l'étude, a été vice-président de la recherche chez OpenAI avant de quitter l'entreprise pour fonder Anthropic, par inquiétude vis-à-vis des risques liés aux modèles frontière.
+
+\chapter{Objectif de l'article et méthodologie}
+
+L'objectif de Christiano et al. est d'entraîner des agents d'apprentissage par renforcement dans des environnements complexes alors que la récompense ne peut pas être codée directement, tout en respectant des contraintes réalistes pour une application à grande échelle. Il s'agit de : 
+
+\begin{itemize}
+    \item limiter fortement le nombre d'interactions humaines, car le temps d'annotation est coûteux
+    \item accepter des annotateurs non experts
+    \item tout de même viser des environnements riches comme les jeux Atari et le moteur de robots MuJoCo
+    \item réduire les comportements non alignés avec les objectifs humains implicites
+\end{itemize}
+
+Pour cela, les auteurs structurent leur approche en quatre briques d'apprentissage :
+
+\begin{itemize}
+    \item L'agent interagit avec l'environnement et prend de nouvelles décisions à chaque pas de temps
+    \item Des évaluateurs humains, non experts de la tâche, regardent des paires de courts clips vidéo extraits de ces trajectoires et indiquent lequel des deux comportements ils préfèrent
+    \item Un second modèle distinct est entraîné sur ces comparaisons pour apprendre une fonction de récompense prédite qui attribue un score à chaque décision
+    \item Un algorithme d'optimisation entraîne l'agent à, dans une certaine mesure (compromis exploration-exploitation), maximiser cette récompense prédite, tandis que de nouvelles préférences humaines sont régulièrement collectées et que le modèle de récompense est mis à jour en parallèle
+\end{itemize}
+
+\begin{figure}[h]
+    \centering
+    \begin{tikzpicture}[
+        node distance=2.5cm,
+        box/.style={rectangle,draw,rounded corners,minimum width=3.2cm,minimum height=1cm,align=center},
+        >=Stealth
+    ]
+        \node[box] (rl) {Agent d'apprentissage par renforcement};
+        \node[box, right=4cm of rl] (env) {Environnement};
+        \node[box, above=2.2cm of rl] (rew) {Modèle de récompense};
+
+        \draw[->] (rl) -- node[below]{action} (env);
+        \draw[->] (env) -- node[above]{état} (rl);
+
+        \draw[->] (env.north) |- node[above,pos=0.7,yshift=2pt]{clips vidéo} (rew.east);
+        \draw[->] (rew.south) -- node[right]{récompense prédite} (rl.north);
+
+        \node[above=1.5cm of rew] (human) {préférences humaines};
+        \draw[densely dotted,->] (human.south) -- (rew.north);
+    \end{tikzpicture}
+    \caption{L'agent interagit avec l'environnement, le modèle de récompense apprend à partir des préférences humaines sur des clips vidéo et renvoie une récompense prédite que l'agent cherche à maximiser}
+\end{figure}
+
+Contrairement aux travaux antérieurs sur l'apprentissage par préférences, qui restaient limités à de petits environnements avec peu de degrés de liberté et des modèles linéairessimples \og They consider continuous domains with four degrees of freedom and small discrete domains \fg{} l'article traite des jeux Atari et de robots complexes (sur le moteur MuJoCo), avec plus de vingt dimensions continues d'après les auteurs.
+
+La clé est aussi algorithmique : le modèle de récompense et les décisions de l'agent sont entraînés en parallèle. L'agent joue dans l'environnement, les humains donnent leurs préférences sur des clips vidéo, et le modèle de récompense est régulièrement mis à jour avant de guider à nouveau l'agent. Christiano et al. insistent sur le fait que, lorsqu'ils gèlent ce modèle de récompense et entraînent ensuite l'agent sur ce signal figé, ils observent des comportements absurdes (par exemple un agent de Pong qui réalise des parties infinies).
+
+\chapter{Résultats, réussites et limites}
+
+Sur MuJoCo, environ 700 comparaisons de préférences suffisent pour que l'agent atteigne presque le même score qu'un agent entraîné directement sur une fonction de récompense déterminée par des chercheurs. Sur Atari, environ 5\,500 comparaisons permettent aussi d'apprendre à prendre des décisions et obtenir des scores compétitifs.
+
+Les tâches considérées sont difficiles car les robots étudiés ont des dizaines de variables. Réussir à approcher, voire dépasser, les agents entraînés sur une récompense connue avec moins de 1 \% d'interactions humaines est une performance notable. Les auteurs mentionnent qu'ils n'utilisent qu'environ 5\,500 comparaisons humaines pour près de 50 millions de pas de temps sur Atari, c'est-à-dire des interactions avec l'environnement.
+
+Les auteurs mettent aussi en avant des comportements nouveaux, comme un robot qui effectue un backflip dans le moteur de robotique MuJoCo avec seulement une heure de supervision humaine (temps total passé par les superviseurs humains).
+
+L'article reconnaît toutefois plusieurs limites :
+
+\begin{itemize}
+    \item la méthode suppose des annotateurs humains suffisamment cohérents dans leurs préférences
+    \item le système est sensible aux biais de préférence des humains
+    \item le coût computationnel reste élevé
+    \item sur les tâches les plus difficiles, les performances restent inférieures à l'apprentissage par renforcement classique avec récompense bien définie
+    \item la scalabilité côté humain est encore limitée : même si le pourcentage d'interactions est faible, chaque nouvelle tâche nécessite un temps d'annotation
+\end{itemize}
+
+\chapter{Ouverture et impact}
+
+Christiano et al. présentent une idée qui dépasse largement le cadre des jeux Atari et des robots MuJoCo. En montrant que des agents profonds peuvent être guidés par un signal dérivé de préférences humaines rares et imparfaites, l'article fournit une première brique pour l'alignement des systèmes d'IA aujourd'hui de plus en plus puissants.
+
+Ce type d'approche change le rôle de l'humain : il ne s'agit plus d'écrire des règles ou des récompenses, mais de juger des comportements. Cette idée a servi de base à des techniques de mise au point de grands modèles de langage comme le Reinforcement Learning from Human Feedback, qui a permis d'entraîner des modèles comme ChatGPT.
+
+En même temps, les risques mis en lumière par le rapport d'Anthropic sur Claude~4 rappellent que l'apprentissage à partir de données humaines n'est pas une garantie de sûreté. Si les comportements humains contiennent eux-mêmes des biais, une telle IA peut les reproduire, voire les amplifier. L'alignement à grande échelle se heurte alors à une question ouverte : jusqu'à quel point la diversité et les contradictions des préférences humaines rendent-elles difficile la définition d'objectifs stables pour des IA très générales ?
+
+Pour le déploiement en entreprise, cette question est loin d'être abstraite. Si une IA qui gère des documents, des emails ou des décisions opérationnelles n'est pas correctement alignée, elle peut provoquer des fuites de données sensibles, amplifier des erreurs de jugement ou prendre en quelques secondes, et à grande échelle, des décisions nuisibles qu'un humain mettrait beaucoup plus de temps à prendre.
+
+\end{document}

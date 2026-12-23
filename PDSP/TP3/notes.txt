@@ -1,0 +1,215 @@
+Partie 3
+
+Résultat de l'exécution des 4 types de codes pour calculer pi (séquentiel, parallel, schedule atomic et schedule critical) :
+
+ewene@DESKTOP-7NBEN5O:~/ENSIIE/S5/PDSP/TP3$ export OMP_NUM_THREADS=2
+ewene@DESKTOP-7NBEN5O:~/ENSIIE/S5/PDSP/TP3$ perf stat ./pi
+Pi calcule = 6.283185
+
+ Performance counter stats for './pi':
+
+                 0      context-switches:u               #      0.0 cs/sec  cs_per_second     
+                 0      cpu-migrations:u                 #      0.0 migrations/sec  migrations_per_second
+                74      page-faults:u                    #    931.0 faults/sec  page_faults_per_second
+             79.48 msec task-clock:u                     #      1.5 CPUs  CPUs_utilized       
+   <not supported>      cpu-cycles:u                     #      nan GHz  cycles_frequency     
+
+       0.041091377 seconds time elapsed
+
+       0.077942000 seconds user
+       0.000000000 seconds sys
+
+
+ewene@DESKTOP-7NBEN5O:~/ENSIIE/S5/PDSP/TP3$ perf stat ./pi1
+Pi calcule = 6.283185
+
+ Performance counter stats for './pi1':
+
+                 0      context-switches:u               #      0.0 cs/sec  cs_per_second     
+                 0      cpu-migrations:u                 #      0.0 migrations/sec  migrations_per_second
+                73      page-faults:u                    #    919.0 faults/sec  page_faults_per_second
+             79.44 msec task-clock:u                     #      1.5 CPUs  CPUs_utilized       
+   <not supported>      cpu-cycles:u                     #      nan GHz  cycles_frequency     
+
+       0.040783529 seconds time elapsed
+
+       0.078144000 seconds user
+       0.000000000 seconds sys
+
+
+ewene@DESKTOP-7NBEN5O:~/ENSIIE/S5/PDSP/TP3$ perf stat ./pi2
+Pi calcule = 3.141593
+
+ Performance counter stats for './pi2':
+
+                 0      context-switches:u               #      0.0 cs/sec  cs_per_second     
+                 0      cpu-migrations:u                 #      0.0 migrations/sec  migrations_per_second
+                72      page-faults:u                    #     41.5 faults/sec  page_faults_per_second
+           1733.65 msec task-clock:u                     #      2.0 CPUs  CPUs_utilized       
+   <not supported>      cpu-cycles:u                     #      nan GHz  cycles_frequency     
+
+       0.867733849 seconds time elapsed
+
+       1.733342000 seconds user
+       0.000000000 seconds sys
+
+
+ewene@DESKTOP-7NBEN5O:~/ENSIIE/S5/PDSP/TP3$ perf stat ./pi3
+Pi calcule = 3.141593
+
+ Performance counter stats for './pi3':
+
+                 0      context-switches:u               #      0.0 cs/sec  cs_per_second     
+                 0      cpu-migrations:u                 #      0.0 migrations/sec  migrations_per_second
+                73      page-faults:u                    #     20.9 faults/sec  page_faults_per_second
+           3495.30 msec task-clock:u                     #      2.0 CPUs  CPUs_utilized       
+   <not supported>      cpu-cycles:u                     #      nan GHz  cycles_frequency     
+
+       1.750049346 seconds time elapsed
+
+       3.484592000 seconds user
+       0.011988000 seconds sys
+
+
+
+
+ewene@DESKTOP-7NBEN5O:~/ENSIIE/S5/PDSP/TP3$ export OMP_NUM_THREADS=4
+ewene@DESKTOP-7NBEN5O:~/ENSIIE/S5/PDSP/TP3$ perf stat ./pi
+Pi calcule = 12.566371
+
+ Performance counter stats for './pi':
+
+                 0      context-switches:u               #      0.0 cs/sec  cs_per_second     
+                 0      cpu-migrations:u                 #      0.0 migrations/sec  migrations_per_second
+                78      page-faults:u                    #    571.3 faults/sec  page_faults_per_second
+            136.53 msec task-clock:u                     #      2.7 CPUs  CPUs_utilized       
+   <not supported>      cpu-cycles:u                     #      nan GHz  cycles_frequency     
+
+       0.035968855 seconds time elapsed
+
+       0.135295000 seconds user
+       0.000000000 seconds sys
+
+
+ewene@DESKTOP-7NBEN5O:~/ENSIIE/S5/PDSP/TP3$ perf stat ./pi1
+Pi calcule = 12.566371
+
+ Performance counter stats for './pi1':
+
+                 0      context-switches:u               #      0.0 cs/sec  cs_per_second     
+                 0      cpu-migrations:u                 #      0.0 migrations/sec  migrations_per_second
+                78      page-faults:u                    #    934.0 faults/sec  page_faults_per_second
+             83.51 msec task-clock:u                     #      2.0 CPUs  CPUs_utilized       
+   <not supported>      cpu-cycles:u                     #      nan GHz  cycles_frequency     
+
+       0.021836553 seconds time elapsed
+
+       0.072325000 seconds user
+       0.003616000 seconds sys
+
+
+ewene@DESKTOP-7NBEN5O:~/ENSIIE/S5/PDSP/TP3$ perf stat ./pi2
+Pi calcule = 3.141593
+
+ Performance counter stats for './pi2':
+
+                 0      context-switches:u               #      0.0 cs/sec  cs_per_second     
+                 0      cpu-migrations:u                 #      0.0 migrations/sec  migrations_per_second
+                79      page-faults:u                    #      7.6 faults/sec  page_faults_per_second
+          10392.39 msec task-clock:u                     #      4.0 CPUs  CPUs_utilized       
+   <not supported>      cpu-cycles:u                     #      nan GHz  cycles_frequency     
+
+       2.612493999 seconds time elapsed
+
+      10.388138000 seconds user
+       0.000000000 seconds sys
+
+
+ewene@DESKTOP-7NBEN5O:~/ENSIIE/S5/PDSP/TP3$ perf stat ./pi3
+Pi calcule = 3.141593
+
+ Performance counter stats for './pi3':
+
+                 0      context-switches:u               #      0.0 cs/sec  cs_per_second     
+                 0      cpu-migrations:u                 #      0.0 migrations/sec  migrations_per_second
+                78      page-faults:u                    #      5.9 faults/sec  page_faults_per_second
+          13118.51 msec task-clock:u                     #      3.8 CPUs  CPUs_utilized       
+   <not supported>      cpu-cycles:u                     #      nan GHz  cycles_frequency     
+
+       3.430466947 seconds time elapsed
+
+      13.116576000 seconds user
+       0.003999000 seconds sys
+
+
+
+ewene@DESKTOP-7NBEN5O:~/ENSIIE/S5/PDSP/TP3$ export OMP_NUM_THREADS=8
+ewene@DESKTOP-7NBEN5O:~/ENSIIE/S5/PDSP/TP3$ perf stat ./pi
+Pi calcule = 25.132741
+
+ Performance counter stats for './pi':
+
+                 0      context-switches:u               #      0.0 cs/sec  cs_per_second     
+                 0      cpu-migrations:u                 #      0.0 migrations/sec  migrations_per_second
+                86      page-faults:u                    #    787.6 faults/sec  page_faults_per_second
+            109.19 msec task-clock:u                     #      3.9 CPUs  CPUs_utilized       
+   <not supported>      cpu-cycles:u                     #      nan GHz  cycles_frequency     
+
+       0.015156626 seconds time elapsed
+
+       0.085539000 seconds user
+       0.000000000 seconds sys
+
+
+ewene@DESKTOP-7NBEN5O:~/ENSIIE/S5/PDSP/TP3$ perf stat ./pi1
+Pi calcule = 25.132741
+
+ Performance counter stats for './pi1':
+
+                 0      context-switches:u               #      0.0 cs/sec  cs_per_second     
+                 0      cpu-migrations:u                 #      0.0 migrations/sec  migrations_per_second
+                86      page-faults:u                    #    429.8 faults/sec  page_faults_per_second
+            200.11 msec task-clock:u                     #      4.2 CPUs  CPUs_utilized       
+   <not supported>      cpu-cycles:u                     #      nan GHz  cycles_frequency     
+
+       0.026517899 seconds time elapsed
+
+       0.199726000 seconds user
+       0.000000000 seconds sys
+
+
+ewene@DESKTOP-7NBEN5O:~/ENSIIE/S5/PDSP/TP3$ perf stat ./pi2
+Pi calcule = 3.141593
+
+ Performance counter stats for './pi2':
+
+                 0      context-switches:u               #      0.0 cs/sec  cs_per_second     
+                 0      cpu-migrations:u                 #      0.0 migrations/sec  migrations_per_second
+                86      page-faults:u                    #      2.8 faults/sec  page_faults_per_second
+          30242.51 msec task-clock:u                     #      7.6 CPUs  CPUs_utilized       
+   <not supported>      cpu-cycles:u                     #      nan GHz  cycles_frequency     
+
+       3.987594142 seconds time elapsed
+
+      30.236820000 seconds user
+       0.004006000 seconds sys
+
+
+ewene@DESKTOP-7NBEN5O:~/ENSIIE/S5/PDSP/TP3$ perf stat ./pi3
+Pi calcule = 3.141593
+
+ Performance counter stats for './pi3':
+
+                 0      context-switches:u               #      0.0 cs/sec  cs_per_second     
+                 0      cpu-migrations:u                 #      0.0 migrations/sec  migrations_per_second
+                87      page-faults:u                    #      2.2 faults/sec  page_faults_per_second
+          38713.80 msec task-clock:u                     #      7.4 CPUs  CPUs_utilized       
+   <not supported>      cpu-cycles:u                     #      nan GHz  cycles_frequency     
+
+       5.230359665 seconds time elapsed
+
+      38.691356000 seconds user
+       0.012003000 seconds sys
+
+
+

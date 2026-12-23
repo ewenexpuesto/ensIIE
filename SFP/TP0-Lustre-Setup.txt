@@ -1,0 +1,40 @@
+			Lustre TP0
+			Setup
+
+0) Please create a file named TP0-res-YOURNAME.txt
+At the end, send this file by email to jacques-charles.lafoucriere@cea.fr
+
+Use it to put answers to questions like
+[QX.Y] ......
+
+1) Setup single Node Cluster
+- start your NM machine SFP24
+
+2) Setup Lustre
+- Create directories /mnt/dev /mnt/mdt0 /mnt/ost0 /mnt/ost1 /mnt/ost2 /mnt/clnt
+- Create devices files /mnt/dev/mdt0 /mnt/dev/ost0 /mnt/dev/ost1 /mnt/dev/ost2
+ Each file is a 510 MB file
+
+- Mount files as loop devices (/dev/loop0 to /dev/loop3) with losetup 
+- create MGT/MDT Target
+- mount MDT
+- Check MGS NID
+
+[Q2.1]: Gives all the commands and outputs. what is the MGS NID?
+
+- Create 3 OST targets OST0 OST1 OST2
+ Give the commands and output
+- Mount OSTs
+ Give the commands and outputs
+- Mount Client
+ Give the command and outputs
+- You have setup your first Lustre cluster!
+
+[Q2.2]: Describe the cluster: # clients, # OSTs, # MDT, # MGT
+[Q2.3]: What is the FS name?
+[Q2.4]: Where is the Lustre root directory?
+[Q2.5]: What is FS size (use df -h)?
+[Q2.6]: Explain from device sizes?
+[Q2.7]: Size of FS mdt0 is smaller than size of FS ost0, explain why
+        (Help: check mkfs commands made by mkfs.lustre)
+

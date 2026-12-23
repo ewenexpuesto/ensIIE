@@ -1,0 +1,1 @@
+un code est efficace sur gpu surtout s'il est régulier sur les fonctions et s'il est régulier sur les données (on sait facilement où trouver les données)

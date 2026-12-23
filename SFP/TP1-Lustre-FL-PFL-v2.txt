@@ -1,0 +1,102 @@
+			Lustre TP1
+			FL + PFL
+
+0) Please create a file named TP1-res-YOURNAME.txt
+At the end, send this file by email to jacques-charles.lafoucriere@cea.fr
+
+Use it to put answers to questions like
+[QX.Y] ......
+
+1) Setup single Node Cluster
+Same as TP0
+
+2) Setup Lustre
+Same as TP0
+
+[Q2.1]: Gives all the commands, what is the MGS NID?
+
+- Create 3 OST targets OST0 OST1 OST2
+ Give the commands
+- Mount OSTs
+ Give the commands
+- Mount Client
+ Give the command
+
+3) File Layout
+- Go to Lustre root tree
+cd /mnt/clnt
+- get default FS stripe rule
+ Give the command and the result
+
+[Q3.1] What is default stripe count?
+[Q3.2] What is default stripe size?
+
+- Create a file
+mkdir WD1 ; cd WD1
+touch file1
+- Get layout
+ Give the command and the result
+- Create a file striped over 3 ost
+ Give the command and the result
+- Check the result
+ Give the command and the result
+
+
+[Q3.3] How to create a file named file3 striped over 2 OSTs
+ with a stripe size of 2MB?
+[Q3.4] Give result of lfs getstripe file3
+
+[Q3.5] How to create a file named file4 without striping and being on OST0?
+
+[Q3.6] Give result of lfs getstripe file4
+
+- Create a directory named WD2 and change directory default : stripe size=4M, stripe count =3
+ Give the command and the result
+
+- Check the result
+
+[Q3.7] Crete file5, give the commands and result 
+
+[Q3.8] Explain why file5 stripe size is not default (1M)
+
+4) Progressive File Layout
+- Create la PFL file: [0M-2M]  stripe 1 on OST0
+		      [2M-6M]  stripe 2 on OST1 OST2
+		      [6M-EOF] stripe 3 on OST0 OST1 OST2
+ Give the command
+- Check the result
+
+[Q4.1]  Give the command and the result of previous command
+
+- Fill the file with dd with zeros
+ Give the command and the results
+- Check the result
+ Give the command and the result
+
+[Q4.2] What is the difference with Q4.1 result?
+
+[Q4.3] Give command to create following PFL on pfl3
+ [0M-3M]  stripe 3
+ [3M-5M]  stripe 1
+ [5M-eof] stripe 1 on OST2
+
+- Check the result
+lfs getstripe pfl3
+
+[Q4.4] Give result of previous command
+
+[Q4.5] Give command to create following PFL on pfl4
+ [0M-3M] stripe 3
+ [3M-5M] stripe 1
+ [5M-8M] stripe 1 on OST2
+
+- Check the result
+
+[Q4.6] Give the command and the result of previous command
+
+- Fill the file with 10 buffers of 1M with dd
+ Give the command and check the size with ls
+
+[Q4.7] does the dd succeed? Explain
+
+

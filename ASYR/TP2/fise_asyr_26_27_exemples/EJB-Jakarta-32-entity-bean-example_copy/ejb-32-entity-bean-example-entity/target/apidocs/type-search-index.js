@@ -1,0 +1,1 @@
+typeSearchIndex = [{"l":"All Classes and Interfaces","u":"allclasses-index.html"},{"p":"enterprise.entity_bean_entity","l":"Customer"},{"p":"enterprise.entity_bean_entity","l":"Order"}];updateSearchResults();

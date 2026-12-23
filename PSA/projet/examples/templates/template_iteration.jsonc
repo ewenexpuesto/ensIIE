@@ -1,0 +1,21 @@
+// internal (solver)
+{
+    "init_json_path": "",
+    "init_json_md5": "",
+    // path to numpy (armanpy) pickle dumps
+    "metadata": {
+        "it": 10,
+        "nb_it": 30,
+        "norm": 1.00004,
+        "integral": 1.000002
+    },
+    "data_path": {
+        "psi_real_amatrix_identifier": "",
+        "psi_imag_amatrix_identifier": "",
+        "psi_modu_amatrix_identifier": ""
+    },
+    "const_data_path": {
+        // performance reasons
+        "V_amatrix_path": ""
+    }
+}

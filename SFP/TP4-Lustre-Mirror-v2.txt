@@ -1,0 +1,83 @@
+			Lustre TP4
+			Mirror file
+
+0) Please create a file named TP4-res-YOURNAME.txt
+At the end, send this file by email to jacques-charles.lafoucriere@cea.fr
+
+Use it to put answers to questions like
+[QX.Y] ......
+For all command give the command and the output
+
+1) Setup single Node Cluster
+ same as TP1
+
+2) Setup Lustre
+ same as TP1
+
+3) Create a Mirrored File
+- Go to Lustre root tree
+
+- Create a file on MDT in directory Mirror
+ Give the commands
+
+- Check the result
+ Give the command
+
+[Q3.1] Give the result of previous command
+[Q3.2] How many components have the mirror?
+
+- Fill the file with dd command and using /etc/services as source
+ Give the command
+
+- Split the mirror
+ Give the command
+
+[Q3.3] Does the command success?
+[Q3.4] Explain why
+
+- Force mirror sync and split mirror
+ Give the 2 commands
+
+[Q3.5] Is there a new file in current directory?
+[Q3.6] Explain
+
+[Q3.7] Give the command to check the result (compare splited mirror)
+
+- Create a new file mir2 with following mirrored rules:
+- mirror 1: 1 stripe on OST0
+- mirror 2: 2 stripe on OST1 OST2
+- mirror 3: 3 stripe on OST0 OST1 OST2
+
+[Q3.8] Give the command to create the file
+- Check the result
+ Give the command
+
+[Q3.9] Give the result of previous command
+
+- Create a new file mir3 with the following layout:
+[0-4M] 	  Mirror on OST0 and OST1, stripesize=4M
+[4M-10M]  Mirror on OST0 and OST1, stripesize=1M
+[10M-EOF] Stripe 2 on OST0 and OST1
+
+[Q3.10] Give the command to create the file
+
+- Create a new file mir3 with the following layout:
+[0-4M] 	  Mirror on OST0 and OST1, stripesize=4M
+[4M-10M]  Mirror on OST0 and OST1, stripesize=1M
+[10M-EOF] Mirror on OST0 and OST1, stripe 2
+
+[Q3.11] Give the command to create the file
+
+- Check the result
+ Give the command
+
+[Q3.12] Give the result of previous command
+
+[Q3.13] Give the command to find all mirrored file
+
+[Q3.14] Give the result of the previous command
+
+- Create a file to see if mirrors must have same boundaries
+[Q3.15] Give the lfs mirror create command and lfs getstripe result
+
+

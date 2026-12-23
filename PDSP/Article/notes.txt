@@ -1,0 +1,10 @@
+HTC par rapport à HPC : pour un grand nombre de tâches indépendantes, et single core (CPU)
+Exemple : monte-carlo
+
+pourquoi ça n'existe pas (contexte)
+contributions du papier
+commenter les évaluations : manque de tests sur les plus grosses machines ? comparer les implémentations
+
+l'oral est juste l'écrit présenté
+
+lire abstract de related work

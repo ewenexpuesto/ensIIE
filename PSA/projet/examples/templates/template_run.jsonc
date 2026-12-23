@@ -1,0 +1,6 @@
+{
+    "run_hash": "0x...",
+    "run_tag": "",
+    "status": "running", // preparation, started, completed
+    "it": 5 // = 5,000
+}

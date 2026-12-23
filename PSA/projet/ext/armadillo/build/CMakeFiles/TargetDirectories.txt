@@ -1,0 +1,16 @@
+/home/rabou/inps2025-luc-titouan-raphael/ext/armadillo/build/CMakeFiles/armadillo.dir
+/home/rabou/inps2025-luc-titouan-raphael/ext/armadillo/build/CMakeFiles/test.dir
+/home/rabou/inps2025-luc-titouan-raphael/ext/armadillo/build/CMakeFiles/edit_cache.dir
+/home/rabou/inps2025-luc-titouan-raphael/ext/armadillo/build/CMakeFiles/rebuild_cache.dir
+/home/rabou/inps2025-luc-titouan-raphael/ext/armadillo/build/CMakeFiles/list_install_components.dir
+/home/rabou/inps2025-luc-titouan-raphael/ext/armadillo/build/CMakeFiles/install.dir
+/home/rabou/inps2025-luc-titouan-raphael/ext/armadillo/build/CMakeFiles/install/local.dir
+/home/rabou/inps2025-luc-titouan-raphael/ext/armadillo/build/CMakeFiles/install/strip.dir
+/home/rabou/inps2025-luc-titouan-raphael/ext/armadillo/build/tests1/CMakeFiles/smoke_test.dir
+/home/rabou/inps2025-luc-titouan-raphael/ext/armadillo/build/tests1/CMakeFiles/test.dir
+/home/rabou/inps2025-luc-titouan-raphael/ext/armadillo/build/tests1/CMakeFiles/edit_cache.dir
+/home/rabou/inps2025-luc-titouan-raphael/ext/armadillo/build/tests1/CMakeFiles/rebuild_cache.dir
+/home/rabou/inps2025-luc-titouan-raphael/ext/armadillo/build/tests1/CMakeFiles/list_install_components.dir
+/home/rabou/inps2025-luc-titouan-raphael/ext/armadillo/build/tests1/CMakeFiles/install.dir
+/home/rabou/inps2025-luc-titouan-raphael/ext/armadillo/build/tests1/CMakeFiles/install/local.dir
+/home/rabou/inps2025-luc-titouan-raphael/ext/armadillo/build/tests1/CMakeFiles/install/strip.dir

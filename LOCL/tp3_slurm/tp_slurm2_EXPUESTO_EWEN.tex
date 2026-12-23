@@ -1,0 +1,438 @@
+\documentclass[11pt,a4paper]{report}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{geometry}
+\usepackage{graphicx}
+\graphicspath{{images/}}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{amsmath}
+\usepackage[unicode]{hyperref}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{listings}
+\usepackage{listingsutf8}
+
+\geometry{margin=1in}
+
+\hypersetup{
+	colorlinks=true,
+	linkcolor=blue,
+	urlcolor=blue,
+	citecolor=blue
+}
+
+\pagestyle{fancy}
+\setlength{\headheight}{14pt}
+\addtolength{\topmargin}{-1.6pt}
+\fancyhf{}
+\lhead{TP3 LOCL - SLURM}
+\rhead{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\lstdefinestyle{code}{
+	basicstyle=\ttfamily\small,
+	backgroundcolor=\color{gray!10},
+	frame=single,
+	framerule=0.5pt,
+	rulecolor=\color{gray!40},
+	breaklines=true,
+	showstringspaces=false,
+	keywordstyle=\color{blue!70!black}\bfseries,
+	commentstyle=\color{green!40!black}\itshape,
+	stringstyle=\color{orange!70!black},
+	inputencoding=utf8
+}
+\lstdefinestyle{output}{
+	basicstyle=\ttfamily\small,
+	backgroundcolor=\color{gray!5},
+	frame=single,
+	framerule=0.5pt,
+	rulecolor=\color{gray!40},
+	breaklines=true,
+	showstringspaces=false,
+	inputencoding=utf8
+}
+
+\titleformat{\chapter}
+	{\normalfont\huge\bfseries}
+	{}
+	{0pt}
+	{}
+
+\setcounter{secnumdepth}{0}
+
+\title{TP3 LOCL - SLURM}
+
+\author{Ewen EXPUESTO}
+
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\chapter{Partie 1 : Mise en place et validation de munge}
+
+\section{Question 4}
+
+Le test suivant confirme que Munge est capable d'encoder un message et que \texttt{unmunge} parvient à le décoder en extrayant correctement l'UID (root) et l'hôte d'origine.
+
+\begin{lstlisting}[style=output]
+[root@vm0 ewen.expuesto]# echo "Hello" | munge
+MUNGE:AwQDAAAAAwwhPN79cX67EO4X5e4SxiHVMoftaevE+ST/eGuYsBn40jNWhsBoTcKMloeN2R80GU2PLaPW6tOZAFECsD5mEwZKuUdAmIc9LSS9IF1d7jX3Un0KIE4Btz1LqTGkQ9/+M44K:
+\end{lstlisting}
+
+\begin{lstlisting}[style=output]
+[root@vm0 ewen.expuesto]# echo "Hello" | munge | unmunge
+STATUS:           Success (0)
+ENCODE_HOST:      vm0 (10.252.0.1)
+ENCODE_TIME:      2026-02-22 12:39:49 +0000 (1771763989)
+DECODE_TIME:      2026-02-22 12:39:49 +0000 (1771763989)
+TTL:              300
+CIPHER:           aes128 (4)
+MAC:              sha1 (3)
+ZIP:              none (0)
+UID:              root (0)
+GID:              root (0)
+LENGTH:           12
+
+"Hello"
+\end{lstlisting}
+
+\section{Question 5}
+
+Le replay renvoie un token déjà utilisé. Munge garde la trace des tokens décodés pour refuser ce cas. Un replay est une attaque où il y a une interception d'un token et son utilisation pour accéder à des ressources de manière frauduleuse. Munge protège contre ce type d'attaque en invalidant les tokens qui ont déjà été traités.
+
+\begin{lstlisting}[style=output]
+[root@vm0 ewen.expuesto]# echo "Hello" | munge > /tmp/munge_cred
+[root@vm0 ewen.expuesto]# cat /tmp/munge_cred | unmunge
+STATUS:           Success (0)
+ENCODE_HOST:      vm0 (10.252.0.1)
+ENCODE_TIME:      2026-02-22 12:40:08 +0000 (1771764008)
+DECODE_TIME:      2026-02-22 12:40:12 +0000 (1771764012)
+TTL:              300
+CIPHER:           aes128 (4)
+MAC:              sha1 (3)
+ZIP:              none (0)
+UID:              root (0)
+GID:              root (0)
+LENGTH:           12
+
+"Hello"
+[root@vm0 ewen.expuesto]# cat /tmp/munge_cred | unmunge
+STATUS:           Replayed credential (17)
+ENCODE_HOST:      vm0 (10.252.0.1)
+ENCODE_TIME:      2026-02-22 12:40:08 +0000 (1771764008)
+DECODE_TIME:      2026-02-22 12:40:16 +0000 (1771764016)
+TTL:              300
+CIPHER:           aes128 (4)
+MAC:              sha1 (3)
+ZIP:              none (0)
+UID:              root (0)
+GID:              root (0)
+LENGTH:           12
+
+"Hello"
+\end{lstlisting}
+
+Le statut \texttt{Replayed credential (17)} confirme que Munge rejette le token car il a déjà été traité. Cette protection bloque les attaques par replay.
+
+\section{Question 6}
+
+Une \texttt{TTL} courte rend un token intercepté rapidement invalide.
+
+\begin{lstlisting}[style=output]
+[root@vm0 ewen.expuesto]# echo "Hello" | munge -t 30 > /tmp/munge_cred
+[root@vm0 ewen.expuesto]# sleep 31; cat /tmp/munge_cred | unmunge
+STATUS:           Expired credential (15)
+ENCODE_HOST:      vm0 (10.252.0.1)
+ENCODE_TIME:      2026-02-22 12:40:28 +0000 (1771764028)
+DECODE_TIME:      2026-02-22 12:41:06 +0000 (1771764066)
+TTL:              30
+CIPHER:           aes128 (4)
+MAC:              sha1 (3)
+ZIP:              none (0)
+UID:              root (0)
+GID:              root (0)
+LENGTH:           12
+
+"Hello"
+\end{lstlisting}
+
+Le statut \texttt{Expired credential (15)} prouve que le token est devenu invalide après le délai de 30 secondes imposé par l'option \texttt{-t 30}.
+
+\section{Question 7}
+
+Munge vérifie que l'UID qui décode correspond à celui demandé par le token.
+
+\begin{lstlisting}[style=output]
+[ewen.expuesto@vm0 ~]$ echo "Hello" | munge -u 0 -g 0 | unmunge
+unmunge: Error: Unauthorized credential for client UID=1002 GID=1002
+[ewen.expuesto@vm0 ~]$ echo "Hello" | munge -u 0 -g 0 | sudo unmunge
+STATUS:           Success (0)
+ENCODE_HOST:      vm0 (10.252.0.1)
+ENCODE_TIME:      2026-02-22 12:42:32 +0000 (1771764152)
+DECODE_TIME:      2026-02-22 12:42:32 +0000 (1771764152)
+TTL:              300
+CIPHER:           aes128 (4)
+MAC:              sha1 (3)
+ZIP:              none (0)
+UID:              ewen.expuesto (1002)
+GID:              ewen.expuesto (1002)
+UID_RESTRICTION:  root (0)
+GID_RESTRICTION:  root (0)
+LENGTH:           12
+
+"Hello"
+\end{lstlisting}
+
+L'erreur \texttt{Unauthorized credential} confirme que Munge bloque l'accès si l'UID utilisé ne correspond pas à la restriction \texttt{UID\_RESTRICTION}. Munge fait cela pour s'assurer que seuls les utilisateurs autorisés peuvent décoder les tokens.
+
+\chapter{Partie 2 : Mise en place de mariadb et slurmdbd}
+
+\section{Question 3.1}
+
+Création de la base de données Slurm et attribution des privilèges à l'utilisateur root avec le mot de passe \texttt{myslurmdbdpass}.
+
+\begin{lstlisting}[style=output]
+MariaDB [(none)]> create database slurm_acct_db ;
+Query OK, 1 row affected (0.00 sec)
+
+MariaDB [(none)]> grant all on slurm_acct_db.* TO 'root'@'localhost' identified by 'myslurmdbdpass' with grant option;
+Query OK, 0 rows affected (0.00 sec)
+
+MariaDB [(none)]> flush privileges ;
+\end{lstlisting}
+
+\section{Question 3.2}
+
+On vérifie ici l'accès à MariaDB avec \texttt{root} et le mot de passe configuré avant. L'affichage des bases de données confirme la présence de la base dédiée à Slurm.
+
+\begin{lstlisting}[style=output]
+[ewen.expuesto@vm0 ~]$ sudo mysql -u root -p
+Enter password: 
+Welcome to the MariaDB monitor.  Commands end with ; or \g.
+Your MariaDB connection id is 10
+Server version: 5.5.60-MariaDB MariaDB Server
+
+MariaDB [(none)]> show databases;
++--------------------+
+| Database           |
++--------------------+
+| information_schema |
+| mysql              |
+| performance_schema |
+| slurm_acct_db      |
+| test               |
++--------------------+
+5 rows in set (0.00 sec)
+
+MariaDB [(none)]> quit
+Bye
+\end{lstlisting}
+
+La base de données \texttt{slurm\_acct\_db} est correctement listée. L'accès est désormais sécurisé par mot de passe, ce qui garantit que seul le service \texttt{slurmdbd} ou l'administrateur pourra manipuler les données d'accounting.
+
+\section{Question 4 \& 5}
+
+Installation de \texttt{slurm-slurmdbd}, création du répertoire de logs et configuration du service.
+
+\begin{lstlisting}[style=output]
+[ewen.expuesto@vm0 ~]$ sudo yum -y install slurm-slurmdbd slurm-munge
+[ewen.expuesto@vm0 ~]$ sudo mkdir /var/log/slurm
+[ewen.expuesto@vm0 ~]$ sudo systemctl enable slurmdbd
+[ewen.expuesto@vm0 ~]$ sudo systemctl start slurmdbd
+\end{lstlisting}
+
+Les logs confirment que le plugin de stockage MySQL a été chargé avec succès et que le deamon a démarré.
+
+\begin{lstlisting}[style=output]
+[ewen.expuesto@vm0 ~]$ sudo cat /var/log/slurm/slurmdbd.log
+[2026-02-22T21:16:37.116] Accounting storage MYSQL plugin loaded
+[2026-02-22T21:16:37.121] slurmdbd version 15.08.4 started
+
+[ewen.expuesto@vm0 ~]$ ps -elf|grep slurm
+5 S root 1839 1 0 80 0 - 35096 futex_ 21:16 ? 00:00:00 /usr/sbin/slurmdbd
+\end{lstlisting}
+
+Le processus est bien actif.
+
+\chapter{Partie 3 : Mise en place et configuration de Slurm}
+
+\section{Question 1 \& 2}
+
+voici la répartition des rôles des paramètres utilisés : 
+
+\begin{itemize}
+    \item \textcolor{green}{Vert (slurmctld) : SlurmctldPort, StateSaveLocation, SlurmctldPidFile, SlurmctldTimeout, SlurmctldLogFile.}
+    \item \textcolor{yellow}{Jaune (slurmd) : SlurmdSpoolDir, SlurmdPidFile, SlurmdTimeout, SlurmdLogFile, NodeName, PartitionName.}
+    \item \textcolor{blue}{Bleu (Commun) : ClusterName, ControlMachine, SlurmUser, AuthType, SelectType, AccountingStorageType, AccountingStorageHost.}
+\end{itemize}
+
+\section{Question 3}
+
+Avec \texttt{sacctmgr} on déclare le cluster, les QoS, les comptes et les utilisateurs requis pour l'accounting.
+
+\begin{lstlisting}[style=output]
+[ewen.expuesto@vm0 ~]$ sudo sacctmgr -i create cluster ensiie
+Adding Cluster(s)
+	Name          = ensiie
+[ewen.expuesto@vm0 ~]$ sudo sacctmgr -i create qos name=debug priority=10 MaxJobs=1 MaxWall=00:05:00
+[ewen.expuesto@vm0 ~]$ sudo sacctmgr -i create account name=guests fairshare=50
+[ewen.expuesto@vm0 ~]$ sudo sacctmgr -i add user name=ewen.expuesto cluster=ensiie account=guests fairshare=10 qos=normal,debug
+\end{lstlisting}
+
+\section{Question 4 \& 5}
+
+Une fois la base de données initialisée, les services ont été activés. Le noeud \texttt{vm0} est initialement apparu en état \texttt{drain}, signifiant une indisponibilité temporaire, tandis que les autres noeuds étaient en état \texttt{unk} faute de deamons actifs.
+
+\begin{lstlisting}[style=output]
+[ewen.expuesto@vm0 ~]$ sinfo
+PARTITION AVAIL  TIMELIMIT  NODES  STATE NODELIST
+vm* up   infinite      3   unk* vm[1-3]
+vm* up   infinite      1  drain vm0
+\end{lstlisting}
+
+Pour corriger l'état de \texttt{vm0}, la commande \texttt{scontrol} donne :
+
+\begin{lstlisting}[style=code]
+sudo scontrol update NodeName=vm0 State=RESUME
+\end{lstlisting}
+
+\section{Question 6}
+
+L'image a été sauvegardée avec \texttt{pcocc save} pour propager la configuration sur l'ensemble des futurs noeuds. Après avoir relancé une allocation de 4 noeuds, le cluster est désormais entièrement opérationnel.
+
+\begin{lstlisting}[style=output]
+[ewen.expuesto@vm0 ~]$ sinfo
+PARTITION AVAIL  TIMELIMIT  NODES  STATE NODELIST
+vm* up   infinite      4   idle vm[0-3]
+\end{lstlisting}
+
+Le statut \texttt{idle} sur les 4 noeuds confirme que le contrôleur (\texttt{slurmctld}) communique correctement avec tous les deamons (\texttt{slurmd}) du cluster.
+
+\chapter{Partie 4: Mise en place d'une topologie réseau Tree}
+
+\section{Question 1}
+
+\begin{lstlisting}[style=output]
+[ewen.expuesto@vm0 ~]$ srun -n 2 -N 2 hostname
+vm0
+vm1
+\end{lstlisting}
+
+\section{Question 2}
+
+La topologie est bien prise en compte :
+
+\begin{lstlisting}[style=output]
+[ewen.expuesto@vm0 ~]$ scontrol show topo
+SwitchName=l1 Level=0 LinkSpeed=1 Nodes=vm[0,2]
+SwitchName=l2 Level=0 LinkSpeed=1 Nodes=vm[1,3]
+SwitchName=t0 Level=1 LinkSpeed=1 Nodes=vm[0-3] Switches=l[1-2]
+\end{lstlisting}
+
+\section{Question 3}
+
+\begin{lstlisting}[style=output]
+[ewen.expuesto@vm0 ~]$ srun -n 2 -N 2 hostname
+vm0
+vm2
+\end{lstlisting}
+
+Slurm a choisi \texttt{vm0} et \texttt{vm2} car ils partagent le même switch.
+
+\chapter{Partie 5 : Mise en place des cgroups pour le confinement et le 
+binding des processus}
+
+\section{Question 4}
+
+\begin{lstlisting}[style=output]
+[ewen.expuesto@vm0 ~]$ srun -n 1 cat /proc/self/status | grep Cpus_allowed_list
+Cpus_allowed_list:      0-1
+[ewen.expuesto@vm0 ~]$ srun -n 2 cat /proc/self/status | grep Cpus_allowed_list
+srun: job 4 queued and waiting for resources
+\end{lstlisting}
+
+\section{Question 5}
+
+\begin{lstlisting}[style=output]
+[ewen.expuesto@vm0 ~]$ sudo vim /etc/slurm/slurm.conf
+[ewen.expuesto@vm0 ~]$ sudo vi /etc/slurm/cgroup.conf
+[ewen.expuesto@vm0 ~]$ sudo systemctl restart slurmctld
+[ewen.expuesto@vm0 ~]$ sudo systemctl restart slurmd
+\end{lstlisting}
+
+Les fichiers ont été modifiés puis les services redémarrés.
+
+\section{Question 6}
+Les jobs restent en attente tant que \texttt{vm0} est bloqué en \texttt{down} ou \texttt{drain}.
+
+\begin{lstlisting}[style=output]
+[ewen.expuesto@vm0 ~]$ srun -n 1 cat /proc/self/status | grep Cpus_allowed_list
+srun: Required node not available (down, drained or reserved)
+srun: job 6 queued and waiting for resources
+[ewen.expuesto@vm0 ~]$ srun -n 8 -N 4 cat /proc/self/status | grep Cpus_allowed_list
+srun: Required node not available (down, drained or reserved)
+srun: job 7 queued and waiting for resources
+[ewen.expuesto@vm0 ~]$ sudo scontrol update NodeName=vm0 State=RESUME
+[ewen.expuesto@vm0 ~]$ srun -n 1 cat /proc/self/status | grep Cpus_allowed_list
+Cpus_allowed_list:      0
+[ewen.expuesto@vm0 ~]$ srun -n 8 -N 4 cat /proc/self/status | grep Cpus_allowed_list
+Cpus_allowed_list:      0
+Cpus_allowed_list:      1
+Cpus_allowed_list:      0-3
+Cpus_allowed_list:      0-3
+Cpus_allowed_list:      0-3
+Cpus_allowed_list:      0-3
+Cpus_allowed_list:      0-3
+Cpus_allowed_list:      0-3
+\end{lstlisting}
+
+L'optimisation \texttt{cgroup} est effective sur \texttt{vm0}, mais les autres noeuds (\texttt{vm1-3}) affichent toujours \texttt{0-3}. Cela s'explique par le fait que les fichiers de configuration modifiés sur \texttt{vm0} ne sont pas encore présents sur les autres instances du cluster.
+
+\chapter{Partie 6 : Exécution d'une application MPI}
+
+Après l'installation des paquets \texttt{openmpi} et \texttt{gcc} :
+
+\begin{lstlisting}[style=output]
+[ewen.expuesto@vm0 ~]$ mpicc -o hello hello.c
+-bash: mpicc: command not found
+\end{lstlisting}
+
+Mise à jour de la variable d'environnement \texttt{PATH} :
+
+\begin{lstlisting}[style=output]
+[ewen.expuesto@vm0 ~]$ export PATH=$PATH:/usr/lib64/openmpi/bin/
+[ewen.expuesto@vm0 ~]$ mpicc -o hello hello.c
+\end{lstlisting}
+
+Puis :
+
+\begin{lstlisting}[style=output]
+[ewen.expuesto@vm0 ~]$ pcocc save slurm_mpi_ready
+\end{lstlisting}
+
+Et enfin :
+
+\begin{lstlisting}[style=output]
+[ewen.expuesto@vm0 ~]$ salloc -n 8 mpirun ./hello
+salloc: Granted job allocation 8
+Hello from vm0, rank [0/8]
+Hello from vm0, rank [1/8]
+Hello from vm1, rank [2/8]
+Hello from vm1, rank [3/8]
+Hello from vm2, rank [4/8]
+Hello from vm2, rank [5/8]
+Hello from vm3, rank [6/8]
+Hello from vm3, rank [7/8]
+salloc: Relinquishing job allocation 8
+\end{lstlisting}
+
+
+\end{document}

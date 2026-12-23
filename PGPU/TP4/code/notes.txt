@@ -1,0 +1,29 @@
+Question 2 & 3
+
+Chaque thread doit lire A et B plusieurs fois dans la boucle for. Puis le thread lit C et écrit dedans.
+Les accès de lecture des cases de A et B sont effectués en même temps.
+On espère pouvoir les coalescer.
+
+C'est le programmeur qui gère la position des threads dans les warps. Il faut choisir idéalement de prendre les threads côte à côte.
+
+Chaque thread parcourt toute la ligne de la matrice et la colonne de l'autre matrice pour effectuer le produit scalaire.
+Deux threads consécutifs dans le warp
+A[x*K+i] = A[x][i]
+Deux threads consécutifs sont dans le même warp selon les x croissants i.e. sur les colonnes. 
+Pour un thread (x,y), le thread suivant est (x+1,y) s'ils sont dans le même paquet de 32.
+
+Voir la photo : 
+- quand on prend x = lignes cuda et y = colonnes cuda, alors les valeurs de B successives sont bien dans le même warp mais pas pour A et pour C
+- quand on prend x = colonnes cuda et y = lignes cuda alors les valeurs de A et B successives sont bien dans le même warp et aussi pour C
+
+Dans le kernel, le .x correspond aux lignes et le .y aux colonnes.
+
+Question 5
+
+On raisonne cette fois par bloc et pas dans le même warp
+
+Question 6
+
+Speedup d'environ 2,5 pour des tailles 6400 6400 6400
+
+Pour des tailles 12800 12800 12800, on obtient avec la technique de la question 3 : 23s et la question 5 : 58s

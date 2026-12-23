@@ -1,0 +1,570 @@
+\documentclass[12pt,a4paper]{report}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[french]{babel}
+\usepackage{geometry}
+\usepackage{listings}
+\usepackage{listingsutf8}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{titlesec}
+
+\geometry{margin=2.5cm}
+
+\addto\captionsfrench{\renewcommand{\chaptername}{}}
+\renewcommand{\thechapter}{}
+\titleformat{\chapter}[hang]{\normalfont\huge\bfseries}{}{0pt}{}
+\setcounter{secnumdepth}{0}
+
+\definecolor{codebg}{HTML}{F8F9FB}
+\definecolor{codekw}{HTML}{1F4E79}
+\definecolor{codecm}{HTML}{6A737D}
+\definecolor{codestr}{HTML}{A31515}
+\definecolor{codenb}{HTML}{6F42C1}
+
+\lstset{
+    language=C,
+    inputencoding=utf8,
+    extendedchars=true,
+    literate={°}{{\textdegree}}1
+             {é}{{\'e}}1 {è}{{\`e}}1 {ê}{{\^e}}1 {ë}{{\"e}}1
+             {É}{{\'E}}1 {È}{{\`E}}1 {Ê}{{\^E}}1 {Ë}{{\"E}}1
+             {à}{{\`a}}1 {â}{{\^a}}1 {ä}{{\"a}}1
+             {À}{{\`A}}1 {Â}{{\^A}}1 {Ä}{{\"A}}1
+             {î}{{\^i}}1 {ï}{{\"i}}1 {Î}{{\^I}}1 {Ï}{{\"I}}1
+             {ô}{{\^o}}1 {ö}{{\"o}}1 {Ô}{{\^O}}1 {Ö}{{\"O}}1
+             {ù}{{\`u}}1 {û}{{\^u}}1 {ü}{{\"u}}1
+             {Ù}{{\`U}}1 {Û}{{\^U}}1 {Ü}{{\"U}}1
+             {ç}{{\c{c}}}1 {Ç}{{\c{C}}}1
+             {œ}{{\oe}}1 {Œ}{{\OE}}1,
+    basicstyle=\ttfamily\small,
+    keywordstyle=\color{codekw}\bfseries,
+    commentstyle=\color{codecm}\itshape,
+    stringstyle=\color{codestr},
+    numberstyle=\tiny\color{codenb},
+    backgroundcolor=\color{codebg},
+    columns=fullflexible,
+    keepspaces=true,
+    frame=single,
+    numbers=left,
+    numbersep=8pt,
+    breaklines=true,
+    showstringspaces=false
+}
+
+\title{Rapport TP 2 PABT}
+\author{Ewen Expuesto}
+
+\begin{document}
+
+\maketitle
+
+\section{Question 1}
+
+Le code lance un sem wait qui bloque le processus, puis affiche 5 lettres, puis propose de passer la main avec un \texttt{sched\_yield}. Cependant, cela n'est jamais utilisé car le processus ne va jamais passer la main car il lui reste le reste à exécuter (le processus est bloqué), donc il continue d'afficher les 5 autres lettres et saute une ligne. Ensuite, le \texttt{sem\_wait} est effectué, mais la plupart du temps le processus ne change pas de contexte, donc c'est toujours le même thread qui s'exécute et affiche les 5 mêmes lettres sur la ligne suivante.
+
+\vspace{0.5cm}
+
+\includegraphics[width=\textwidth]{schema.png}
+
+\section{Question 2}
+
+Note préliminaire, comment build et lancer les tests en se plaçant dans le root du projet :
+
+\begin{lstlisting}
+mkdir -p mthread/build
+cmake -S mthread -B mthread/build
+cmake --build mthread/build
+ctest --test-dir mthread/build
+\end{lstlisting}
+
+\vspace{2cm}
+
+Les utilisations de la fonction \texttt{mthread\_sem\_init} ainsi que les tests nous renseignent sur son implémentation.
+
+\begin{lstlisting}
+
+  {
+    mthread_sem_t sem;
+    int res;
+    res = mthread_sem_init(&sem, 1);
+    Check_val(0);
+  }
+
+  {
+    mthread_sem_t sem;
+    int res;
+    res = mthread_sem_init(&sem, 2);
+    Check_val(0);
+    res = mthread_sem_wait(&sem);
+    Check_val(0);
+    res = mthread_sem_wait(&sem);
+    Check_val(0);
+  }
+
+  {
+    mthread_sem_t sem;
+    int res;
+    res = mthread_sem_init(&sem, -1);
+    Check_val(MTHREAD_SEM_ERROR_INIT);
+  }
+
+  {
+    mthread_sem_t sem;
+    int res;
+    res = mthread_sem_init(&sem, 1);
+    Check_val(0);
+    res = mthread_sem_init(&sem, 1);
+    Check_val(MTHREAD_SEM_ERROR_INIT);
+  }
+
+\end{lstlisting}
+
+Remarque : la variable \texttt{res} est utilisée pour stocker à la fois les résultats de la fonction \texttt{mthread\_sem\_getvalue} et les valeurs du sémaphore, ce qui peut prêter à confusion. Il serait préférable d'utiliser des variables distinctes. \texttt{res} est par ailleurs la variable utilisée par \texttt{Check\_val} qui est comparée à l'argument donné dans \texttt{Check\_val}.
+
+Les premiers et deuxième tests disent que l'initialisation d'un sémaphore avec une valeur de 1 ou 2 doit réussir et retourner 0. Le troisième test dit que l'initialisation d'un sémaphore avec une valeur négative doit échouer et retourner une erreur d'initialisation. Le quatrième test dit que l'initialisation d'un sémaphore déjà initialisé doit échouer et retourner une erreur d'initialisation.
+
+En respectant cela, l'implémentation de la fonction \texttt{mthread\_sem\_init} est la suivante :
+
+\begin{lstlisting}
+int mthread_sem_init(mthread_sem_t *sem, int value) {
+  if (sem == nullptr) {
+    return MTHREAD_SEM_ERROR_INIT;
+  }
+  if (value < 0) {
+    return MTHREAD_SEM_ERROR_INIT;
+  }
+  if (sem->value > 0) {
+    // si le sémaphore a déjà été initialisé
+    return MTHREAD_SEM_ERROR_INIT;
+  }
+  sem->value = value;
+  return 0;
+}
+\end{lstlisting}
+
+Et la structure du sémaphore est la suivante :
+
+\begin{lstlisting}
+typedef struct mthread_sem_s {
+  int value;
+} mthread_sem_t;
+\end{lstlisting}
+
+Cette version correspond à l'état initial de mon travail ; les champs supplémentaires de la structure et l'initialisation associée ont été ajoutés ensuite, a posteriori, dans les questions suivantes.
+
+\section{Question 3}
+
+Les tests nous renseignent sur l'implémentation de la fonction \texttt{mthread\_sem\_wait} sont :
+
+\begin{lstlisting}
+
+  {
+    mthread_sem_t sem;
+    int res;
+    res = mthread_sem_init(&sem, 1);
+    Check_val(0);
+    res = mthread_sem_wait(&sem);
+    Check_val(0);
+  }
+
+  {
+    mthread_sem_t sem;
+    int res;
+    res = mthread_sem_init(&sem, 2);
+    Check_val(0);
+    res = mthread_sem_wait(&sem);
+    Check_val(0);
+    res = mthread_sem_wait(&sem);
+    Check_val(0);
+  }
+  
+  {
+    mthread_sem_t sem;
+    int res;
+    res = mthread_sem_init(&sem, 2);
+    Check_val(0);
+    res = mthread_sem_wait(&sem);
+    Check_val(0);
+    mthread_sem_getvalue(&sem, &res);
+    Check_val(1);
+    res = mthread_sem_wait(&sem);
+    Check_val(0);
+    mthread_sem_getvalue(&sem, &res);
+    Check_val(0);
+  }
+  
+  {
+    mthread_sem_t sem;
+    int res;
+    res = mthread_sem_wait(&sem);
+    Check_val(MTHREAD_SEM_ERROR_INIT);
+  }
+
+\end{lstlisting}
+
+Le premier test dit que l'initialisation d'un sémaphore avec une valeur de 1 doit réussir et retourner 0, puis que l'appel de \texttt{mthread\_sem\_wait} doit réussir et retourner 0. Le second test dit que l'initialisation d'un sémaphore avec une valeur de 2 doit réussir et retourner 0, puis que deux appels successifs de \texttt{mthread\_sem\_wait} doivent réussir et retourner 0. Le troisième test dit que l'initialisation d'un sémaphore avec une valeur de 2 doit réussir et retourner 0, puis que l'appel de \texttt{mthread\_sem\_wait} doit réussir et retourner 0, puis que la valeur du sémaphore doit être 1, puis que l'appel de \texttt{mthread\_sem\_wait} doit réussir et retourner 0, puis que la valeur du sémaphore doit être 0. Le quatrième test dit que l'appel de \texttt{mthread\_sem\_wait} sur un sémaphore non initialisé doit échouer et retourner une erreur d'initialisation.
+
+Ainsi, l'implémentation de la fonction \texttt{mthread\_sem\_wait} est la suivante. On protège l'accès à la liste d'attente du sémaphore, on décrémente la valeur du sémaphore si elle est strictement supérieure à 0 et on laisse le thread continuer, ou sinon on bloque le thread et on l'insère dans la liste d'attente du sémaphore.
+
+Cela donne : 
+
+\begin{lstlisting}
+int mthread_sem_wait(mthread_sem_t *sem) {
+  if (sem == nullptr) {
+    return MTHREAD_SEM_ERROR_NULL;
+  }
+  if (!sem->initialized) {
+    return MTHREAD_SEM_ERROR_INIT;
+  }
+  mthread_internal_spin_lock(&(sem->thread_list_spinlock));
+  if (sem->value > 0) {
+    sem->value--; // le thread est rentré dans le sémaphore
+    mthread_internal_spin_unlock(&(sem->thread_list_spinlock));
+    return 0;
+  } 
+  else { // sem->value <= 0, le thread doit attendre
+    mthread_list_item_t thread_courant; // on utilise la structure fournie pour ajouter le thread courant à la liste d'attente du sémaphore
+    thread_courant.thread = mthread_self(); // initialisation du thread courant
+    insert_tail_in_list(&thread_courant, &sem->thread_list);
+    mthread_block_self(&(sem->thread_list_spinlock));
+    return 0;
+  }
+}
+\end{lstlisting}
+
+Nous devons donc modifier les implémentations de \texttt{mthread\_sem\_s} :
+
+\begin{lstlisting}
+typedef struct mthread_sem_s {
+  int value = 0;
+  bool initialized = false;
+  atomic_flag thread_list_spinlock;
+  mthread_list_t thread_list;
+} mthread_sem_t;
+\end{lstlisting}
+
+Le \texttt{initialized} a été ajouté car j'avais fait la Question 7 avant car je pensais que c'était mieux de le présenter dans cet ordre mais au final non.
+
+Et réajuster la fonction d'initialisation. Cela donne :
+
+\begin{lstlisting}
+int mthread_sem_init(mthread_sem_t *sem, int value) {
+  if (sem == nullptr) {
+    return MTHREAD_SEM_ERROR_INIT;
+  }
+  if (value < 0) {
+    return MTHREAD_SEM_ERROR_INIT;
+  }
+  if (sem->initialized) {
+    // si le sémaphore a déjà été initialisé
+    return MTHREAD_SEM_ERROR_INIT;
+  }
+  sem->value = value;
+  sem->initialized = true;
+  sem->thread_list.head = nullptr;
+  sem->thread_list.tail = nullptr;
+  atomic_flag_clear(&(sem->thread_list_spinlock));
+  return 0;
+}
+\end{lstlisting}
+
+\section{Question 4}
+
+Les tests suivants nous renseignent sur l'implémentation de la fonction \texttt{mthread\_sem\_post} :
+
+\begin{lstlisting}
+  {
+    mthread_sem_t sem;
+    int res;
+    res = mthread_sem_init(&sem, 0);
+    Check_val(0);
+    res = mthread_sem_post(&sem);
+    Check_val(0);
+    res = mthread_sem_post(&sem);
+    Check_val(0);
+  }
+
+  {
+    mthread_sem_t sem;
+    int res;
+    res = mthread_sem_init(&sem, 0);
+    Check_val(0);
+    res = mthread_sem_post(&sem);
+    Check_val(0);
+    mthread_sem_getvalue(&sem, &res);
+    Check_val(1);
+    res = mthread_sem_post(&sem);
+    Check_val(0);
+    mthread_sem_getvalue(&sem, &res);
+    Check_val(2);
+  }
+
+  {
+    mthread_sem_t sem;
+    int res;
+    res = mthread_sem_init(&sem, 0);
+    Check_val(0);
+    res = mthread_sem_trylock(&sem);
+    Check_val(MTHREAD_SEM_ERROR_ALREADY_LOCKED);   
+    res = mthread_sem_post(&sem);
+    Check_val(0);
+    res = mthread_sem_trylock(&sem);
+    Check_val(0);
+  }
+\end{lstlisting}
+
+Les premier et deuxième tests nous informent que post plusieurs fois un thread doit être accepté et renvoyer 0. On peut garder les mêmes vérifications d'initialisation et de non nullité des sémaphores au début. Ainsi, s'il y en a, on peut bloquer l'exécution des threads, puis réveiller le premier de la liste des threads en attente. Sinon, on incrémente la valeur des sémaphores et on continue l'exécution.
+
+\begin{lstlisting}
+int mthread_sem_post(mthread_sem_t *sem) {
+  if (sem == nullptr) {
+    return MTHREAD_SEM_ERROR_NULL;
+  }
+  if (!sem->initialized) {
+    return MTHREAD_SEM_ERROR_INIT;
+  }
+  mthread_internal_spin_lock(&(sem->thread_list_spinlock));
+  if (sem->thread_list.head != nullptr) {
+    mthread_list_item_t *thread_reveille = remove_head_in_list(&(sem->thread_list));
+    mthread_internal_spin_unlock(&(sem->thread_list_spinlock));
+    mthread_wake_thread(thread_reveille->thread);
+    return 0;
+  }
+  else { // aucun thread en attente, on incrémente la valeur du sémaphore
+    sem->value++;
+    mthread_internal_spin_unlock(&(sem->thread_list_spinlock));
+    return 0;
+  }
+}
+\end{lstlisting}
+
+\section{Question 6}
+
+Les tests nous renseignant sur l'implémentation de la fonction \texttt{mthread\_sem\_trylock} sont :
+
+\begin{lstlisting}
+  {
+    mthread_sem_t sem;
+    int res;
+    res = mthread_sem_init(&sem, 1);
+    Check_val(0);
+    res = mthread_sem_trylock(&sem);
+    Check_val(0);
+  }
+
+  {
+    mthread_sem_t sem;
+    int res;
+    res = mthread_sem_trylock(&sem);
+    Check_val(MTHREAD_SEM_ERROR_INIT);
+  }
+
+  {
+    mthread_sem_t sem;
+    int res;
+    res = mthread_sem_init(&sem, 1);
+    Check_val(0);
+    res = mthread_sem_trylock(&sem);
+    Check_val(0);
+    res = mthread_sem_trylock(&sem);
+    Check_val(MTHREAD_SEM_ERROR_ALREADY_LOCKED);
+  }
+
+  {
+    mthread_sem_t sem;
+    int res;
+    res = mthread_sem_init(&sem, 0);
+    Check_val(0);
+    res = mthread_sem_trylock(&sem);
+    Check_val(MTHREAD_SEM_ERROR_ALREADY_LOCKED);   
+    res = mthread_sem_post(&sem);
+    Check_val(0);
+    res = mthread_sem_trylock(&sem);
+    Check_val(0);
+  }
+\end{lstlisting}
+
+Le premier test dit que l'initialisation d'un sémaphore avec une valeur de 1 doit réussir et retourner 0, puis que l'appel de \texttt{mthread\_sem\_trylock} doit réussir et retourner 0. Le second test dit que l'appel de \texttt{mthread\_sem\_trylock} sur un sémaphore non initialisé doit échouer et retourner une erreur d'initialisation. Le troisième test dit que l'initialisation d'un sémaphore avec une valeur de 1 doit réussir et retourner 0, puis que l'appel de \texttt{mthread\_sem\_trylock} doit réussir et retourner 0, puis que l'appel de \texttt{mthread\_sem\_trylock} doit échouer et retourner une erreur de sémaphore déjà verrouillé. Le quatrième test dit que l'initialisation d'un sémaphore avec une valeur de 0 doit réussir et retourner 0, puis que l'appel de \texttt{mthread\_sem\_trylock} doit échouer et retourner une erreur de sémaphore déjà verrouillé, puis que l'appel de \texttt{mthread\_sem\_post} doit réussir et retourner 0, puis que l'appel de \texttt{mthread\_sem\_trylock} doit réussir et retourner 0.
+
+Voici l'implémentation de la fonction \texttt{mthread\_sem\_trylock} :
+\begin{lstlisting}
+int mthread_sem_trylock(mthread_sem_t *sem) {
+  if (sem == nullptr) {
+    return MTHREAD_SEM_ERROR_NULL;
+  }
+  if (!sem->initialized) {
+    return MTHREAD_SEM_ERROR_INIT;
+  }
+  mthread_internal_spin_lock(&(sem->thread_list_spinlock));
+  if (sem->value > 0) {
+    sem->value--; // le thread est rentré dans le sémaphore
+    mthread_internal_spin_unlock(&(sem->thread_list_spinlock));
+    return 0;
+  }
+  else { // sem->value <= 0, le thread ne bloque pas
+    mthread_internal_spin_unlock(&(sem->thread_list_spinlock));
+    return MTHREAD_SEM_ERROR_ALREADY_LOCKED;
+  }
+}
+\end{lstlisting}
+
+\section{Question 7}
+
+Les tests nous renseignant sur l'implémentation de la fonction \texttt{mthread\_sem\_getvalue} sont :
+
+\begin{lstlisting}
+
+  {
+    mthread_sem_t sem;
+    int res;
+    res = mthread_sem_init(&sem, 1);
+    Check_val(0);
+    mthread_sem_getvalue(&sem, &res);
+    Check_val(1);
+  }
+
+  {
+    mthread_sem_t sem;
+    int res;
+    int val;
+    res = mthread_sem_getvalue(&sem, &val);
+    Check_val(MTHREAD_SEM_ERROR_INIT);
+  }
+
+  {
+    int res;
+    int val;
+    res = mthread_sem_getvalue(nullptr, &val);
+    Check_val(MTHREAD_SEM_ERROR_NULL);
+  }
+
+  {
+    int res;
+    mthread_sem_t sem;
+    res = mthread_sem_init(&sem, 0);
+    Check_val(0);
+    res = mthread_sem_getvalue(&sem, nullptr);
+    Check_val(MTHREAD_SEM_ERROR_NULL);
+  }
+
+\end{lstlisting}
+
+Le premier test dit que l'initialisation d'un sémaphore avec une valeur de 1 doit réussir et retourner 0, puis que la fonction \texttt{mthread\_sem\_getvalue} met la valeur du sémaphore (1) dans le deuxième argument de celle-ci. Le second test dit que l'appel de \texttt{mthread\_sem\_getvalue} sur un sémaphore non initialisé doit échouer et retourner une erreur d'initialisation. Le troisième test dit que l'appel de \texttt{mthread\_sem\_getvalue} avec un pointeur nul pour le sémaphore doit échouer et retourner une erreur de sémaphore nul. Le quatrième test dit que l'appel de \texttt{mthread\_sem\_getvalue} avec un pointeur nul pour la valeur que la fonction doit remplir doit échouer et retourner une erreur de sémaphore nul. Donc, quand tout va bien, on met la valeur dans \texttt{*val} et la fonction renvoie la valeur courante du sémaphore.
+
+Pour cela, j'ajoute un champ \texttt{initialized} à la structure du sémaphore pour indiquer si le sémaphore a été initialisé ou non. L'implémentation de la fonction \texttt{mthread\_sem\_init} est modifiée pour vérifier ce champ avant d'initialiser le sémaphore. 
+
+Voici l'implémentation de la fonction \texttt{mthread\_sem\_getvalue} :
+\begin{lstlisting}
+int mthread_sem_getvalue(mthread_sem_t *sem, int *val) {
+  if (sem == nullptr) {
+    return MTHREAD_SEM_ERROR_NULL;
+  }
+  if (val == nullptr) {
+    return MTHREAD_SEM_ERROR_NULL;
+  }
+  if (!sem->initialized) {
+    return MTHREAD_SEM_ERROR_INIT;
+  }
+  mthread_internal_spin_lock(&(sem->thread_list_spinlock));
+  int value = sem->value;
+  mthread_internal_spin_unlock(&(sem->thread_list_spinlock));
+  *val = value;
+  return value;
+}
+\end{lstlisting}
+
+Voici la nouvelle implémentation de la fonction \texttt{mthread\_sem\_init} :
+\begin{lstlisting}
+int mthread_sem_init(mthread_sem_t *sem, int value) {
+  if (sem == nullptr) {
+    return MTHREAD_SEM_ERROR_INIT;
+  }
+  if (value < 0) {
+    return MTHREAD_SEM_ERROR_INIT;
+  }
+  if (sem->initialized) {
+    // si le sémaphore a déjà été initialisé
+    return MTHREAD_SEM_ERROR_INIT;
+  }
+  sem->value = value;
+  sem->initialized = true;
+  return 0;
+}
+\end{lstlisting}
+
+
+Et la nouvelle structure du sémaphore est la suivante :
+
+\begin{lstlisting}
+typedef struct mthread_sem_s {
+  int value = 0;
+  bool initialized = false;
+} mthread_sem_t;
+\end{lstlisting}
+
+\section{Question 8}
+
+Voici un programme qui teste les fonctions précédentes :
+
+\begin{lstlisting}
+#include <assert.h>
+#include <mthread.h>
+
+static mthread_sem_t sem;
+static int counter = 0;
+
+void *worker(void *arg) {
+  for (int i = 0; i < 100; ++i) {
+    int res = mthread_sem_wait(&sem);
+    assert(res == 0); // vérifie que le sémaphore est bien initialisé
+    counter++;
+    res = mthread_sem_post(&sem);
+    assert(res == 0); // vérifie que le thread a bien post
+  }
+  return NULL;
+}
+
+int main() {
+  mthread_init_scheduler_fifo_class(1);
+
+  // un seul thread à la fois dans la section critique
+  int res = mthread_sem_init(&sem, 1);
+  assert(res == 0);
+
+  mthread_attr_t attr = {0};
+  attr.vp = 0;
+
+  mthread_t t1 = mthread_create_thread(&attr, worker, NULL);
+  mthread_t t2 = mthread_create_thread(&attr, worker, NULL);
+
+  void *join_res = NULL;
+  res = mthread_join(t1, &join_res);
+  assert(res == 0);
+  res = mthread_join(t2, &join_res);
+  assert(res == 0);
+
+  // normalement il doit y avoir 2 * 100 incréments.
+  assert(counter == 200);
+
+  return 0;
+}
+\end{lstlisting}
+
+Pour compiler ce programme et l'exécuter, on peut utiliser la commande suivante en se plaçant dans le root du projet :
+\begin{lstlisting}
+g++ q8.c -L mthread/build/src -llibmthread -o q8
+LD_LIBRARY_PATH=mthread/build/src ./q8
+\end{lstlisting}
+
+Il renvoie : 
+\begin{lstlisting}
+Init mthread in mode  (fifo_class_scheduler_t<mthread_threads_pthread_spinlock, mthread_threads_pthread<mthread_threads_pthread_spinlock, mthread_threads_pthread_barrier>, mthread_dummy_loadbalancer>)
+[LWP 00 Thread 0x56fb49c8b660 (Binding   0) SCHED           INFO:] Erase 0x56fb49c93ac0
+[LWP 00 Thread 0x56fb49c8b660 (Binding   0) SCHED           INFO:] Erase 0x56fb49c9bf20
+\end{lstlisting}
+
+Tout va bien.
+
+\end{document}
